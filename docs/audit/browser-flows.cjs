@@ -33,8 +33,13 @@ const incoherent = (s) => (/would add little/.test(s) && (/is recommended|Confir
   // Wave 2 (N3): "No further dose until a level" never beside "Give … loading dose".
   || (/no further dose until a level/i.test(s) && /give (?:a|one) [^.]*?loading dose/i.test(s));
 
+// v3.23.0 (D35): weight, height and creatinine are typed into a visible field in the chosen unit (<id>-u); the old id
+// is the hidden canonical host the engine reads. A flow that types into one of those ids types into its field, as a
+// pharmacist does; reading the id still reads the canonical value.
+const UNIT_HOSTS = new Set(['#tbw', '#height', '#scr', '#scr-baseline', '#b-tbw', '#b-height', '#b-scr', '#pd-load-kg']);
+const fieldOf = (sel) => UNIT_HOSTS.has(sel) ? sel + '-u' : sel;
 async function typeInto(page, sel, text) {
-  const el = page.locator(sel);
+  const el = page.locator(fieldOf(sel));
   await el.scrollIntoViewIfNeeded();
   await el.click();
   await el.fill('');
@@ -966,7 +971,7 @@ async function enterCourse(page) {
     // R18: empty only the AUC column's patient fields, by hand, leaving patient A's doses and level. The
     // Trough save then holds patient B alone, without that course, and the status line says so.
     await s.locator('[data-onclick="k2"]').click();
-    for (const id of ['#b-age', '#b-tbw', '#b-height', '#b-scr']) await s.locator(id).fill('');
+    for (const id of ['#b-age', '#b-tbw', '#b-height', '#b-scr']) await s.locator(fieldOf(id)).fill('');
     await s.locator('[data-onclick="k1"]').click();
     await save('Patient B');
     const p1Ok = await stored(), pb = p1Ok[0] && p1Ok[0].snapshot, p1Status = await statusLine();
@@ -1956,7 +1961,7 @@ async function enterCourse(page) {
     ok('D24: the restored form gives the same answer', again === a1.dose, `${a1.dose} → ${again}`);
     // The final review's paths (2026-11-10). A serial SCr row (no ids) survives Clear and Undo.
     await w.locator('[data-onclick="k42"]').click();
-    await w.locator('#b-scr-tbody tr:last-child .b-scr-val').fill('1.4');
+    await w.locator('#b-scr-tbody tr:last-child .b-scr-u').fill('1.4');   // the row's field (D35); .b-scr-val is its canonical host
     await w.locator('[data-onclick="k48"]').click(); await w.locator('#undo-auc [data-onclick="k97"]').click(); await w.waitForTimeout(200);
     const scrBack = await w.evaluate(() => (document.querySelector('#b-scr-tbody tr:last-child .b-scr-val') || {}).value);
     ok('D24 review: a serial SCr value comes back with Undo', scrBack === '1.4', scrBack);
@@ -2169,7 +2174,7 @@ async function enterCourse(page) {
     await k.locator('.module-tab', { hasText: 'Trough' }).first().click();
     await k.evaluate(() => { document.activeElement && document.activeElement.blur(); });
     let hit = false;
-    for (let i = 0; i < 80 && !hit; i++) { await k.keyboard.press('Tab'); hit = await k.evaluate(() => document.activeElement && document.activeElement.id === 'scr'); }
+    for (let i = 0; i < 80 && !hit; i++) { await k.keyboard.press('Tab'); hit = await k.evaluate(() => document.activeElement && document.activeElement.id === 'scr-u'); }   // the creatinine field (D35)
     await k.waitForTimeout(400);
     const fm = await k.evaluate(() => {
       const f = document.activeElement.getBoundingClientRect();
@@ -3239,8 +3244,8 @@ async function enterCourse(page) {
     await g.locator('#t-rrt').selectOption('hybrid');
     await g.locator('[data-onclick="k31"]').click(); await g.waitForTimeout(200);
     const tH = await txt('#results-content');
-    const col = await g.evaluate(() => ({ scr: !!document.getElementById('scr').offsetParent, ld: !!document.getElementById('section-ld').offsetParent,
-      amp: !!document.getElementById('amp-section').offsetParent, tbw: !!document.getElementById('tbw').offsetParent,
+    const col = await g.evaluate(() => ({ scr: !!document.getElementById('scr-u').offsetParent, ld: !!document.getElementById('section-ld').offsetParent,
+      amp: !!document.getElementById('amp-section').offsetParent, tbw: !!document.getElementById('tbw-u').offsetParent,   // the fields typed in (D35)
       target: !!document.getElementById('trough-min').offsetParent, ref: !!document.getElementById('section-rrt').offsetParent, screen: document.body.innerText }));
     const tHp = await paper();
     ok('D28: Trough-based · hybrid hides creatinine, loading dose and the trough target (R73), keeps weight, shows the Rec 15 reference, and no 15–20 band is on screen or paper',
@@ -3344,7 +3349,7 @@ async function enterCourse(page) {
     await c.locator('#t-rrt').selectOption('crrt');
     const col = await c.evaluate(() => ({ crrt: getComputedStyle(document.getElementById('section-crrt')).display !== 'none',
       renal: getComputedStyle(document.getElementById('section-renal')).display, shared: getComputedStyle(document.getElementById('section-trough-shared')).display,
-      tbw: !!document.getElementById('tbw').offsetParent, vd: document.getElementById('crrt-vd').value, goal: document.getElementById('crrt-goal-min').value }));
+      tbw: !!document.getElementById('tbw-u').offsetParent, vd: document.getElementById('crrt-vd').value, goal: document.getElementById('crrt-goal-min').value }));
     ok('D28: Trough-based · CRRT shows its own form; creatinine and the PK model hidden, weight kept; no volume basis and no goal preselected',
        col.crrt && col.renal === 'none' && col.shared === 'none' && col.tbw && col.vd === '' && col.goal === '', JSON.stringify(col));
     // The final review's I3 (R106) and minor 3: the placeholder says what CRRT gives (no CrCl, no AUC₂₄ regimen); the course
@@ -3454,7 +3459,7 @@ async function enterCourse(page) {
     await h.locator('#t-rrt').selectOption('ihd');
     const col = await h.evaluate(() => ({ hd: getComputedStyle(document.getElementById('section-hd')).display !== 'none',
       renal: getComputedStyle(document.getElementById('section-renal')).display, ld: getComputedStyle(document.getElementById('section-ld')).display,
-      shared: getComputedStyle(document.getElementById('section-trough-shared')).display, tbw: !!document.getElementById('tbw').offsetParent,
+      shared: getComputedStyle(document.getElementById('section-trough-shared')).display, tbw: !!document.getElementById('tbw-u').offsetParent,
       fields: ['hd-set-frac', 'hd-set-peak', 'hd-set-vd', 'hd-set-hold'].map(id => document.getElementById(id).value).join('|') }));
     ok('D28: Trough-based on haemodialysis shows its own section; creatinine, the loading dose and the PK model hidden (R73), weight kept; no setting has a value',
        col.hd && col.renal === 'none' && col.ld === 'none' && col.shared === 'none' && col.tbw && col.fields === '|||', JSON.stringify(col));
@@ -3659,6 +3664,150 @@ async function enterCourse(page) {
     results.cloudflareInjected = (results.cloudflareInjected || 0) + vAttr.injected;
     results.problems.push(...vAttr.kept);
     await vctx.close();
+  }
+  // ── v3.23.0 (D35): units on entry. Real keystrokes under the CSP. Fictional: 60 M, 180 lb, 70 in, SCr 62 µmol/L, whose
+  // canonical hosts are 81.6466 kg, 177.8 cm and 0.7014 mg/dL, against the same patient typed in kg, cm and mg/dL;
+  // 1 g q12h x 4 and one level of 15.2 (enterCourse).
+  {
+    const unitRun = async (us) => {
+      const uctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const u = await uctx.newPage();
+      const uProblems = watch(u, 'v3.23.0-' + (us ? 'us' : 'metric'));
+      await u.goto(BASE + '?v=pw323-' + (us ? 'us-' : 'm-') + Date.now(), { waitUntil: 'networkidle' });
+      if (us) {
+        await u.locator('.app-shell:not(#app-shell-bayesian) [data-arg="scr:umol"]').click();
+        await u.locator('.app-shell:not(#app-shell-bayesian) [data-arg="body:us"]').click();
+      }
+      const [wt, ht, scr] = us ? ['180', '70', '62'] : ['81.6466', '177.8', '0.7014'];
+      await typeInto(u, '#age', '60'); await typeInto(u, '#tbw', wt); await typeInto(u, '#height', ht); await typeInto(u, '#scr', scr);
+      await u.locator('[data-onclick="k9"]').click();
+      await u.locator('[data-onclick="k31"]').click(); await u.waitForTimeout(400);
+      const tText = (await u.locator('#results-content').innerText()).replace(/\s+/g, ' ');
+      const trough = { crcl: ((await u.locator('#crcl-result').textContent()) || '').trim(), reg: (tText.match(/\d+(\.\d+)? ?g IV q\d+h|\d+ mg IV q\d+h/) || [''])[0],
+        hosts: await u.evaluate(() => ['tbw', 'height', 'scr'].map(id => document.getElementById(id).value).join('|')) };
+      await u.locator('[data-onclick="k2"]').click();
+      await enterCourse(u);
+      await u.locator('[data-onclick="k47"]').click();
+      await u.waitForSelector('#b-results .rec-dose', { timeout: 20000 }); await u.waitForTimeout(300);
+      const auc = await u.evaluate(() => { const t = (s) => (document.querySelector(s)?.textContent || '').replace(/\s+/g, ' ').trim();
+        return { crcl: t('#b-crcl-result'), reg: t('#b-results .rec-dose'), conf: t('#b-results .vx-conf'),
+          hosts: ['b-tbw', 'b-height', 'b-scr'].map(id => document.getElementById(id).value).join('|') }; });
+      return { u, uctx, uProblems, trough, auc };
+    };
+    const ref = await unitRun(false), us = await unitRun(true);
+    ok('v3.23.0: 62 µmol/L, 180 lb and 70 in give the same CrCl and regimen as 0.7014 mg/dL, 81.6466 kg and 177.8 cm in both modules; the hosts hold the canonical values',
+       us.trough.hosts === '81.6466|177.8|0.7014' && us.auc.hosts === '81.6466|177.8|0.7014' && !!us.trough.reg && us.trough.reg === ref.trough.reg
+       && !!us.trough.crcl && us.trough.crcl === ref.trough.crcl && !!us.auc.reg && us.auc.reg === ref.auc.reg && us.auc.crcl === ref.auc.crcl && us.auc.conf === ref.auc.conf,
+       JSON.stringify({ ref: [ref.trough, ref.auc], us: [us.trough, us.auc] }).slice(0, 600));
+    const refAttr = await attributeInjected(ref.u, ref.uProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + refAttr.injected;
+    results.problems.push(...refAttr.kept);
+    await ref.uctx.close();
+
+    const u = us.u;
+    const sw = (arg) => u.locator(`#app-shell-bayesian [data-arg="${arg}"]`).click();
+    const fieldsOf = () => u.evaluate(() => ({ hosts: ['b-tbw', 'b-height', 'b-scr'].map(id => document.getElementById(id).value).join('|'),
+      shown: ['b-tbw-u', 'b-height-u', 'b-scr-u'].map(id => document.getElementById(id).value).join('|'),
+      rb: ['b-tbw-urb', 'b-height-urb', 'b-scr-urb'].map(id => document.getElementById(id).textContent).join('|'),
+      stale: !!document.querySelector('#b-results .stale-line') }));
+    const f0 = await fieldsOf();
+    for (let i = 0; i < 3; i++) for (const a of ['scr:mgdl', 'body:metric', 'scr:umol', 'body:us']) await sw(a);
+    const f1 = await fieldsOf();
+    ok('v3.23.0: switching back and forth (three times each way) leaves every host as it was and the result current; the fields read 180 lb, 70 in and 62 µmol/L with the canonical read-backs',
+       f0.hosts === '81.6466|177.8|0.7014' && f1.hosts === f0.hosts && f1.shown === '180|70|62' && f1.rb === '= 81.6 kg|= 177.8 cm|= 0.70 mg/dL' && !f1.stale,
+       JSON.stringify({ f0, f1 }));
+    const paper = await u.evaluate(() => { window.dispatchEvent(new Event('beforeprint'));
+      const cell = (re) => { const td = [...document.querySelectorAll('#print-report td')].find(c => re.test(c.textContent.trim())); return td ? td.nextElementSibling.textContent.trim() : null; };
+      return { wt: cell(/^Weight$/), ht: cell(/^Height$/), scr: cell(/^SCr\b/) }; });
+    ok('v3.23.0: print gives weight and height as entered with kg and cm beside them, and the SCr in µmol/L with the mg/dL the formula used',
+       paper.wt === '180 lb (81.6 kg)' && paper.ht === '70 in (177.8 cm)' && paper.scr === '62 µmol/L (0.70 mg/dL)', JSON.stringify(paper));
+
+    // A profile saved under µmol/L, lb and in loads under mg/dL, kg and cm with the canonical values.
+    await typeInto(u, '#profile-label-input', 'Units A');
+    await u.locator('#profile-label-input').press('Enter'); await u.waitForTimeout(300);
+    const saved = await u.evaluate(() => { const p = JSON.parse(localStorage.getItem('ainadara.profiles.v1') || '[]')[0]; return p ? p.snapshot.core : null; });
+    await sw('scr:mgdl'); await sw('body:metric');
+    await u.locator('[data-onclick="k48"]:visible').first().click(); await u.waitForTimeout(200);
+    await u.locator('#app-shell-bayesian .profile-item-btn.load').first().click(); await u.waitForTimeout(300);
+    const loaded = await fieldsOf();
+    const tLoaded = await u.evaluate(() => ['tbw-u', 'height-u', 'scr-u'].map(id => document.getElementById(id).value).join('|'));
+    ok('v3.23.0: a profile saved under µmol/L, lb and in stores mg/dL, kg and cm, and loads under mg/dL, kg and cm with those values in both modules',
+       !!saved && saved.scr === '0.7014' && saved.tbw === '81.6466' && saved.height === '177.8' && loaded.hosts === '81.6466|177.8|0.7014'
+       && loaded.shown === '81.6466|177.8|0.7014' && loaded.rb === '||' && tLoaded === '81.6466|177.8|0.7014', JSON.stringify({ saved, loaded, tLoaded }));
+    await sw('scr:umol'); await sw('body:us');
+
+    // Serial SCr rows, typed in µmol/L.
+    await u.locator('[data-onclick="k42"]').click(); await u.locator('#b-scr-tbody tr:last-child .b-scr-u').fill('62');
+    await u.locator('[data-onclick="k42"]').click(); await u.locator('#b-scr-tbody tr:last-child .b-scr-u').fill('97');
+    const rowsOf = () => u.evaluate(() => ({ hosts: [...document.querySelectorAll('#b-scr-tbody .b-scr-val')].map(e => e.value).join('|'),
+      shown: [...document.querySelectorAll('#b-scr-tbody .b-scr-u')].map(e => e.value).join('|'),
+      unit: [...document.querySelectorAll('#b-scr-tbody .course-unit')].map(e => e.textContent).join('|'),
+      rb: [...document.querySelectorAll('#b-scr-tbody .unit-rb')].map(e => e.hidden ? '' : e.textContent).join('|'),
+      name: document.querySelector('#b-scr-tbody tr:last-child .b-scr-u').getAttribute('aria-label'),
+      trend: ((document.getElementById('b-scr-trend-display') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      help: document.getElementById('b-scr-help').textContent }));
+    const r1 = await rowsOf();
+    await sw('scr:mgdl');
+    const r2 = await rowsOf();
+    ok('v3.23.0: serial SCr rows typed in µmol/L hold mg/dL; the row read-backs, their names, the trend and the help text follow a switch',
+       r1.hosts === '0.7014|1.0973' && r1.shown === '62|97' && r1.unit === 'µmol/L|µmol/L' && r1.rb === '= 0.70 mg/dL|= 1.10 mg/dL' && r1.name === 'SCr 2 value (µmol/L)'
+       && /from 62 → 97 µmol\/L/.test(r1.trend) && /differs by 26\.5 µmol\/L or more/.test(r1.help)
+       && r2.hosts === r1.hosts && r2.shown === '0.7014|1.0973' && r2.unit === 'mg/dL|mg/dL' && r2.rb === '|' && r2.name === 'SCr 2 value (mg/dL)'
+       && /from 0\.70 → 1\.10 mg\/dL/.test(r2.trend) && /differs by 0\.3 mg\/dL or more/.test(r2.help), JSON.stringify({ r1, r2 }));
+    await sw('scr:umol');
+
+    // Clear and Undo; a switch ends a pending Undo.
+    await u.locator('[data-onclick="k48"]:visible').first().click(); await u.waitForTimeout(200);
+    const cl = await fieldsOf();
+    await u.locator('#undo-auc [data-onclick="k97"]').click(); await u.waitForTimeout(300);
+    const un = await fieldsOf(), unRows = await rowsOf();
+    ok('v3.23.0: Clear empties the fields and their hosts; Undo brings back the hosts and the fields as typed, serial rows included',
+       cl.hosts === '||' && cl.shown === '||' && un.hosts === '81.6466|177.8|0.7014' && un.shown === '180|70|62' && unRows.hosts === '0.7014|1.0973' && unRows.shown === '62|97',
+       JSON.stringify({ cl, un, unRows }));
+    await u.locator('[data-onclick="k48"]:visible').first().click(); await u.waitForTimeout(200);
+    const offered = await u.locator('#undo-auc [data-onclick="k97"]').count();
+    await sw('body:metric');
+    const after = await u.locator('#undo-auc [data-onclick="k97"]').count();
+    ok('v3.23.0: a unit switch ends a pending Clear\'s Undo (its fields were typed in the unit before)', offered === 1 && after === 0, JSON.stringify({ offered, after }));
+    await sw('body:us');
+
+    // An out-of-range µmol/L entry is refused in µmol/L, and its link goes to the field typed in.
+    await u.locator('[data-onclick="k1"]').click();
+    await typeInto(u, '#scr', '5000');
+    await u.locator('[data-onclick="k31"]').click(); await u.waitForTimeout(300);
+    const err = ((await u.locator('#fe-trough').textContent().catch(() => '')) || '').replace(/\s+/g, ' ');
+    await u.locator('#fe-trough .fe-link', { hasText: 'Serum creatinine' }).click(); await u.waitForTimeout(200);
+    const focus = await u.evaluate(() => ({ id: document.activeElement && document.activeElement.id, invalid: document.getElementById('scr-u').getAttribute('aria-invalid') }));
+    ok('v3.23.0: an out-of-range µmol/L creatinine is refused in µmol/L, and its link focuses the µmol/L field',
+       /Serum creatinine must be between 9 and 2,210 µmol\/L\. Got 5,000\./.test(err) && focus.id === 'scr-u' && focus.invalid === 'true', JSON.stringify({ err: err.slice(0, 300), focus }));
+    // The AKI banner in µmol/L, KDIGO's fold criterion.
+    await typeInto(u, '#scr', '62'); await typeInto(u, '#scr-baseline', '35'); await u.waitForTimeout(200);
+    const banner = ((await u.locator('#aki-banner').textContent()) || '').replace(/\s+/g, ' ');
+    ok('v3.23.0: the AKI banner reads the creatinine in µmol/L', /SCr 62 ≥ 1\.5× baseline 35 µmol\/L \(KDIGO Stage 1\+\)/.test(banner), banner.slice(0, 200));
+
+    // The preference survives a reload; the fields come back in it.
+    await u.reload({ waitUntil: 'networkidle' });
+    const pref = await u.evaluate(() => ({ stored: localStorage.getItem('vanco.units'),
+      pressed: [...document.querySelectorAll('[data-unit-switch] .toggle-opt[aria-pressed="true"]')].map(b => b.getAttribute('data-arg')).join(','),
+      badges: [...document.querySelectorAll('.app-shell:not(#app-shell-bayesian) [data-unit-badge]')].map(b => b.textContent).join(','),
+      min: document.getElementById('scr-u').getAttribute('min') }));
+    ok('v3.23.0: the preference survives a reload, in both modules',
+       pref.stored === '{"scr":"umol","body":"us"}' && pref.pressed === 'body:us,scr:umol,body:us,scr:umol' && pref.badges === 'lb,in,µmol/L,µmol/L,lb' && pref.min === '9', JSON.stringify(pref));
+
+    // 375 px: no horizontal scroll in either module, and each switch option is a 44 px target.
+    await u.setViewportSize({ width: 375, height: 812 }); await u.waitForTimeout(300);
+    const narrow = async () => u.evaluate(() => ({ page: document.scrollingElement.scrollWidth,
+      sw: [...document.querySelectorAll('[data-unit-switch] .toggle-opt')].filter(b => b.getClientRects().length).map(b => { const r = b.getBoundingClientRect(); return [Math.round(r.height), Math.round(r.right)]; }) }));
+    const n1 = await narrow();
+    await u.locator('[data-onclick="k2"]').click(); await u.waitForTimeout(300);
+    const n2 = await narrow();
+    ok('v3.23.0: at 375 px neither module scrolls sideways, and every unit switch option is at least 44 px tall and on screen',
+       n1.page <= 375 && n2.page <= 375 && n1.sw.length === 4 && n2.sw.length === 4 && n1.sw.concat(n2.sw).every(([h, r]) => h >= 44 && r <= 375), JSON.stringify({ n1, n2 }));
+    await u.screenshot({ path: path.join(OUT, 'v323-auc-375.png') });
+    const uAttr = await attributeInjected(u, us.uProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + uAttr.injected;
+    results.problems.push(...uAttr.kept);
+    await us.uctx.close();
   }
   await browser.close();
 

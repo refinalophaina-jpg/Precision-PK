@@ -227,6 +227,11 @@ function extract() {
     AUC_DOSE_MAX_PER_DOSE_MG:  num(src, 'AUC_DOSE_MAX_PER_DOSE_MG'),
     // v3.21.0 (D33) — the answer's high-daily-dose alert (Rybak 2020 Rec 12; Lodise 2008), display only
     HIGH_DAILY_DOSE_ALERT_MG:  num(src, 'HIGH_DAILY_DOSE_ALERT_MG'),
+    // v3.23.0 (D35) — units on entry: creatinine µmol/L per mg/dL (KDIGO 2012), the international pound (exact, 1959;
+    // the inch is CM_PER_IN above), and the places a converted entry is stored to, a PREFERENCE (rule 8)
+    SCR_UMOL_PER_MGDL:         num(src, 'SCR_UMOL_PER_MGDL'),
+    KG_PER_LB:                 num(src, 'KG_PER_LB'),
+    UNIT_HOST_DP:              num(src, 'UNIT_HOST_DP'),
     // v3.16.0 (D28, Task 29, ruling R95a) — the one future-level tolerance (one minute, D26), read by AUC Precision,
     // CRRT and the haemodialysis reading through levelAfterNow
     FUTURE_LEVEL_TOLERANCE_H:  num(src, 'FUTURE_LEVEL_TOLERANCE_H'),
