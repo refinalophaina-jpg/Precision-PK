@@ -174,6 +174,7 @@ Rules:
 - The Serif Speaks the Answer Rule. DM Serif Display is for the regimen, the loading dose, section titles and the wordmark.
 - The Notation Rule. (D27).
 - The Sentence Case Rule. Headings carry the label themselves, in sentence case.
+- The Folded-Never-Hidden Rule (D39). An optional setting may fold into the input column's disclosure, closed by default; its summary names every value inside that differs from its default, or says none is set, and a refusal inside a closed fold opens it.
 - (+4 more)
 Don't:
 - Don't put results in cards, give a callout a coloured side stripe, or use backdrop blur.

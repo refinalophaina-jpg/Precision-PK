@@ -3891,7 +3891,7 @@ transcription as the largest real-world risk.
 
 Not clinically validated. Major version: the engine changes. The roadmap item the user approved on 2026-12-01 as the
 highest-value one; the user asked for the whole roadmap to be built without further questions, so every decision below
-that the user did not state is marked **(call)** for review. Design and its R119 addendum:
+that the user did not state is marked **(call)** for review. Design and its R124 addendum:
 `docs/superpowers/specs/2026-12-01-v4.0.0-time-varying-clearance-design.md`.
 
 **Why.** One creatinine, the newest, set clearance for the whole course. In a patient whose creatinine doubled on day 2,
@@ -3905,7 +3905,7 @@ clinical gap; DoseMeRx and InsightRX already vary clearance over time.
 - **The escalation.** The probe the design asked for showed the step over-predicting the held-out level for every model
   in a creatinine that moves between draws (tables below, "Step against newest"). The brief said to escalate rather than
   tune; Claude stopped and reported.
-- **R119 (the controller, 2026-12-01; a deviation from U25, for the user to review; the user said "keep going" without
+- **R124 (numbered R119 until v4.3.0; renumbered because D32 already has an R119) (the controller, 2026-12-01; a deviation from U25, for the user to review; the user said "keep going" without
   choosing):**
   1. the clearance multiplier is **interpolated in a straight line between consecutive dated draws**; the earliest holds
      back before the first draw and the newest holds forward (projections unchanged: clearance now). Implemented as the
@@ -3955,18 +3955,18 @@ clinical gap; DoseMeRx and InsightRX already vary clearance over time.
 
 1. **The earliest reading holds back to the start of the course** (the design's call).
 2. **Dialysis gives no schedule for every model**, not only Goti-HD: D19's pre-dialysis creatinine may not be the newest
-   reading, which would anchor clearance now on the wrong one (accepted by R119).
+   reading, which would anchor clearance now on the wrong one (accepted by R124).
 3. **The override holds every model constant**, Hughes included (the design's call).
 4. **The undated creatinine field is not placed on the timeline** (unchanged).
 5. **`levelImpliedCL` is routed through the schedule**, though the controller's recon listed it as not to be touched: it
    reads the fitted Bayesian result, and `fitDiagnostics`' level-anchored figure computes the same quantity for Buelga;
-   one constant and one scheduled would print two clearances for one concept (accepted by R119).
+   one constant and one scheduled would print two clearances for one concept (accepted by R124).
 6. **The schedule is not saved with a profile**: a profile's fit travels into exported case files, and the schedule's
    absolute draw times would bypass the case-file date shift (D33). The fingerprint already carries the serial readings
-   (accepted by R119).
+   (accepted by R124).
 7. **The help text reworded**, and 52.4's wording pin moved with it, word for word (rule 9: no weaker).
 8. **The early-level classifier (`earlyLevelFractions`) and `profileDomain`'s tail read clearance now**: neither
-   predicts a concentration (accepted by R119).
+   predicts a concentration (accepted by R124).
 9. **The Models comparison fits each model on its own schedule.** So a Goti fit, unchanged itself, can read a different
    confidence label when two readings are entered, because the Buelga row beside it now follows Buelga's schedule and the
    spread moves (SUITE 54.4 found and pins it: the Goti fit and regimen are identical, the label and the Models alert may
@@ -4018,7 +4018,7 @@ Fictional patients from each model's own prior and residual error, 400 per model
 on days 0–4 (t = −2, 22, 46, 70, 94 h), baseline 0.7–1.2 mg/dL, rising to a peak 1.8–3.0× on day 2 and falling to
 1.35–1.7× by day 4. Nine q12h doses (Buelga and Goti 1 g over 1 h, Hughes 1.5 g over 1.5 h). Levels at 23.5, 51, 71.5 and
 95.5 h with the model's published residual error. Truths: clearance follows creatinine **linearly** between draws; the
-**step** itself; clearance **leads** creatinine by 24 h. Arms: **step** (U25), **interp** (R119, the probe's own copy),
+**step** itself; clearance **leads** creatinine by 24 h. Arms: **step** (U25), **interp** (R124, the probe's own copy),
 **app** (the app's own `clScheduleFor` and objectives), **newest** (v3.23.0). Scores against the noise-free truth:
 held-out A (95.5 h, just after the day-4 draw) and B (82 h, mid-interval), from a fit of the first three levels (median
 |error|, mg/L); clearance now (fit of all four; median |error| and 90th percentile, %). Each cell: seed 20261201 / 31415.
@@ -4090,7 +4090,7 @@ Read plainly (the step-against-newest columns are the escalation's numbers, re-r
   little better (11.2 against 12.2). No arm models creatinine kinetics; a lag this large favours the single newest value
   for the next level.
 - **Goti**: no schedule beat the newest creatinine on held-out levels under any truth, and both schedules had a heavier
-  clearance-now tail (p90 48–62% against 40–48%). So Goti keeps the newest creatinine (R119).
+  clearance-now tail (p90 48–62% against 40–48%). So Goti keeps the newest creatinine (R124).
 
 Nothing was tuned to these tables; the seeds and designs are the first ones run.
 
@@ -4111,7 +4111,7 @@ Nothing was tuned to these tables; the seeds and designs are the first ones run.
 
 ### Open for the user
 
-- **U25 or R119**: the step you chose, or interpolation between draws (the tables above).
+- **U25 or R124**: the step you chose, or interpolation between draws (the tables above).
 - **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9).
 - The project's mixed Rybak numbering (above).
 
@@ -4433,3 +4433,147 @@ Reused unchanged: `MATRIX_DOSE_STEP` (`roundDose250`), `autoTinf`, `TROUGH_HIGH_
   after a loading dose (call 5) and the Next timing (call 7).
 - Whether a patient with no height entered, not in ICU, should be told that the BMI, and so Rec 12's loading dose, could
   not be read.
+
+## D39 — The input forms: methods apart from dialysis, optional settings folded (2026-12-01, v4.3.0)
+
+Not clinically validated. Minor version: a visible change to the input forms, presentation only (engine parity 0, no
+default and no id a harness, saved profile or case file reads changes). From the UX review (26/40), added to the roadmap by
+the user on 2026-12-01 ("yes add the form redesign to the roadmap"); the user asked for the roadmap to be built without
+further questions, so every decision below the user did not state is marked **(call)** for review. Design:
+`docs/superpowers/specs/2026-12-01-v4.3.0-form-redesign-design.md`.
+
+**Why.** On a phone the input column ran about 2,700 px before its run button; the Trough mode row mixed four methods with
+a renal replacement (peritoneal dialysis), which since D28 is the patient's and set by one selector; and optional settings
+sat open beside required ones.
+
+### Measured (Playwright under the CSP, `serve-csp.py` on 8777; empty form)
+
+Each section is measured from its heading to the next visible heading (the divider and gaps included), so the two tables
+compare like with like; the last section runs to the end of the profiles block. Heights in px; identical at 1280 and
+375 px except where two numbers are given (1280 / 375).
+
+| Section | v4.2.0 (`d216a88`) | v4.3.0 |
+|---|---|---|
+| **Trough-Based** Patient (with amputation) | 463 | 453 |
+| Renal function | 670 | 248 |
+| Regimen preferences | 225 | 225 |
+| Loading dose | 119 | 123 |
+| PK model | 383 | 52 |
+| Therapeutic target | 235 | 248 |
+| Saved profiles | 253 | 44 |
+| **AUC Precision** Patient | 383 | 383 |
+| Renal function (with serial SCr) | 481 | 242 |
+| Model | 319 / 402 | 267 / 239 |
+| Dosing course | 623 | 426 / 374 |
+| Therapeutic target | 311 | 334 |
+| Saved profiles | 253 | 44 |
+
+**At 375 px, top of the input column to the run button, empty form:**
+
+| Module | v4.2.0 | v4.3.0 | Fall |
+|---|---|---|---|
+| Trough-Based | 2,716 | 1,717 | 36.8% |
+| AUC Precision | 2,633 | 1,746 | 33.7% |
+
+(The spec's "about 2,900 px" and its 1280 px heights were measured on v4.1.0 with the sections' own boxes; the table above
+is this build's method, before and after.) At 1280 px the column is its own scroller with the run button pinned, as before.
+
+### What changed
+
+- **The mode row** (`.calc-mode-bar`) carries Initial dosing, Steady-state trough, Two levels and Random level. The
+  Peritoneal dialysis tab (`#mode-btn-pd`) and its handler (`k84`) are gone: PD is set by the Renal replacement selector,
+  as CRRT, haemodialysis and hybrid are, and `setCalcMode('pd')` already runs through `setRrt`. Off None the four tabs keep
+  `aria-disabled`, the line saying why and the one-press way back (`k113`). AUC Precision's PD refusal link (`k93`) still
+  opens the PD form.
+- **Folds** (`details.form-fold`, `FORM_FOLDS`): the input column's disclosure (the scope-flags / PD-settings `<details>`:
+  a 44 px summary in the column's soft ink) wearing the evidence sections' drawn chevron. Closed by default; the gist after
+  the label names every value inside that differs from its default (in full ink when one does), or says none is set:
+  - Trough, **Amputation**: "none" or the segments ("Right leg: Below knee").
+  - Trough, **Creatinine options**: cystatin C, the CrCl weight basis, the CrCl override, baseline SCr and Known AKI
+    ("Cystatin C 1.10 mg/L · CrCl override 60 mL/min"), or "none set". What they produce stays outside the fold: the CrCl
+    and its advisories above it, the discordance, the override in use and the AKI stage below it.
+  - Trough, **PK model**: "Clearance VancoPK · volume VancoPK · the defaults", or the models chosen.
+  - AUC Precision, **More about the target**: MIC and the scope flags (moved here from the Model section, `#b-scope` now the
+    group inside), and the ASHP/IDSA target line: "MIC 1 mg/L · no scope flags", or what is set. The target and the
+    Intermittent / Continuous switch stay open.
+  - AUC Precision, **Serial SCr — time-varying renal function** (call 3): "none entered", or the rows and the latest
+    complete reading as typed ("3 rows · latest 1.4 mg/dL (2026-11-14 06:00)"). The trend it drives stays outside.
+  - AUC Precision, **How the course is read** (call 4): the current intended regimen ("current regimen detected from the
+    doses", or "set to q8h") and the notes on entering infusions and levels.
+  - **Saved profiles** (both): "N saved" or "none saved", the heading in the summary.
+  - Never folded: required inputs, the Renal replacement selector, the model tiles, the course tables, the run button.
+- **The gists follow the form** (`syncFormFolds`, `foldValues`, one pure gist function per fold): after every delegated
+  click, input, change and key (whether or not a handler ran), and by name after a profile load (a case import loads through
+  it), Clear, both Undos, a copy across (`k99`) and a unit switch; `renderProfileList` writes the profiles' count
+  (`syncProfileFolds`). Nothing is stored: open or closed is per visit (call 1).
+- **A refusal opens the fold around its field:** `formTargets` opens every closed disclosure around the field it points at
+  and around each control it marks (`openFoldsAround`, innermost first), so the mark is in sight; the error link
+  (`focusFormTarget`) opens them again if closed since, then focuses; a profile refusal opens the profiles' fold.
+- **Phone only (≤ 1000 px; from 1001 px the column is laid out as before):** AUC Precision's title and its Clear action share
+  a row (`.panel-head`, `display: contents` on the desktop); "+ Add dose" and "+ Add infusion" share a row
+  (`.course-add-row`). At every width the model tiles stay two by two (the ≤ 420 px one-column rule from 2026-09-05 is gone,
+  call 5).
+- **The start after a hold (carried from v4.2.0):** the announcement read "… Then Starting regimen …"; after "Then" the
+  sentence now starts in lower case (`thenJoined`). Copy summary and print are separate sentences and keep the capital.
+
+### Calls (Claude's, for review)
+
+1. **Open or closed is per visit** (the spec's call): never stored, every fold closed on load.
+2. **Amputation folds in Trough-Based only.** The spec said "Patient (both)"; AUC Precision has no amputation control.
+3. **Serial SCr folds** (beyond the spec's list). The spec's groups alone took AUC Precision from 2,633 to 2,443 px (7%),
+   short of goal 4's third. Serial creatinine is an optional input group (the field says "optional"); its gist counts the
+   rows and names the latest reading, so a time-varying clearance is never out of sight.
+4. **"How the course is read" folds the current intended regimen and the two entry notes** (beyond the spec's list, for
+   goal 4). The override is an optional input whose gist names it when set; the notes are teaching text, one step away.
+   The course tables and their add actions stay open.
+5. **Phone layout to reach a third in AUC Precision:** with calls 3 and 4 the column was 1,907 px (27.6%); the model tiles
+   two by two on a phone (1,796), then the title and Clear on one row and the two add actions on one row (1,746, 33.7%). The
+   desktop layout is unchanged (the `.panel-head` wrapper is `display: contents` from 1001 px).
+6. **The Trough PK model has no "suggested" model** (the spec asked the gist to say "suggested"): VancoPK is the marked
+   default, so the gist says "the defaults" when both selects are VancoPK.
+7. **The CrCl override's gist** says "CrCl override ticked, not applied" when the box is ticked with no valid value (the
+   override is not applied then); a value behind an unticked box is not named (it changes nothing).
+8. **An empty MIC** reads "MIC not entered, read as 1 mg/L": `runBayesian` reads an empty MIC as 1 (`parseFloat(…) || 1`);
+   the gist says so rather than "MIC 1 mg/L".
+9. **The ASHP/IDSA target line moved into "More about the target"** with the MIC it qualifies.
+10. **`#mode-btn-pd` is the one id removed** (the spec removes the tab); every other v4.2.0 id is kept
+    (`docs/audit/v4.2.0-form-snapshot.json`), and `#b-scope` is now a group, not a `<details>`, so the flags are one click
+    away rather than two.
+
+### Evidence
+
+- **SUITE 57 (57.1–57.12):** the four-method row and no `k84`, the selector's PD option and the way back; every fold in
+  `FORM_FOLDS` and every input inside each fold with a gist entry (the list fails when an input is added without one; the
+  serial row's fields read from `addScrRow`); every fold closed in the markup; defaults and ids against the v4.2.0
+  snapshot (`docs/audit/form-snapshot.cjs`, `docs/audit/v4.2.0-form-snapshot.json` from `d216a88`; 137 input and select
+  defaults identical; one id gone, `mode-btn-pd`); each gist function; `syncFormFolds` into a stub form; the refresh hooks;
+  `openFoldsAround` and `formTargets` opening nested folds; the start after a hold; the CSS and the version.
+- **Tests updated, none loosened:** 41.13 pins the selector's PD option and no tab, in place of the tab (k84 left its
+  handler list); the version pins accept 4.3 (`4\.[0-3]`), 55.14 and 56.13 accept their successors, 57.12 pins 4.3.0.
+- **Mutants R14-1–R14-31**, all killed.
+- **Browser** (the `v4.3.0` block, real input under the CSP): the four-method row; every fold closed with its default
+  gist; PD by the selector, the locked tabs and the way back; typing and a press update a gist that stays in sight closed;
+  save, Clear, Undo and load update the gists; MIC 2 and ECMO in the target's gist; a serial SCr row with no time refused
+  with its fold closed opens the fold, and its link (fold closed again) opens it and focuses the field; the desktop column
+  as before; at 375 px the run button at least a third nearer in each module against the v4.2.0 numbers above, no sideways
+  scroll, 44 px summaries, Clear on the title's row. The existing flows open a fold before typing into, pressing or choosing
+  in a control inside it (a wrapper on the locator, a real click on the summary), and select Peritoneal dialysis in the
+  selector where they pressed the tab; nothing else in them changed.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **828 / 828 pass**, exit 0 (`EXPECTED_TOTAL` 828: + 57.1–57.12); also under `TZ=UTC` and
+  `TZ=Pacific/Auckland`, exit 0.
+- `phase3_simulation.cjs`: 21 / 21, exit 0. `phase4_regimen_validation.cjs`: 49 / 49, exit 0.
+- `node docs/audit/engine-parity.cjs --ref d216a88`: **225 calls compared, 0 differences**, exit 0.
+- `node docs/audit/mutation.cjs`: **312 of 312 killed**, 0 survived, 0 timed out (949 s), exit 0.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777 serving this folder): **328 / 328, 0
+  console problems**, exit 0 (ten `v4.3.0` checks).
+
+### Open for the user
+
+- Every call above, in particular the two folds beyond the spec's list (calls 3 and 4: serial SCr, and the current intended
+  regimen with the entry notes) and the phone layout that reaches the third in AUC Precision (call 5: 33.7%, 9 px inside the
+  goal).
+- Whether the PK model gist should say "suggested" for some model in the Trough module (call 6: there is none today).
