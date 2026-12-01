@@ -5856,7 +5856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[3-9]|2[012])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[3-9]|2[0-3])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6071,7 +6071,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[4-9]|2[012])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[4-9]|2[0-3])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9442,7 +9442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[5-9]|2[012])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[5-9]|2[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11303,7 +11303,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[6-9]|2[012])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '3\.(1[6-9]|2[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11512,7 +11512,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[789]|2[012])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[789]|2[0-3])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11648,7 +11648,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[89]|2[012])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '3\.(1[89]|2[0-3])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11738,7 +11738,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '3\.(19|2[012])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '3\.(19|2[0-3])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11839,7 +11839,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '3\.(20|21|22)\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '3\.(20|21|22|23)\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11943,7 +11943,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '3\.2[12]\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '3\.2[1-3]\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12002,7 +12002,280 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '3\.22\.0';/.test(src52), 'v3.22.0');
+    assert(/const APP_VERSION = '3\.2[23]\.\d+';/.test(src52), 'v3.22.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 53 — v3.23.0: units on entry (D35). Creatinine in mg/dL or µmol/L, weight in kg or lb, height in cm or in.
+// Each measure's old id is a hidden canonical host (mg/dL, kg, cm) that every reader reads; a visible field in the
+// chosen unit writes it, and any write to the host redraws the field. Under mg/dL every string is v3.22.0's.
+// Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 53 — v3.23.0: units on entry (µmol/L, lb, in)');
+  console.log(`${'─'.repeat(60)}`);
+  const fn53 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src53 = fs.readFileSync(htmlPath, 'utf8');
+  const script53 = (src53.match(/<script>([\s\S]*?)<\/script>/) || [])[1] || '';
+  const C53 = __extractConsts();
+  const setPref = fn53('setUnitPref'), toHost = fn53('unitToHost'), shown = fn53('unitShownText'), rb = fn53('unitReadBack');
+  // Runs fn under the given preference ({ scr, body }), and always returns to mg/dL, kg and cm.
+  const under = (pref, fn) => {
+    try { Object.keys(pref).forEach(k => assert(setPref(k, pref[k]) === true, `setUnitPref(${k}, ${pref[k]})`)); return fn(); }
+    finally { setPref('scr', 'mgdl'); setPref('body', 'metric'); }
+  };
+  const UMOL = { scr: 'umol' }, US = { body: 'us' };
+  // A small form: each element keeps its attributes; a unit pair shares a parent, as the markup does.
+  const mk53 = (attrs, extra) => {
+    const a = Object.assign({}, attrs || {}), cls = new Set(String(a.class || '').split(/\s+/).filter(Boolean));
+    return Object.assign({ value: '', textContent: '', innerHTML: '', hidden: false, id: a.id || '', tagName: 'INPUT', type: a.type || '',
+      style: { display: '' }, dataset: {}, attrs: a,
+      classList: { add: (c) => cls.add(c), remove: (c) => cls.delete(c), contains: (c) => cls.has(c), toggle: (c, on) => { const v = on === undefined ? !cls.has(c) : !!on; if (v) cls.add(c); else cls.delete(c); return v; } },
+      getAttribute: (k) => (k in a ? a[k] : null), setAttribute: (k, v) => { a[k] = String(v); }, removeAttribute: (k) => { delete a[k]; },
+      hasAttribute: (k) => k in a, addEventListener() {}, appendChild() {}, querySelector: () => null, querySelectorAll: () => [],
+      closest: () => null, focus() {}, getBoundingClientRect: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }, extra || {});
+  };
+  const pair53 = (id, measure, visAttrs, onInput) => {
+    const host = mk53(Object.assign({ id, type: 'hidden', 'data-unit': measure }, onInput ? { 'data-oninput': onInput } : {}));
+    const vis = mk53(Object.assign({ id: id + '-u', class: 'unit-vis', type: 'number' }, visAttrs || {}));
+    const badge = mk53({ 'data-unit-badge': '' }), urb = mk53({ id: id + '-urb' });
+    const parent = { querySelector: (sel) => sel === '.unit-vis' ? vis : sel === 'input[data-unit]' ? host : sel === '[data-unit-badge]' ? badge : null };
+    host.parentNode = parent; vis.parentNode = parent;
+    return { host, vis, badge, urb };
+  };
+  // Installs a document holding the given pairs (and a generic element for anything else) while fn runs.
+  const withUnitDoc = (pairs, fn) => {
+    const byId = {}; pairs.forEach(p => { byId[p.host.id] = p.host; byId[p.vis.id] = p.vis; byId[p.urb.id] = p.urb; });
+    const other = {};
+    const doc = { getElementById: (id) => byId[id] || other[id] || (other[id] = mk53({ id })), querySelector: () => null, createElement: () => mk53({}),
+      querySelectorAll: (sel) => sel === 'input[data-unit]' ? pairs.map(p => p.host) : [] };
+    const prev = sandbox.document;
+    sandbox.document = doc;
+    try { return fn(doc); } finally { sandbox.document = prev; }
+  };
+
+  test('53.1 the conversion constants are sourced and exact: 88.4 µmol/L per mg/dL (KDIGO 2012, its 26.5 and 353.6), the international pound and inch (1959); a converted entry is stored to 4 places, a preference', () => {
+    assert(C53.SCR_UMOL_PER_MGDL === 88.4 && /KDIGO Clinical Practice Guideline for Acute Kidney Injury \(Kidney Int Suppl\s*\n?\/\/ 2012;2:1-138\)[\s\S]{0,200}0\.3 mg\/dL = 26\.5 µmol\/L, 4\.0 mg\/dL = 353\.6 µmol\/L[\s\S]{0,200}113\.12 g\/mol[\s\S]{0,80}\nconst SCR_UMOL_PER_MGDL = 88\.4;/.test(src53), 'SCR_UMOL_PER_MGDL and its source');
+    // The guideline's own pairs, and the molar mass, reproduce the constant.
+    assert((0.3 * C53.SCR_UMOL_PER_MGDL).toFixed(1) === '26.5' && (4.0 * C53.SCR_UMOL_PER_MGDL).toFixed(1) === '353.6' && (10 / 113.12 * 1000).toFixed(2) === '88.40', 'KDIGO 26.5 and 353.6; 10 mg/L / 113.12 g/mol');
+    assert(C53.KG_PER_LB === 0.45359237 && /international avoirdupois pound, exact by definition \(the international yard and pound agreement, 1959\)[\s\S]{0,120}\nconst KG_PER_LB +=  ?0\.45359237;/.test(src53), 'KG_PER_LB and its source');
+    assert(C53.CM_PER_IN === 2.54 && /The international inch, exact by definition \(the international yard and pound agreement, 1959\)[\s\S]{0,140}\nconst CM_PER_IN += 2\.54;/.test(src53), 'CM_PER_IN and its source');
+    assert(C53.UNIT_HOST_DP === 4 && /PREFERENCE \(rule 8\): a value entered in the other unit is stored in the canonical unit to 4 decimal places[\s\S]{0,500}\nconst UNIT_HOST_DP = 4;/.test(src53), 'UNIT_HOST_DP is a labelled preference');
+    assert(/Display digits: PREFERENCE \(rule 8\), display only, never a dose/.test(src53), 'the display digits are a labelled preference');
+  });
+
+  test('53.2 every whole µmol/L 9–2,210, every 0.1 lb 44–880 and every 0.1 in 39–98 comes back to itself; the canonical unit is stored as typed; a switch draws, never writes', () => {
+    under(UMOL, () => {
+      assert(toHost('scr', '62') === '0.7014' && rb('scr', '0.7014') === '= 0.70 mg/dL' && shown('scr', '0.7014') === '62', '62 µmol/L');
+      for (let x = 9; x <= 2210; x++) {
+        const h = toHost('scr', String(x));
+        if (shown('scr', h) !== String(x) || toHost('scr', shown('scr', h)) !== h) throw new Error(`${x} µmol/L: host ${h}, shown ${shown('scr', h)}`);
+      }
+      assert(toHost('scr', '') === '' && toHost('scr', 'abc') === '' && toHost('scr', '  ') === '', 'blank and not a number write blank');
+    });
+    under(US, () => {
+      assert(toHost('weight', '180') === '81.6466' && rb('weight', '81.6466') === '= 81.6 kg' && toHost('height', '70') === '177.8' && rb('height', '177.8') === '= 177.8 cm', '180 lb, 70 in');
+      for (let i = 440; i <= 8800; i++) {
+        const x = String(i / 10), h = toHost('weight', x);
+        if (Number(shown('weight', h)) !== i / 10 || toHost('weight', shown('weight', h)) !== h) throw new Error(`${x} lb: host ${h}, shown ${shown('weight', h)}`);
+      }
+      for (let i = 390; i <= 980; i++) {
+        const x = String(i / 10), h = toHost('height', x);
+        if (Number(shown('height', h)) !== i / 10 || toHost('height', shown('height', h)) !== h) throw new Error(`${x} in: host ${h}, shown ${shown('height', h)}`);
+      }
+    });
+    // The canonical unit: the host takes the text as typed and the field shows the host as stored, never rounded.
+    assert(toHost('scr', '1.23456') === '1.23456' && toHost('weight', '80.25') === '80.25' && shown('weight', '81.6466') === '81.6466' && shown('scr', '0.7014') === '0.7014', 'as typed, as stored');
+    assert(rb('scr', '0.7') === '' && rb('weight', '80') === '', 'no read-back in the canonical unit');
+  });
+
+  test('53.3 a refusal names the limits and the value in the unit the field is typed in; the check stays canonical; every bound it offers is accepted', () => {
+    const cv = fn53('checkValue');
+    assert(cv('30', 'scr').message === 'Serum creatinine must be between 0.1 and 25 mg/dL. Got 30.' && cv('30', 'scr', null, 'scr').message === 'Serum creatinine must be between 0.1 and 25 mg/dL. Got 30.', 'mg/dL: the message it always was');
+    under(UMOL, () => {
+      const r = cv(toHost('scr', '5000'), 'scr', null, 'scr');
+      assert(!r.ok && r.message === 'Serum creatinine must be between 9 and 2,210 µmol/L. Got 5,000.', r.message);
+      assert(cv(toHost('scr', '9'), 'scr', null, 'scr').ok && cv(toHost('scr', '2210'), 'scr', null, 'scr').ok && !cv(toHost('scr', '8'), 'scr', null, 'scr').ok, 'the bounds offered are accepted');
+      assert(cv(toHost('scr', '5000'), 'scr').message === 'Serum creatinine must be between 0.1 and 25 mg/dL. Got 56.5611.', 'without a measure the canonical message');
+      // checkField reads the measure from the host itself.
+      const p = pair53('b-scr', 'scr');
+      p.host.value = toHost('scr', '5000');
+      withUnitDoc([p], () => { const m = fn53('checkField')('b-scr', 'scr', 'Serum creatinine').message; assert(m === 'Serum creatinine must be between 9 and 2,210 µmol/L. Got 5,000.', m); });
+      // A serial row is refused in µmol/L too.
+      withBayesForm({ scrRows: [[toHost('scr', '5000'), '2026-11-10', '06:00']] }, () => {
+        const e = fn53('readSerialScrChecked')().errors;
+        assert(e.length === 1 && e[0] === 'Serial SCr row 1 value must be between 9 and 2,210 µmol/L. Got 5,000.', JSON.stringify(e));
+      });
+    });
+    under(US, () => {
+      assert(cv(toHost('weight', '900'), 'weight', 'Weight', 'weight').message === 'Weight must be between 44.1 and 881.8 lb. Got 900.', 'lb');
+      assert(cv(toHost('height', '30'), 'height', 'Height', 'height').message === 'Height must be between 39.4 and 98.4 in. Got 30.', 'in');
+      ['44.1', '881.8'].forEach(x => assert(cv(toHost('weight', x), 'weight', null, 'weight').ok, x + ' lb'));
+      ['39.4', '98.4'].forEach(x => assert(cv(toHost('height', x), 'height', null, 'height').ok, x + ' in'));
+      // A range a refusal names (the PD weight) is rounded inward: 25 kg is 55.1156 lb, so "55.2", never "55.1" (24.99 kg).
+      const range = fn53('unitRange')('weight', 25, 300);
+      assert(range === '55.2–661.3 lb' && Number(toHost('weight', '55.2')) >= 25 && Number(toHost('weight', '661.3')) <= 300, range);
+    });
+    assert(fn53('unitRange')('weight', 25, 300) === '25–300 kg', 'kg: the words PD always used');
+    assert(/bad\('tbw', `Enter the weight now \(total body weight\), \$\{unitRange\('weight', 25, 300\)\}\.`\)/.test(src53) && /bad\('pd-load-kg', `Weight at the load: \$\{unitRange\('weight', 25, 300\)\}, or leave it blank\.`\)/.test(src53), 'PD names its range in the unit');
+  });
+
+  test('53.4 creatinine follows the switch through one formatter; under mg/dL each converted string is v3.22.0\'s, byte for byte; KDIGO reads 26.5 µmol/L', () => {
+    const fs_ = fn53('fmtScr'), fm = fn53('fmtScrMath'), fr = fn53('fmtScrRule'), fk = fn53('fmtScrKdigo');
+    assert(fs_(0.7014, 2) === '0.70 mg/dL' && fs_(1.2) === '1.2 mg/dL' && fs_(2.7, 2, true) === '2.7 mg/dL' && fm(0.7014, 2) === '0.70 mg/dL'
+      && fr(1.0, 1) === '1.0 mg/dL' && fk(0.3) === '0.3 mg/dL' && fn53('scrAltRange')(0.3, 2.5) === '', 'mg/dL');
+    under(UMOL, () => {
+      assert(fs_(0.7014, 2) === '62 µmol/L' && fs_(25) === '2,210 µmol/L' && fm(0.7014, 2) === '62 µmol/L (0.70 mg/dL)' && fr(1.0, 1) === '1.0 mg/dL (88.4 µmol/L)'
+        && fk(0.3) === '26.5 µmol/L' && fk(4.0) === '353.6 µmol/L' && fn53('scrAltRange')(0.4, 2.51) === ' (35.4–221.9 µmol/L)', 'µmol/L');
+    });
+    // The AKI banner (checkAKI), from its own form fields.
+    const aki = (scr, base) => {
+      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'aki-manual': { checked: false }, 'aki-banner': { style: { display: '' }, innerHTML: '' } };
+      const prev = sandbox.document.getElementById;
+      sandbox.document.getElementById = (id) => els[id] || prev(id);
+      try { fn53('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
+      return els['aki-banner'].innerHTML;
+    };
+    assert(aki(1.3, 1.0).includes('SCr rise 0.3 mg/dL ≥ 0.3 mg/dL above baseline (KDIGO Stage 1).') && aki(0.75, 0.5).includes('SCr 0.75 ≥ 1.5× baseline 0.5 mg/dL (KDIGO Stage 1+).'), 'mg/dL banner');
+    under(UMOL, () => {
+      const r = aki(1.3, 1.0), f = aki(0.75, 0.5);
+      assert(r.includes('SCr rise 27 µmol/L ≥ 26.5 µmol/L above baseline (KDIGO Stage 1).') && f.includes('SCr 66 ≥ 1.5× baseline 44 µmol/L (KDIGO Stage 1+).'), r + ' | ' + f);
+    });
+    // The serial-SCr trend.
+    const trend = () => withBayesForm({ scrRows: [['0.8', '2026-11-10', '06:00'], ['1.2', '2026-11-11', '06:00']] }, (env) => { fn53('updateScrTrendDisplay')(); return env.el('b-scr-trend-display').innerHTML; });
+    assert(trend().includes('+50% from 0.80 → 1.20 mg/dL') && /KDIGO AKI Stage 1/.test(trend()), 'mg/dL trend');
+    under(UMOL, () => assert(trend().includes('+50% from 71 → 106 µmol/L'), trend()));
+    // The serial-SCr help text: the markup's sentence under mg/dL; KDIGO's own 26.5 µmol/L under µmol/L.
+    const help = (src53.match(/<span id="b-scr-help">([^<]*)<\/span>/) || [])[1];
+    assert(help && fn53('serialScrHelpText')() === help, `the markup and the script agree: ${help}`);
+    under(UMOL, () => assert(/differs by 26\.5 µmol\/L or more from the one nearest the last dose\.$/.test(fn53('serialScrHelpText')()), fn53('serialScrHelpText')()));
+    // The CrCl weight spread (Show the math): the mg/dL the formula reads follows in brackets.
+    const pt = { model: 'buelga', dial: false, levelsN: 0, overrideOn: false, age: 34, sex: 'F', scr: 0.55, tbw: 118, heightCm: 165, tdd: 4000 };
+    const spread = () => fn53('crclSpreadNote')(fn53('crclWeightSpread')(pt), { dose: 1000, tau: 12 }, 0.55, 'Buelga 2005').html;
+    assert(spread().includes('Cockcroft-Gault with SCr 0.55 mg/dL as measured,'), spread().slice(0, 200));
+    under(UMOL, () => assert(spread().includes('Cockcroft-Gault with SCr 49 µmol/L (0.55 mg/dL) as measured,'), spread().slice(0, 200)));
+    // A model's covariate range stays in the paper's mg/dL, the µmol/L beside it; the patient's value follows the switch.
+    const crass = () => fn53('crassOutsideNote')({ age: 50, tbw: 120, htCm: 170, scr: 2.7 }, 41.5);
+    assert(/serum creatinine 0\.3–2\.5 mg\/dL and BMI/.test(crass()) && /this patient's serum creatinine 2\.7 mg\/dL is outside that$/.test(crass()), crass());
+    under(UMOL, () => assert(/serum creatinine 0\.3–2\.5 mg\/dL \(26\.5–221 µmol\/L\) and BMI/.test(crass()) && /this patient's serum creatinine 239 µmol\/L is outside that$/.test(crass()), crass()));
+    const rec = { bmi: 45, isClass3: true, recommended: 'hughes' };
+    const hug = () => fn53('modelMismatchText')(rec, 'hughes', { tbw: 150, ht: 170, age: 50, scr: 0.35, crclFFM: 100 });
+    assert(hug() === "Hughes 2024 was built in patients with serum creatinine 0.4–2.51 mg/dL; this patient's serum creatinine (0.35 mg/dL) is below that range.", hug());
+    under(UMOL, () => assert(hug() === "Hughes 2024 was built in patients with serum creatinine 0.4–2.51 mg/dL (35.4–221.9 µmol/L); this patient's serum creatinine (31 µmol/L) is below that range.", hug()));
+    // The course strip: a value with no unit beside it, so a creatinine switch redraws it.
+    const strip = () => { const el = mk53({}, { clientWidth: 600 }); fn53('drawCourseStrip')(el, [{ mg: 1000, tinfH: 1, timeH: 0 }], 0, [], [{ scr: 0.7014, timeH: 5 }], 0.1, [], false, 6, []); return el.innerHTML; };
+    assert(strip().includes('<title>SCr 0.7014 mg/dL at ') && strip().includes('class="scrv">0.7014</text>'), 'mg/dL strip');
+    under(UMOL, () => assert(strip().includes('<title>SCr 62 µmol/L at ') && strip().includes('class="scrv">62</text>'), 'µmol/L strip'));
+    assert(/\[checkAKI, updateScrTrendDisplay, updateBayesCrCl, redrawAllCanvases\]\.forEach/.test(src53), 'a creatinine switch redraws the live wording and the strip');
+    // Print: weight and height in the unit entered, kg and cm in brackets; creatinine with the mg/dL beside it.
+    const bp = fn53('fmtBodyPrint');
+    assert(bp('weight', '80') === '80 kg' && bp('height', '175') === '175 cm' && bp('weight', '—') === '— kg', 'kg and cm: as print always gave');
+    under(US, () => assert(bp('weight', '81.6466') === '180 lb (81.6 kg)' && bp('height', '177.8') === '70 in (177.8 cm)', bp('weight', '81.6466')));
+    assert(/<td class="pr-val">\$\{fmtBodyPrint\('weight', tbw\)\}<\/td>/.test(src53) && /scrIsUmol\(\) && scr !== '—' && Number\.isFinite\(Number\(scr\)\) \? fmtScrMath\(Number\(scr\), 2\) : `\$\{escHtml\(scr\)\} mg\/dL`/.test(src53), 'the print rows');
+  });
+
+  test('53.5 the host is the record: a write to it from anywhere redraws its field; a typed field stays as typed and runs the host\'s handler; switching back and forth never changes the host', () => {
+    const p = pair53('b-scr', 'scr', { min: '0.1', max: '20', step: '0.1' }, 'kT53');
+    const w = pair53('b-tbw', 'weight', { min: '30', max: '340' });
+    const ACT = vm.runInContext('__ACT', sandbox);
+    let ran = 0;
+    ACT.kT53 = () => { ran++; };
+    try {
+      withUnitDoc([p, w], () => {
+        fn53('bindUnitHost')(p.host); fn53('bindUnitHost')(w.host);
+        p.host.value = '0.7014';   // a write from code: a profile load, Undo, a copy across
+        assert(p.vis.value === '0.7014' && p.badge.textContent === 'mg/dL' && p.urb.hidden === true, `mg/dL: ${p.vis.value}`);
+        setPref('scr', 'umol');
+        assert(p.vis.value === '62' && p.badge.textContent === 'µmol/L' && p.urb.textContent === '= 0.70 mg/dL' && p.urb.hidden === false
+          && p.vis.getAttribute('min') === '9' && p.vis.getAttribute('max') === '1768' && p.vis.getAttribute('step') === '1', JSON.stringify({ v: p.vis.value, a: p.vis.attrs, rb: p.urb.textContent }));
+        p.host.value = '1.2';
+        assert(p.vis.value === '106' && p.urb.textContent === '= 1.20 mg/dL', 'a later write is drawn in µmol/L');
+        // Typed: the host takes the conversion, the field keeps what was typed, the host's own handler runs once.
+        p.vis.value = '97'; fn53('syncUnitField')(p.vis, null);
+        assert(p.host.value === '1.0973' && p.vis.value === '97' && ran === 1, JSON.stringify({ host: p.host.value, vis: p.vis.value, ran }));
+        fn53('syncUnitField')(p.vis, null);
+        assert(ran === 1, 'the same text again changes nothing and runs nothing');
+        setPref('body', 'us');
+        w.vis.value = '180.24'; fn53('syncUnitField')(w.vis, null);
+        assert(w.host.value === '81.7555' && w.vis.value === '180.24' && w.urb.textContent === '= 81.8 kg', `typed text kept: ${w.vis.value}, host ${w.host.value}`);
+        // Ten switches each way: the hosts never move.
+        for (let i = 0; i < 10; i++) { setPref('scr', i % 2 ? 'umol' : 'mgdl'); setPref('body', i % 2 ? 'us' : 'metric'); }
+        assert(p.host.value === '1.0973' && w.host.value === '81.7555', JSON.stringify([p.host.value, w.host.value]));
+        assert(p.vis.value === '97' && w.vis.value === '180.2', JSON.stringify([p.vis.value, w.vis.value]));   // drawn to 0.1 lb
+        setPref('scr', 'mgdl'); setPref('body', 'metric');
+        assert(p.vis.value === '1.0973' && w.vis.value === '81.7555' && p.vis.getAttribute('min') === '0.1' && w.vis.getAttribute('step') === null, JSON.stringify([p.vis.value, w.vis.value, w.vis.attrs]));
+        // A switch ends a pending Clear's Undo (its snapshot holds fields typed in the unit before).
+        vm.runInContext('_undo = { els: [], restore() {} };', sandbox);
+        setPref('scr', 'umol');
+        assert(vm.runInContext('_undo', sandbox) === null, 'the Undo ended');
+      });
+    } finally { delete ACT.kT53; setPref('scr', 'mgdl'); setPref('body', 'metric'); }
+    // The Trough staleness fingerprint reads the host, not the field, so a switch never stales a result.
+    assert(/if \(\(el\.type === 'hidden' && !unitMeasureOf\(el\)\) \|\| \(el\.classList && el\.classList\.contains\('unit-vis'\)\)/.test(src53), 'the fingerprint');
+    assert(/renderUnitFields\(tr\);/.test(src53) && /tb\.querySelectorAll\('input\[data-unit\]'\)\.forEach\(bindUnitHost\);/.test(src53), 'rows bind when built and when Undo rebuilds them');
+    assert(/window\.addEventListener\('pageshow', \(\) => \{ try \{ refreshUnitFields\(\); \}/.test(src53), 'pageshow re-reads the fields');
+  });
+
+  test('53.6 an error about a unit host points at the field typed in the chosen unit', () => {
+    const p = pair53('b-scr', 'scr');
+    p.host.tagName = 'INPUT';
+    const c = fn53('formControlFor')(p.host);
+    assert(c.focus === p.vis && c.mark === p.vis, 'focus and mark on the visible field');
+    const sex = mk53({ type: 'hidden' });
+    sex.parentNode = { querySelector: () => null };
+    assert(fn53('formControlFor')(sex).focus === null, 'another hidden input keeps its own branch');
+  });
+
+  test('53.7 the preference: mg/dL, kg and cm with no storage; a stored choice is read; an unknown one is ignored; one call sets it', () => {
+    const read = fn53('readUnitPref');
+    assert(JSON.stringify(read()) === '{"scr":"mgdl","body":"metric"}' && fn53('unitLabel')('scr') === 'mg/dL' && fn53('unitLabel')('weight') === 'kg' && fn53('unitLabel')('height') === 'cm', 'the default');
+    const withStore = (v, fn) => { const prev = sandbox.localStorage; const d = {}; if (v !== undefined) d['vanco.units'] = v;
+      sandbox.localStorage = { getItem: (k) => (k in d ? d[k] : null), setItem: (k, x) => { d[k] = String(x); }, removeItem: (k) => { delete d[k]; } };
+      try { return fn(d); } finally { sandbox.localStorage = prev; } };
+    withStore('{"scr":"umol","body":"us"}', () => assert(JSON.stringify(read()) === '{"scr":"umol","body":"us"}', 'stored'));
+    withStore('{"scr":"mmol","body":"imperial"}', () => assert(JSON.stringify(read()) === '{"scr":"mgdl","body":"metric"}', 'unknown values ignored'));
+    withStore('not json', () => assert(JSON.stringify(read()) === '{"scr":"mgdl","body":"metric"}', 'unreadable: the default'));
+    withStore(undefined, (d) => {
+      try { assert(setPref('scr', 'umol') && d['vanco.units'] === '{"scr":"umol","body":"metric"}', JSON.stringify(d)); }
+      finally { setPref('scr', 'mgdl'); }
+    });
+    assert(setPref('scr', 'mmol') === false && setPref('weight', 'us') === false && fn53('unitLabel')('scr') === 'mg/dL', 'nothing else is accepted');
+    // Both modules carry both switches; each field is typed in its unit and writes a hidden host that keeps the old id.
+    assert((src53.match(/data-unit-switch="body"/g) || []).length === 2 && (src53.match(/data-unit-switch="scr"/g) || []).length === 2, 'two switches per module');
+    for (const [id, measure] of [['tbw', 'weight'], ['height', 'height'], ['scr', 'scr'], ['scr-baseline', 'scr'], ['b-tbw', 'weight'], ['b-height', 'height'], ['b-scr', 'scr'], ['pd-load-kg', 'weight']]) {
+      assert(new RegExp(`<input type="number" id="${id}-u" class="unit-vis"[^>]*autocomplete="off"[^>]*data-oninput="k116"`).test(src53)
+        && new RegExp(`<input type="hidden" id="${id}" data-unit="${measure}"`).test(src53) && new RegExp(`<label class="field-label" for="${id}-u"`).test(src53), id);
+    }
+    assert(/<input type="number" class="course-input unit-vis b-scr-u"[^>]*data-oninput="k116"/.test(src53) && /<input type="hidden" class="b-scr-val" data-unit="scr"/.test(src53), 'serial rows');
+  });
+
+  test('53.8 a profile snapshot is canonical while the switch reads µmol/L and lb', () => {
+    under({ scr: 'umol', body: 'us' }, () => withBayesForm(Object.assign(BAYES_FORM_45(), { 'b-scr': '0.7014', 'b-tbw': '81.6466', 'b-height': '177.8' }), () => {
+      const s = fn53('snapshotBayesForm')();
+      assert(s.demographics.scr === '0.7014' && s.demographics.tbw === '81.6466' && s.demographics.height === '177.8' && s.scrRows[0].val === '1.0', JSON.stringify(s.demographics));
+    }));
+  });
+
+  test('53.9 no template string prints a creatinine with a literal "mg/dL" outside the allowlist (the canonical host, a model\'s published range, print\'s mg/dL branch, the formatters)', () => {
+    const ALLOW = [
+      /^\s*scr:\s+\{ min: 0\.1,\s+max: 25,\s+label: 'Serum creatinine',\s+unit: 'mg\/dL' \},$/,                // INPUT_LIMITS: the canonical unit
+      /^\s*scr:\s+\{ pref: 'scr',\s+alt: 'umol', canon: 'mg\/dL', altUnit: 'µmol\/L'/,                       // UNIT_MEASURES
+      /\+ `serum creatinine \$\{CRASS_MIN_SCR\}–\$\{CRASS_MAX_SCR\} mg\/dL\$\{scrAltRange\(CRASS_MIN_SCR, CRASS_MAX_SCR\)\} and BMI/,   // Crass 2018 Results
+      /\[h\.scr, HUGHES_MIN_SCR, HUGHES_MAX_SCR, 2, 'serum creatinine', ' mg\/dL'\],$/,                       // Hughes 2024 Table 1
+      /^\s*aria-label="SCr \$\{n\} value \(mg\/dL\)"><\/span>$/,                                             // the serial row's hidden canonical host
+      /^\s*label\('\.b-scr-val', `SCr \$\{n\} value \(mg\/dL\)`\);/,                                          // its name when renumbered
+      /: `\$\{escHtml\(scr\)\} mg\/dL`\}\$\{scrSerial/,                                                        // print under mg/dL, as it always was
+    ];
+    const lines = script53.split('\n').map((l, i) => [i, l.replace(/\/\*.*?\*\//g, '').replace(/(^|\s)\/\/\s.*$/, '')]).filter(([, l]) => /mg\/dL/.test(l));
+    const bad = lines.filter(([, l]) => !ALLOW.some(re => re.test(l)));
+    assert(!bad.length, bad.map(([i, l]) => `line ${i}: ${l.trim().slice(0, 120)}`).join(' | '));
+    assert(lines.length === ALLOW.length, `${lines.length} lines carry mg/dL; the allowlist names ${ALLOW.length} (an allowlisted line that went should leave the list)`);
+  });
+
+  test('53.10 the version', () => {
+    assert(/const APP_VERSION = '3\.23\.0';/.test(src53), 'v3.23.0');
   });
 }
 
@@ -12010,7 +12283,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 768;   // bump with every added or removed unit test (v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 778;   // bump with every added or removed unit test (v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

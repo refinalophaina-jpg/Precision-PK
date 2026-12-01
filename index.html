@@ -2617,6 +2617,17 @@
   .dt-pair input[data-time24] { flex: 0 0 6.5em; width: 6.5em; }
   .dt-pair .course-readback { flex: 1 0 100%; font-size: var(--fs-xs); min-height: 1.2em; }
   .form-grid-2 > .field-group:has(.dt-pair) { grid-column: 1 / -1; }
+  /* Units (v3.23.0, D35): a switch per measure, the page's one preference. A segmented control like every other here:
+     ink, the active option a background step and terracotta ink; 44 px targets. The read-back under a field in the
+     other unit gives the canonical value in the date pair's read-back grammar. */
+  .unit-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; }
+  .unit-row .field-label { margin: 0; }
+  .unit-switch.toggle-group { display: inline-flex; flex: 0 0 auto; }
+  .unit-switch .toggle-opt { flex: 0 0 auto; min-height: 44px; min-width: 64px; padding: 7px 12px; font-variant-numeric: tabular-nums; }
+  .unit-rb { display: block; min-height: 1.2em; font-size: var(--fs-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
+  .unit-rb[hidden] { display: none; }
+  .course-head .unit-rb { display: inline; min-height: 0; }
+  .course-head .unit-rb[hidden] { display: none; }
   /* The PD mode reads levels, the schedule and weight (D23): no amputation, creatinine or
      loading-dose blocks (D24); nor does the hybrid mode's reference (D28, ruling R73). The renal-replacement selector (D28) sits in the patient section,
      which no mode hides, so whatever it sets can be undone where it was set. */
@@ -2860,7 +2871,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.22.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.23.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2891,7 +2902,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v3.22.0</div>
+  <div class="header-tag">Vancomycin TDM v3.23.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -2954,20 +2965,32 @@
           </div>
         </div>
 
+        <!-- Units (D35): one preference for the page; the hidden input keeps the old id and the canonical value -->
+        <div class="unit-row">
+          <span class="field-hint" id="t-units-body-label">Weight and height in</span>
+          <div class="toggle-group unit-switch" role="group" aria-labelledby="t-units-body-label" data-unit-switch="body">
+            <button type="button" class="toggle-opt active" data-onclick="k117" data-arg="body:metric" aria-pressed="true">kg · cm</button>
+            <button type="button" class="toggle-opt" data-onclick="k117" data-arg="body:us" aria-pressed="false">lb · in</button>
+          </div>
+        </div>
         <div class="form-grid-2">
           <div class="field-group">
-            <label class="field-label" for="tbw">Total body weight</label>
+            <label class="field-label" for="tbw-u">Total body weight</label>
             <div class="input-row">
-              <input type="number" id="tbw" placeholder="—" min="30" max="340" data-oninput="k11">
-              <span class="unit-badge">kg</span>
+              <input type="number" id="tbw-u" class="unit-vis" placeholder="—" min="30" max="340" autocomplete="off" aria-describedby="tbw-urb" data-oninput="k116">
+              <span class="unit-badge" data-unit-badge>kg</span>
+              <input type="hidden" id="tbw" data-unit="weight" data-oninput="k11">
             </div>
+            <span class="unit-rb" id="tbw-urb" hidden></span>
           </div>
           <div class="field-group">
-            <label class="field-label" for="height">Height</label>
+            <label class="field-label" for="height-u">Height</label>
             <div class="input-row">
-              <input type="number" id="height" placeholder="—" min="120" max="220" data-oninput="k11">
-              <span class="unit-badge">cm</span>
+              <input type="number" id="height-u" class="unit-vis" placeholder="—" min="120" max="220" autocomplete="off" aria-describedby="height-urb" data-oninput="k116">
+              <span class="unit-badge" data-unit-badge>cm</span>
+              <input type="hidden" id="height" data-unit="height" data-oninput="k11">
             </div>
+            <span class="unit-rb" id="height-urb" hidden></span>
           </div>
         </div>
 
@@ -3066,11 +3089,19 @@
       <h2 class="form-h2">Renal function</h2>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="field-group">
-          <label class="field-label" for="scr">Serum creatinine</label>
-          <div class="input-row">
-            <input type="number" id="scr" placeholder="—" min="0.1" max="25" step="0.1" data-oninput="k12">
-            <span class="unit-badge">mg/dL</span>
+          <div class="unit-row">
+            <label class="field-label" for="scr-u">Serum creatinine</label>
+            <div class="toggle-group unit-switch" role="group" aria-label="Creatinine units" data-unit-switch="scr">
+              <button type="button" class="toggle-opt active" data-onclick="k117" data-arg="scr:mgdl" aria-pressed="true">mg/dL</button>
+              <button type="button" class="toggle-opt" data-onclick="k117" data-arg="scr:umol" aria-pressed="false">µmol/L</button>
+            </div>
           </div>
+          <div class="input-row">
+            <input type="number" id="scr-u" class="unit-vis" placeholder="—" min="0.1" max="25" step="0.1" autocomplete="off" aria-describedby="scr-urb" data-oninput="k116">
+            <span class="unit-badge" data-unit-badge>mg/dL</span>
+            <input type="hidden" id="scr" data-unit="scr" data-oninput="k12">
+          </div>
+          <span class="unit-rb" id="scr-urb" hidden></span>
           <p class="field-hint" style="margin-top:4px">Measured value is used as entered — not rounded up.</p>
         </div>
         <!-- Cystatin C: optional. Creatinine is a poor filtration marker where
@@ -3114,17 +3145,19 @@
 
         <!-- Baseline SCr / AKI -->
         <div class="field-group" style="margin-top:4px">
-          <label class="field-label" for="scr-baseline" style="display:flex;align-items:center;gap:8px">
+          <label class="field-label" for="scr-baseline-u" style="display:flex;align-items:center;gap:8px">
             Baseline SCr
             <span style="font-size:var(--fs-xs);color:var(--text-muted);font-weight:400;letter-spacing:0;text-transform:none">(optional — for AKI detection)</span>
           </label>
           <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
             <div class="input-row" style="flex:0 0 auto">
-              <input type="number" id="scr-baseline" placeholder="—" min="0.1" max="20" step="0.1"
-                style="width:90px"
-                data-oninput="k17">
-              <span class="unit-badge">mg/dL</span>
+              <input type="number" id="scr-baseline-u" class="unit-vis" placeholder="—" min="0.1" max="20" step="0.1"
+                style="width:90px" autocomplete="off" aria-describedby="scr-baseline-urb"
+                data-oninput="k116">
+              <span class="unit-badge" data-unit-badge>mg/dL</span>
+              <input type="hidden" id="scr-baseline" data-unit="scr" data-oninput="k17">
             </div>
+            <span class="unit-rb" id="scr-baseline-urb" hidden></span>
             <label style="display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:var(--fs-xs);color:var(--text-muted)">
               <input type="checkbox" id="aki-manual" data-onchange="k17"
                 style="accent-color:var(--accent-amber);width:18px;height:18px;cursor:pointer">
@@ -3647,8 +3680,9 @@
         <div style="display:flex;flex-direction:column;gap:10px">
           <p class="field-hint">Weight now is the total body weight above (actual body weight).</p>
           <div class="field-group">
-            <label class="field-label" for="pd-load-kg">Weight at the load, if different</label>
-            <div class="input-row"><input type="number" id="pd-load-kg" min="25" max="300" step="0.1" placeholder="—"><span class="unit-badge">kg</span></div>
+            <label class="field-label" for="pd-load-kg-u">Weight at the load, if different</label>
+            <div class="input-row"><input type="number" id="pd-load-kg-u" class="unit-vis" min="25" max="300" step="0.1" placeholder="—" autocomplete="off" aria-describedby="pd-load-kg-urb" data-oninput="k116"><span class="unit-badge" data-unit-badge>kg</span><input type="hidden" id="pd-load-kg" data-unit="weight"></div>
+            <span class="unit-rb" id="pd-load-kg-urb" hidden></span>
           </div>
           <div class="field-group">
             <label class="field-label" for="pd-vd">Volume of distribution</label>
@@ -4013,20 +4047,32 @@
             <input type="hidden" id="b-sex" value="M">
           </div>
         </div>
+        <!-- Units (D35): one preference for the page; the hidden input keeps the old id and the canonical value -->
+        <div class="unit-row">
+          <span class="field-hint" id="b-units-body-label">Weight and height in</span>
+          <div class="toggle-group unit-switch" role="group" aria-labelledby="b-units-body-label" data-unit-switch="body">
+            <button type="button" class="toggle-opt active" data-onclick="k117" data-arg="body:metric" aria-pressed="true">kg · cm</button>
+            <button type="button" class="toggle-opt" data-onclick="k117" data-arg="body:us" aria-pressed="false">lb · in</button>
+          </div>
+        </div>
         <div class="form-grid-2">
           <div class="field-group">
-            <label class="field-label" for="b-tbw">Total body weight</label>
+            <label class="field-label" for="b-tbw-u">Total body weight</label>
             <div class="input-row">
-              <input type="number" id="b-tbw" placeholder="—" min="30" max="340" data-oninput="k38">
-              <span class="unit-badge">kg</span>
+              <input type="number" id="b-tbw-u" class="unit-vis" placeholder="—" min="30" max="340" autocomplete="off" aria-describedby="b-tbw-urb" data-oninput="k116">
+              <span class="unit-badge" data-unit-badge>kg</span>
+              <input type="hidden" id="b-tbw" data-unit="weight" data-oninput="k38">
             </div>
+            <span class="unit-rb" id="b-tbw-urb" hidden></span>
           </div>
           <div class="field-group">
-            <label class="field-label" for="b-height">Height</label>
+            <label class="field-label" for="b-height-u">Height</label>
             <div class="input-row">
-              <input type="number" id="b-height" placeholder="—" min="120" max="220" data-oninput="k38">
-              <span class="unit-badge">cm</span>
+              <input type="number" id="b-height-u" class="unit-vis" placeholder="—" min="120" max="220" autocomplete="off" aria-describedby="b-height-urb" data-oninput="k116">
+              <span class="unit-badge" data-unit-badge>cm</span>
+              <input type="hidden" id="b-height" data-unit="height" data-oninput="k38">
             </div>
+            <span class="unit-rb" id="b-height-urb" hidden></span>
           </div>
         </div>
         <!-- Renal replacement (D28): one value both modules read; it replaced the HD and PD checkboxes -->
@@ -4060,11 +4106,19 @@
       <h2 class="form-h2">Renal function</h2>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="field-group">
-          <label class="field-label" for="b-scr">Serum creatinine</label>
-          <div class="input-row">
-            <input type="number" id="b-scr" placeholder="—" min="0.1" max="20" step="0.1" data-oninput="k38">
-            <span class="unit-badge">mg/dL</span>
+          <div class="unit-row">
+            <label class="field-label" for="b-scr-u">Serum creatinine</label>
+            <div class="toggle-group unit-switch" role="group" aria-label="Creatinine units" data-unit-switch="scr">
+              <button type="button" class="toggle-opt active" data-onclick="k117" data-arg="scr:mgdl" aria-pressed="true">mg/dL</button>
+              <button type="button" class="toggle-opt" data-onclick="k117" data-arg="scr:umol" aria-pressed="false">µmol/L</button>
+            </div>
           </div>
+          <div class="input-row">
+            <input type="number" id="b-scr-u" class="unit-vis" placeholder="—" min="0.1" max="20" step="0.1" autocomplete="off" aria-describedby="b-scr-urb" data-oninput="k116">
+            <span class="unit-badge" data-unit-badge>mg/dL</span>
+            <input type="hidden" id="b-scr" data-unit="scr" data-oninput="k38">
+          </div>
+          <span class="unit-rb" id="b-scr-urb" hidden></span>
         </div>
         <div id="b-crcl-result" style="display:none;font-family:var(--font-num);font-size:var(--fs-sm);color:var(--accent-amber)"></div>
         <div id="b-goti-scr-note" style="display:none;font-size:var(--fs-xs);color:var(--accent-amber);font-style:italic"></div>
@@ -4085,7 +4139,7 @@
         </table>
       </div>
       <button class="course-add-btn" data-onclick="k42">+ Add SCr</button>
-      <p class="field-hint" style="margin-top:6px">When entries are present, the fit uses the most recent SCr, and says so when it differs by 0.3 mg/dL or more from the one nearest the last dose. Enables AKI/recovery trend detection.</p>
+      <p class="field-hint" style="margin-top:6px"><span id="b-scr-help">When entries are present, the fit uses the most recent SCr, and says so when it differs by 0.3 mg/dL or more from the one nearest the last dose.</span> Enables AKI/recovery trend detection.</p>
       <div id="b-scr-trend-display" style="display:none;margin-top:8px"></div>
     </div>
 
@@ -4311,7 +4365,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '3.22.0';
+const APP_VERSION = '3.23.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -4445,6 +4499,8 @@ const __ACT = {
   k113: (el, ev, arg) => { if (CREATININE_MODES.indexOf(arg) < 0) return; setRrt('none'); setCalcMode(arg); const b = document.getElementById('mode-btn-' + arg); if (b) b.focus(); },   /* the locked-tab line's action: renal replacement None, then that tab (v3.17.0) */
   k114: (el, ev, arg) => { exportProfileCase(arg); },   /* export a saved profile as a de-identified case file (D33) */
   k115: (el, ev, arg) => { importCaseFile(el); },   /* import a case file into the profiles and load it (D33) */
+  k116: (el, ev, arg) => { syncUnitField(el, ev); },   /* a weight, height or creatinine typed in the chosen unit writes its canonical host (D35) */
+  k117: (el, ev, arg) => { const [kind, value] = String(arg || '').split(':'); setUnitPref(kind, value); },   /* a unit switch: the page's preference (D35) */
   k99: (el, ev, arg) => { copyProfileConflicts(String(arg)); },   /* profile refusal: copy this module's conflicting values across (D26, R19) */
   k96: (el, ev, arg) => { const n = el.closest('.note'); if (!n) return; const open = n.classList.toggle('is-open'); el.setAttribute('aria-expanded', String(open)); el.textContent = open ? 'Show less' : `Read the rest: ${arg || ''}`; },   /* a long note, whole (D24) */
   k83: (el, ev, arg) => { const e = document.getElementById('b-first-edit'); if (!e) return; e.hidden = !e.hidden; el.setAttribute('aria-expanded', String(!e.hidden)); if (!e.hidden) { const d = document.getElementById('b-first-date'); if (d) d.focus(); } },   /* "change" on the first-dose line opens its date and time (v3.11.0) */
@@ -5336,9 +5392,10 @@ function readPdForm() {
   const num = (id) => { const x = val(id).trim(); return x === '' ? NaN : Number(x); };
   const errors = [], ids = [], bad = (id, msg) => { errors.push(msg); ids.push(id); };
   const nowKg = num('tbw');
-  if (!(nowKg >= 25 && nowKg <= 300)) bad('tbw', 'Enter the weight now (total body weight), 25–300 kg.');
+  // The range is said in the unit the weight is entered in (D35); the check stays in kg.
+  if (!(nowKg >= 25 && nowKg <= 300)) bad('tbw', `Enter the weight now (total body weight), ${unitRange('weight', 25, 300)}.`);
   const loadKg = num('pd-load-kg');
-  if (!isNaN(loadKg) && !(loadKg >= 25 && loadKg <= 300)) bad('pd-load-kg', 'Weight at the load: 25–300 kg, or leave it blank.');
+  if (!isNaN(loadKg) && !(loadKg >= 25 && loadKg <= 300)) bad('pd-load-kg', `Weight at the load: ${unitRange('weight', 25, 300)}, or leave it blank.`);
   const modality = val('pd-modality'), cycler = modality === 'ccpd' || modality === 'nipd';
   if (!modality) bad('pd-modality', 'Choose the PD schedule.');
   const startClock = val('pd-start'), hours = num('pd-hours');
@@ -5934,9 +5991,10 @@ function checkAKI() {
     const fold = scr / baseline;
     if (fold >= 1.5 || rise >= 0.3) {
       aki = true;
+      // In the switch's unit (D35); the comparison above stays in mg/dL. KDIGO's 0.3 mg/dL is its own 26.5 µmol/L.
       const critera = fold >= 1.5
-        ? `SCr ${scr} ≥ 1.5× baseline ${baseline} mg/dL (KDIGO Stage 1+)`
-        : `SCr rise ${rise.toFixed(1)} mg/dL ≥ 0.3 mg/dL above baseline (KDIGO Stage 1)`;
+        ? `SCr ${scrShown(scr)} ≥ 1.5× baseline ${scrShown(baseline)} ${scrUnit()} (KDIGO Stage 1+)`
+        : `SCr rise ${fmtScr(rise, 1)} ≥ ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} above baseline (KDIGO Stage 1)`;
       reason = critera + '.';
     }
   }
@@ -6558,11 +6616,11 @@ function crassOutsideNote(ctx, bmi) {
   chk(ctx.age, CRASS_MIN_AGE_Y, CRASS_MAX_AGE_Y, v => `age ${+v.toFixed(1)}`);
   chk(ctx.tbw, CRASS_MIN_WT_KG, CRASS_MAX_WT_KG, v => `weight ${+v.toFixed(1)} kg`);
   chk(ctx.htCm, CRASS_MIN_HT_CM, CRASS_MAX_HT_CM, v => `height ${+v.toFixed(1)} cm`);
-  chk(ctx.scr, CRASS_MIN_SCR, CRASS_MAX_SCR, v => `serum creatinine ${+v.toFixed(2)} mg/dL`);
+  chk(ctx.scr, CRASS_MIN_SCR, CRASS_MAX_SCR, v => `serum creatinine ${fmtScr(v, 2, true)}`);   // the patient's, in the switch's unit (D35)
   chk(bmi, CRASS_MIN_BMI, CRASS_MAX_BMI, v => `BMI ${+v.toFixed(1)}`);
   if (!out.length) return null;
   return `built in patients aged ${CRASS_MIN_AGE_Y}–${CRASS_MAX_AGE_Y}, ${CRASS_MIN_WT_KG}–${CRASS_MAX_WT_KG} kg, ${CRASS_MIN_HT_CM}–${CRASS_MAX_HT_CM} cm, `
-    + `serum creatinine ${CRASS_MIN_SCR}–${CRASS_MAX_SCR} mg/dL and BMI ${CRASS_MIN_BMI}–${CRASS_MAX_BMI}; this patient's ${out.join(', ')} ${out.length === 1 ? 'is' : 'are'} outside that`;
+    + `serum creatinine ${CRASS_MIN_SCR}–${CRASS_MAX_SCR} mg/dL${scrAltRange(CRASS_MIN_SCR, CRASS_MAX_SCR)} and BMI ${CRASS_MIN_BMI}–${CRASS_MAX_BMI}; this patient's ${out.join(', ')} ${out.length === 1 ? 'is' : 'are'} outside that`;
 }
 
 function modelAgreement(ctx, doses, levels, dailyDose) {
@@ -7048,7 +7106,16 @@ function redrawAllCanvases() {
 // ══════════════════════════════════════════
 //  UNITS & SHARED CONSTANTS
 // ══════════════════════════════════════════
+// The international inch, exact by definition (the international yard and pound agreement, 1959). IBW reads it,
+// and since v3.23.0 (D35) a height entered in inches.
 const CM_PER_IN      = 2.54;
+// The international avoirdupois pound, exact by definition (the international yard and pound agreement, 1959).
+// v3.23.0 (D35): a weight entered in pounds.
+const KG_PER_LB      = 0.45359237;
+// Serum creatinine, µmol/L per mg/dL. KDIGO Clinical Practice Guideline for Acute Kidney Injury (Kidney Int Suppl
+// 2012;2:1-138) states its thresholds in both units: 0.3 mg/dL = 26.5 µmol/L, 4.0 mg/dL = 353.6 µmol/L, i.e. 88.4.
+// From the molar mass of creatinine, 113.12 g/mol: 10 mg/L ÷ 113.12 g/mol = 88.40 µmol/L. v3.23.0 (D35).
+const SCR_UMOL_PER_MGDL = 88.4;
 const ML_MIN_TO_L_H  = 0.06;   // (mL/min) x 60 min/h / 1000 mL/L
 // ln 2, exactly (code report M3). It was spelled three ways: 0.693 here and in the Trough
 // module, Math.LN2 and Math.log(2) elsewhere, 0.02% apart. Every half-life now reads this.
@@ -7056,6 +7123,282 @@ const LN2            = Math.LN2;
 // The one half-life helper: t½ (h) from a first-order rate constant k (h⁻¹). Unguarded, as
 // every call site was: a caller that can meet k <= 0 tests for it itself.
 function halfLife(k) { return LN2 / k; }
+
+// ══════════════════════════════════════════
+//  UNITS ON ENTRY  (v3.23.0, D35)
+// ══════════════════════════════════════════
+// A pharmacist whose laboratory reports creatinine in µmol/L, or whose record gives weight in pounds and height in
+// inches, enters the values as read: a hand conversion is a transcription step. Two switches, one preference for the
+// page (both modules), kept in this browser (vanco.units). The engine, a saved profile, a case file, Copy summary and
+// print read the canonical unit (mg/dL, kg, cm) exactly as before: each measure's old id (tbw, height, scr,
+// scr-baseline, b-tbw, b-height, b-scr, pd-load-kg, each serial row's .b-scr-val) is now a hidden canonical host,
+// written by a visible field in the chosen unit (<id>-u, .b-scr-u), as D24's date pairs write theirs. Every reader keeps
+// reading the host, so no reader can take a µmol/L number for mg/dL. Any write to a host from code re-renders its field
+// (bindUnitHost), so no write path can leave the two apart.
+// Display digits: PREFERENCE (rule 8), display only, never a dose. In the other unit a creatinine shows whole (µmol/L),
+// a weight and a height to 0.1 (lb, in); the read-back under it gives the stored value to 0.01 mg/dL, 0.1 kg, 0.1 cm.
+// In the canonical unit the field shows the stored value itself, never rounded.
+const UNIT_MEASURES = {
+  scr:    { pref: 'scr',  alt: 'umol', canon: 'mg/dL', altUnit: 'µmol/L', altDp: 0, rbDp: 2, altStep: '1',
+            toAlt: (x) => x * SCR_UMOL_PER_MGDL, toCanon: (x) => x / SCR_UMOL_PER_MGDL },
+  weight: { pref: 'body', alt: 'us',   canon: 'kg',    altUnit: 'lb',     altDp: 1, rbDp: 1, altStep: '0.1',
+            toAlt: (x) => x / KG_PER_LB,         toCanon: (x) => x * KG_PER_LB },
+  height: { pref: 'body', alt: 'us',   canon: 'cm',    altUnit: 'in',     altDp: 1, rbDp: 1, altStep: '0.1',
+            toAlt: (x) => x / CM_PER_IN,         toCanon: (x) => x * CM_PER_IN },
+};
+// PREFERENCE (rule 8): a value entered in the other unit is stored in the canonical unit to 4 decimal places, below
+// any assay's or scale's resolution (0.0001 mg/dL is 0.009 µmol/L; 0.0001 kg; 0.0001 cm). It orders nothing, and the
+// stored value differs from the exact conversion by less than that. Every whole µmol/L, 0.1 lb and 0.1 in comes back
+// to itself (SUITE 53). A value entered in the canonical unit is stored as typed.
+const UNIT_HOST_DP = 4;
+const UNIT_PREF_KEY = 'vanco.units';
+const UNIT_PREF_VALUES = { scr: ['mgdl', 'umol'], body: ['metric', 'us'] };
+const UNIT_PREF_DEFAULT = { scr: 'mgdl', body: 'metric' };   // mg/dL, kg and cm: the behaviour before v3.23.0
+
+// The stored preference, or the default. Read in a try: without storage the default lasts the visit; an unknown
+// value is ignored, never guessed at.
+function readUnitPref() {
+  const out = Object.assign({}, UNIT_PREF_DEFAULT);
+  try {
+    if (typeof localStorage === 'undefined' || !localStorage) return out;
+    const o = JSON.parse(localStorage.getItem(UNIT_PREF_KEY) || 'null');
+    Object.keys(UNIT_PREF_VALUES).forEach(k => { if (o && UNIT_PREF_VALUES[k].indexOf(o[k]) >= 0) out[k] = o[k]; });
+  } catch (e) { /* unreadable: the default */ }
+  return out;
+}
+let unitPref = readUnitPref();
+function unitIsAlt(measure) { const m = UNIT_MEASURES[measure]; return !!m && unitPref[m.pref] === m.alt; }
+function unitLabel(measure) { const m = UNIT_MEASURES[measure]; return m ? (unitIsAlt(measure) ? m.altUnit : m.canon) : ''; }
+function groupThousands(s) { return String(s).replace(/^(-?)(\d+)/, (_, sign, d) => sign + d.replace(/\B(?=(\d{3})+$)/g, ',')); }
+
+// A field's text into its host's value: in the canonical unit, as typed; in the other, converted and rounded to
+// UNIT_HOST_DP places. Blank or not a number writes blank; nothing is guessed.
+function unitToHost(measure, text) {
+  const s = String(text == null ? '' : text);
+  if (!unitIsAlt(measure)) return s;
+  const t = s.trim(), n = Number(t);
+  if (t === '' || !Number.isFinite(n)) return '';
+  return String(+UNIT_MEASURES[measure].toCanon(n).toFixed(UNIT_HOST_DP));
+}
+// A host's value as its field shows it: in the canonical unit the stored value itself; in the other, the conversion
+// to the display digits. Drawing never writes the host, so switching back and forth cannot drift a value.
+function unitShownText(measure, hostText) {
+  const s = String(hostText == null ? '' : hostText);
+  if (!unitIsAlt(measure)) return s;
+  const t = s.trim(), n = Number(t);
+  if (t === '' || !Number.isFinite(n)) return '';
+  const m = UNIT_MEASURES[measure];
+  return String(+m.toAlt(n).toFixed(m.altDp));
+}
+// The read-back under a field in the other unit: the canonical value the calculator uses ("= 0.70 mg/dL").
+function unitReadBack(measure, hostText) {
+  if (!unitIsAlt(measure)) return '';
+  const t = String(hostText == null ? '' : hostText).trim(), n = Number(t);
+  if (t === '' || !Number.isFinite(n)) return '';
+  const m = UNIT_MEASURES[measure];
+  return `= ${n.toFixed(m.rbDp)} ${m.canon}`;
+}
+// A canonical limit in the other unit, rounded inward to the display digits, so every value the message offers is
+// one the canonical check accepts (25 kg is 55.1156 lb: "55.2", not "55.1", which is 24.99 kg).
+function unitBound(measure, x, dir) {
+  const m = UNIT_MEASURES[measure], f = Math.pow(10, m.altDp), y = m.toAlt(x) * f;
+  return groupThousands(String((dir < 0 ? Math.ceil(y - 1e-6) : Math.floor(y + 1e-6)) / f));
+}
+// "25–300 kg", or in the other unit "55.2–661.3 lb": a range a refusal names, in the unit the field is entered in.
+function unitRange(measure, lo, hi) {
+  const m = UNIT_MEASURES[measure];
+  return unitIsAlt(measure) ? `${unitBound(measure, lo, -1)}–${unitBound(measure, hi, 1)} ${m.altUnit}` : `${lo}–${hi} ${m.canon}`;
+}
+// checkValue's refusal in the unit the field is entered in: the limits and the value. The check itself stays in the
+// canonical unit against INPUT_LIMITS. null in the canonical unit, so the message is the one it always was.
+function unitLimitMessage(name, lim, n, measure) {
+  const m = UNIT_MEASURES[measure];
+  if (!m || !unitIsAlt(measure) || !lim || lim.unit !== m.canon) return null;
+  return `${name} must be between ${unitBound(measure, lim.min, -1)} and ${unitBound(measure, lim.max, 1)} ${m.altUnit}. `
+    + `Got ${groupThousands(String(+m.toAlt(n).toFixed(m.altDp)))}.`;
+}
+// The measure a host holds, or null for any other element.
+function unitMeasureOf(el) {
+  const k = el && typeof el.getAttribute === 'function' ? el.getAttribute('data-unit') : null;
+  return k && Object.hasOwn(UNIT_MEASURES, k) ? k : null;
+}
+// The field and the host share a parent (the .input-row, or a serial row's .course-field). The read-back is
+// <id>-urb, or a serial row's .unit-rb.
+function unitVisibleOf(host) {
+  const p = host && host.parentNode;
+  return p && typeof p.querySelector === 'function' ? p.querySelector('.unit-vis') : null;
+}
+function unitHostOf(vis) {
+  const p = vis && vis.parentNode;
+  return p && typeof p.querySelector === 'function' ? p.querySelector('input[data-unit]') : null;
+}
+function unitReadBackOf(host) {
+  if (host && host.id) return document.getElementById(host.id + '-urb');
+  const row = host && typeof host.closest === 'function' ? host.closest('tr') : null;
+  return row && typeof row.querySelector === 'function' ? row.querySelector('.unit-rb') : null;
+}
+// Draw one field from its host: its text (unless the field is the one being typed in), its limits and step in the
+// unit, its unit badge, a serial row's accessible name, and the read-back.
+function renderUnitField(host, keepText) {
+  const measure = unitMeasureOf(host);
+  if (!measure) return;
+  const m = UNIT_MEASURES[measure], alt = unitIsAlt(measure), vis = unitVisibleOf(host);
+  if (vis) {
+    if (!keepText) { const text = unitShownText(measure, host.value); if (vis.value !== text) vis.value = text; }
+    ['min', 'max', 'step'].forEach(a => {
+      const k = 'data-c' + a;
+      if (vis.getAttribute(k) == null) vis.setAttribute(k, vis.getAttribute(a) || '');
+      const c = vis.getAttribute(k);
+      const v = !alt ? c : a === 'step' ? m.altStep : c === '' ? '' : unitBound(measure, Number(c), a === 'min' ? -1 : 1).replace(/,/g, '');
+      if (v === '') vis.removeAttribute(a); else vis.setAttribute(a, v);
+    });
+    const name = vis.getAttribute('aria-label');
+    if (name) vis.setAttribute('aria-label', name.replace(/\([^()]*\)$/, `(${unitLabel(measure)})`));
+  }
+  const p = host.parentNode, badge = p && typeof p.querySelector === 'function' ? p.querySelector('[data-unit-badge]') : null;
+  if (badge) badge.textContent = unitLabel(measure);
+  const rb = unitReadBackOf(host);
+  if (rb) { rb.textContent = unitReadBack(measure, host.value); rb.hidden = !alt; }
+}
+// Host → field, structurally: each host gets an instance `value` property that calls the input's own setter and then
+// redraws its field, so a write from anywhere (a profile load, Clear, Undo, copy across, a case import, the PD form,
+// anything added later) is shown. Without a DOM (the Node harness) the value is kept in the closure.
+const UNIT_VALUE_DESC = (typeof HTMLInputElement === 'function' && HTMLInputElement.prototype)
+  ? Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value') : null;
+const unitBoundHosts = new WeakSet();
+let unitTyping = null;   // the host its own field is writing: that field stays as typed
+function bindUnitHost(host) {
+  if (!host || typeof host !== 'object' || unitBoundHosts.has(host)) return host;
+  const d = UNIT_VALUE_DESC && UNIT_VALUE_DESC.get && UNIT_VALUE_DESC.set ? UNIT_VALUE_DESC : null;
+  let own = d ? null : (host.value == null ? '' : String(host.value));
+  Object.defineProperty(host, 'value', {
+    configurable: true, enumerable: true,
+    get() { return d ? d.get.call(this) : own; },
+    set(v) {
+      if (d) d.set.call(this, v); else own = v == null ? '' : String(v);
+      try { renderUnitField(this, unitTyping === this); } catch (e) { /* display only: the host holds the value */ }
+    },
+  });
+  unitBoundHosts.add(host);
+  return host;
+}
+// Field → host (k116): the typed text, converted, into the host; then the host's own handler runs, as syncDtPair runs
+// a date pair's.
+function syncUnitField(vis, ev) {
+  const host = unitHostOf(vis), measure = unitMeasureOf(host);
+  if (!measure) return;
+  bindUnitHost(host);
+  const v = unitToHost(measure, vis.value);
+  if (host.value === v) { renderUnitField(host, true); return; }
+  unitTyping = host;
+  try { host.value = v; } finally { unitTyping = null; }
+  __runAction(host.getAttribute('data-oninput'), host, ev, vis);
+}
+// Every host under root, bound and drawn from its value (a unit switch, a restored row).
+function renderUnitFields(root) {
+  const r = root || (typeof document !== 'undefined' ? document : null);
+  if (!r || typeof r.querySelectorAll !== 'function') return;
+  r.querySelectorAll('input[data-unit]').forEach(h => { bindUnitHost(h); renderUnitField(h); });
+}
+// At load and on pageshow, as refreshDtPairs: a field holding text its host does not account for (one a browser put
+// back) is read as typed; any other is drawn from its host. The fields are autocomplete="off", so a browser should not
+// restore a number whose unit it cannot know: the host is the record.
+function refreshUnitFields() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('input[data-unit]').forEach(h => {
+    bindUnitHost(h);
+    const vis = unitVisibleOf(h), measure = unitMeasureOf(h);
+    if (vis && String(vis.value) !== '' && vis.value !== unitShownText(measure, h.value)) syncUnitField(vis, null);
+    else renderUnitField(h);
+  });
+}
+// The switches in both modules show the one preference.
+function syncUnitSwitches() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  document.querySelectorAll('[data-unit-switch] .toggle-opt[data-arg]').forEach(b => {
+    const [k, v] = String(b.getAttribute('data-arg')).split(':');
+    const on = unitPref[k] === v;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+// The one writer of the preference (k117), for the whole page. Every field of that measure, in both modules, is drawn
+// again from its host, which does not change. A pending Clear's Undo ends, as a profile load ends it (D35 call): its
+// snapshot holds fields typed in the unit before. A creatinine switch redraws the creatinine wording in the input
+// columns and the course strip; a result already on screen keeps the words it was given, each naming its unit.
+// Returns whether the value is one the switch offers.
+function setUnitPref(kind, value) {
+  if (!Object.hasOwn(UNIT_PREF_VALUES, kind) || UNIT_PREF_VALUES[kind].indexOf(value) < 0) return false;
+  if (unitPref[kind] !== value) {
+    unitPref = Object.assign({}, unitPref, { [kind]: value });
+    try { if (typeof localStorage !== 'undefined' && localStorage) localStorage.setItem(UNIT_PREF_KEY, JSON.stringify(unitPref)); }
+    catch (e) { /* no storage: the preference lasts the visit */ }
+    clearUndo();
+    renderUnitFields();
+    if (kind === 'scr' && typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') {
+      renderScrHelp();
+      [checkAKI, updateScrTrendDisplay, updateBayesCrCl, redrawAllCanvases].forEach(f => {
+        try { f(); } catch (e) { if (typeof console !== 'undefined') console.warn('unit redraw failed', e); }
+      });
+    }
+  }
+  syncUnitSwitches();
+  return true;
+}
+function initUnits() {
+  if (typeof document === 'undefined' || typeof document.querySelectorAll !== 'function') return;
+  syncUnitSwitches();
+  refreshUnitFields();
+  renderScrHelp();
+}
+
+// ── Creatinine as the reader sees it (D35) ──
+// Every creatinine a result, a note, the course strip, Show the math or print shows goes through these. Values stay
+// mg/dL in and out of the engine; only the words follow the switch. Under mg/dL each string is the one v3.22.0
+// printed, byte for byte.
+function scrIsUmol() { return unitIsAlt('scr'); }
+function scrUnit() { return unitLabel('scr'); }
+// A patient's creatinine (mg/dL), the number alone: under mg/dL to `digits` places (trim drops trailing zeros), or as
+// it stands with no digits; under µmol/L whole.
+function scrShown(mgdl, digits, trim) {
+  const x = Number(mgdl);
+  if (scrIsUmol()) return groupThousands(String(Math.round(x * SCR_UMOL_PER_MGDL)));
+  if (digits == null) return String(mgdl);
+  return trim ? String(+x.toFixed(digits)) : x.toFixed(digits);
+}
+function fmtScr(mgdl, digits, trim) { return `${scrShown(mgdl, digits, trim)} ${scrUnit()}`; }
+// Where a formula reads it (Show the math, print): under µmol/L the mg/dL the formula uses follows in brackets,
+// "62 µmol/L (0.70 mg/dL)".
+function fmtScrMath(mgdl, digits) {
+  return scrIsUmol() ? `${fmtScr(mgdl)} (${Number(mgdl).toFixed(digits == null ? 2 : digits)} ${UNIT_MEASURES.scr.canon})` : fmtScr(mgdl, digits);
+}
+function scrUmol1(mgdl) { return groupThousands(String(+(Number(mgdl) * SCR_UMOL_PER_MGDL).toFixed(1))); }
+// A threshold a guideline states in both units (KDIGO 2012): under µmol/L, the guideline's own µmol/L (26.5, 353.6).
+function fmtScrKdigo(mgdl) {
+  return scrIsUmol() ? `${scrUmol1(mgdl)} ${UNIT_MEASURES.scr.altUnit}` : `${mgdl} ${UNIT_MEASURES.scr.canon}`;
+}
+// A model's own rule or covariate range, published in mg/dL: kept in mg/dL, the µmol/L beside it under µmol/L.
+function fmtScrRule(mgdl, digits) {
+  const mg = `${digits == null ? String(mgdl) : Number(mgdl).toFixed(digits)} ${UNIT_MEASURES.scr.canon}`;
+  return scrIsUmol() ? `${mg} (${scrUmol1(mgdl)} ${UNIT_MEASURES.scr.altUnit})` : mg;
+}
+function scrAltRange(lo, hi) { return scrIsUmol() ? ` (${scrUmol1(lo)}–${scrUmol1(hi)} ${UNIT_MEASURES.scr.altUnit})` : ''; }
+// A weight or a height in print: the unit it was entered in, with the kg or cm the doses use in brackets
+// ("180 lb (81.6 kg)"). Under kg and cm, the string print always gave.
+function fmtBodyPrint(measure, hostText) {
+  const m = UNIT_MEASURES[measure], t = String(hostText == null ? '' : hostText).trim(), n = Number(t);
+  if (!unitIsAlt(measure) || t === '' || !Number.isFinite(n)) return `${escHtml(hostText)} ${m.canon}`;
+  return `${escHtml(unitShownText(measure, hostText))} ${m.altUnit} (${n.toFixed(m.rbDp)} ${m.canon})`;
+}
+// The serial-SCr help text names KDIGO's absolute criterion, the one selectEffectiveScr flags, in the switch's unit.
+// The markup carries the mg/dL sentence for a page without script.
+function serialScrHelpText() {
+  return `When entries are present, the fit uses the most recent SCr, and says so when it differs by ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} or more from the one nearest the last dose.`;
+}
+function renderScrHelp() {
+  const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById('b-scr-help') : null;
+  if (el) el.textContent = serialScrHelpText();
+}
 
 // ══════════════════════════════════════════
 //  INPUT VALIDATION  (audit A3 / A4)
@@ -7086,7 +7429,11 @@ const INPUT_LIMITS = {
 };
 
 // Returns {ok, value, message}. Blank/non-numeric is an error, not a zero.
-function checkValue(raw, key, labelOverride) {
+// measure (v3.23.0, D35): the unit measure of the field the value came from ('scr', 'weight', 'height'). The check
+// stays in the canonical unit against INPUT_LIMITS; only the message names the limits and the value in the unit the
+// field is entered in (unitLimitMessage), so a µmol/L entry is told in µmol/L. Absent, or in the canonical unit, the
+// message is the one it always was.
+function checkValue(raw, key, labelOverride, measure) {
   const lim = INPUT_LIMITS[key];
   const name = labelOverride || (lim ? lim.label : key);
   if (raw === '' || raw === null || raw === undefined) {
@@ -7098,14 +7445,15 @@ function checkValue(raw, key, labelOverride) {
   }
   if (lim && (n < lim.min || n > lim.max)) {
     return { ok:false, value:n,
-             message:`${name} must be between ${lim.min} and ${lim.max} ${lim.unit}. Got ${n}.` };
+             message: unitLimitMessage(name, lim, n, measure)
+               || `${name} must be between ${lim.min} and ${lim.max} ${lim.unit}. Got ${n}.` };
   }
   return { ok:true, value:n, message:null };
 }
 
 function checkField(id, key, labelOverride) {
   const el = document.getElementById(id);
-  return checkValue(el ? el.value : '', key, labelOverride);
+  return checkValue(el ? el.value : '', key, labelOverride, unitMeasureOf(el));
 }
 
 // specs: [[elementId, limitKey, optionalLabel], ...] -> {ok, values:{id:number}, errors:[str], ids:[str]}
@@ -7127,7 +7475,7 @@ function checkOptionalField(id, key, labelOverride) {
   const el = document.getElementById(id);
   const raw = el ? String(el.value).trim() : '';
   if (raw === '') return { ok:true, value:NaN, message:null };
-  return checkValue(raw, key, labelOverride);
+  return checkValue(raw, key, labelOverride, unitMeasureOf(el));
 }
 
 function validateOptionalFields(specs) {
@@ -9816,6 +10164,7 @@ function restoreFormDOM(snap) {
     tb.innerHTML = html;
     const els = [...tb.querySelectorAll('input, select, textarea')];
     if (els.length === vals.length) els.forEach((e, i) => _setField(e, vals[i]));
+    tb.querySelectorAll('input[data-unit]').forEach(bindUnitHost);   // rebuilt rows' unit hosts (D35) are bound again
   });
   snap.fields.forEach(([id, v]) => { const e = document.getElementById(id); if (e) _setField(e, v); });
 }
@@ -9881,6 +10230,8 @@ function resetForm() {
   // setting wrote the blank over the stored value.
   // So are the haemodialysis reading's settings (hd-set-*, D28).
   shell.querySelectorAll('input[type="number"]').forEach(i => { if (!/^(pd|hd)-set-/.test(i.id)) i.value = ''; });
+  // The canonical unit hosts (D35) are hidden inputs: each is emptied too, which empties its field.
+  shell.querySelectorAll('input[data-unit]').forEach(i => { i.value = ''; });
   // A cleared form leaves no CrCl override active. The box stayed ticked with its value
   // blanked while every model kept the old value (the final review, 2026-11-10).
   const coBox = document.getElementById('crcl-override-on');
@@ -10056,8 +10407,8 @@ function crclSpreadNote(s, rec, scr, modelLabel, renal) {
   const arc = s.arcOn ? ` Augmented clearance (CrCl ≥ ${ARC_THRESHOLD} mL/min) is suspected on ${s.arcOn.join(' and ')} only.` : '';
   const truncated = s.scrRead !== scr;
   const scrText = truncated
-    ? `SCr read as ${s.scrRead.toFixed(2)} mg/dL (Goti 2018's rule above age ${GOTI_SCR_FLOOR_AGE}; measured ${scr.toFixed(2)})`
-    : `SCr ${scr.toFixed(2)} mg/dL as measured`;
+    ? `SCr read as ${fmtScrMath(s.scrRead, 2)} (Goti 2018's rule above age ${GOTI_SCR_FLOOR_AGE}; measured ${scrShown(scr, 2)})`
+    : `SCr ${fmtScrMath(scr, 2)} as measured`;
   const weights = `Cockcroft-Gault with ${scrText}, then the ${escHtml(modelLabel)} clearance and the
     AUC₂₄ of ${fmtRegimen(rec.dose, rec.tau)} on each weight:
     <ul class="note-list">${li}</ul>${arc}`;
@@ -10206,7 +10557,7 @@ function updateBayesCrCl() {
     if (scr > 0 && scr < 1.0 && age > 65) {
       const crclGoti = getGotiCrCl();
       noteEl.style.display = 'block';
-      noteEl.textContent = `Goti erratum: SCr floored to 1.0 mg/dL (age >65). CrCl for Goti ≈ ${crclGoti ? crclGoti.toFixed(0) : '—'} mL/min`;
+      noteEl.textContent = `Goti erratum: SCr floored to ${fmtScrRule(1.0, 1)} (age >65). CrCl for Goti ≈ ${crclGoti ? crclGoti.toFixed(0) : '—'} mL/min`;
     } else {
       noteEl.style.display = 'none';
     }
@@ -15022,11 +15373,14 @@ function addScrRow() {
   const tr    = document.createElement('tr');
   tr.id = `b-scr-row-${id}`;
   tr.className = 'course-row';
+  // D35: the visible .b-scr-u is typed in the chosen unit and writes the hidden .b-scr-val, the canonical mg/dL every
+  // reader reads (its own name says so). The visible field comes first, so a new row's focus lands on it.
   tr.innerHTML = `
-    <td class="course-head"><span class="course-n">SCr ${n}</span></td>
+    <td class="course-head"><span class="course-n">SCr ${n}</span><span class="course-readback unit-rb" hidden></span></td>
     <td class="course-what">
-      <span class="course-field course-field-wide"><input type="number" class="course-input b-scr-val" inputmode="decimal" step="0.1" min="0.1" max="20"
-         aria-label="SCr ${n} value (mg/dL)"><span class="course-unit" aria-hidden="true">mg/dL</span></span>
+      <span class="course-field course-field-wide"><input type="number" class="course-input unit-vis b-scr-u" inputmode="decimal" step="0.1" min="0.1" max="20"
+         autocomplete="off" data-oninput="k116" aria-label="SCr ${n} value (${scrUnit()})"><span class="course-unit" aria-hidden="true" data-unit-badge>${scrUnit()}</span><input type="hidden" class="b-scr-val" data-unit="scr"
+         aria-label="SCr ${n} value (mg/dL)"></span>
     </td>
     <td class="course-when">
       <input type="date" class="b-scr-date" value="${today}" aria-label="SCr ${n} date">
@@ -15034,6 +15388,7 @@ function addScrRow() {
     </td>
     <td class="course-rm"><button type="button" class="course-remove-btn" data-onclick="k63" data-arg="${id}" aria-label="Remove SCr ${n}">${courseRemoveIcon()}</button></td>`;
   tbody.appendChild(tr);
+  renderUnitFields(tr);   // D35: the row's host is bound, so a value set from code (a profile load) is shown
   updateScrTrendDisplay();
 }
 
@@ -15073,7 +15428,7 @@ function readSerialScrChecked() {
       errors.push(`${label}: needs a value, a date and a time (${[!raw && 'value', !dateS && 'date', !timeS && 'time'].filter(Boolean).join(', ')} missing).`);
       return;
     }
-    const chk = checkValue(raw, 'scr', `${label} value`);
+    const chk = checkValue(raw, 'scr', `${label} value`, 'scr');   // D35: a refusal in the unit it was typed in
     if (!chk.ok) { errors.push(chk.message); return; }
     if (!/^\d{2}:\d{2}$/.test(timeS)) {
       errors.push(`${label}: time "${timeS}" is not in HH:MM form (for 6 am, type 06:00).`);
@@ -15176,7 +15531,7 @@ function updateScrTrendDisplay() {
 
   const dirLabel = { rising:'↑ Rising', falling:'↓ Falling', stable:'→ Stable' }[trend.direction];
   const kdigoLabels = ['','AKI Stage 1','AKI Stage 2','AKI Stage 3 (Severe)'];
-  const pctStr = `${trend.pctChg >= 0 ? '+' : ''}${(trend.pctChg*100).toFixed(0)}% from ${trend.first.toFixed(2)} → ${trend.last.toFixed(2)} mg/dL`;
+  const pctStr = `${trend.pctChg >= 0 ? '+' : ''}${(trend.pctChg*100).toFixed(0)}% from ${scrShown(trend.first, 2)} → ${scrShown(trend.last, 2)} ${scrUnit()}`;
 
   div.style.display = 'block';
   div.innerHTML = `
@@ -15319,9 +15674,13 @@ function modelMismatchText(rec, model, hughes) {
   ];
   for (const [v, lo, hi, dp, name, unit] of rows) {
     if (v == null || !isFinite(v) || (v >= lo && v <= hi)) continue;
-    let shown = String(v);
-    for (let d = dp; d <= dp + 4; d++) { const r = Number(v.toFixed(d)); if (r < lo || r > hi) { shown = String(r); break; } }
-    out.push({ range: `${name} ${lo}–${hi}${unit}`, said: `${name} (${shown}${unit})`, dir: v > hi ? 'above' : 'below' });
+    // D35: under µmol/L the patient's creatinine is said in µmol/L (whole, or with more decimals when rounding would land
+    // inside the range); Table 1's range stays in the paper's mg/dL with the µmol/L beside it.
+    const umol = name === 'serum creatinine' && scrIsUmol(), k = umol ? SCR_UMOL_PER_MGDL : 1, d0 = umol ? 0 : dp;
+    const sv = v * k, slo = lo * k, shi = hi * k;
+    let shown = String(sv);
+    for (let d = d0; d <= d0 + 4; d++) { const r = Number(sv.toFixed(d)); if (r < slo || r > shi) { shown = String(r); break; } }
+    out.push({ range: `${name} ${lo}–${hi}${unit}${umol ? scrAltRange(lo, hi) : ''}`, said: `${name} (${umol ? groupThousands(shown) + ' ' + scrUnit() : shown + unit})`, dir: v > hi ? 'above' : 'below' });
   }
   if (!out.length) return null;
   const list = (a) => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
@@ -16577,8 +16936,8 @@ function drawCourseStrip(el, doses, nProj, levels, scr, kelInd, sessions, arrive
   (scr || []).forEach(sr => {
     if (sr.timeH < tStart || sr.timeH > tEnd) return;
     const cx = x(sr.timeH);
-    s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${Y.scr - 5}" y2="${Y.scr + 3}" class="scr"><title>SCr ${sr.scr} mg/dL at ${fmtClock(sr.timeH)}</title></line>`;
-    s += `<text x="${(cx + 4).toFixed(1)}" y="${Y.scr + 3}" class="scrv">${sr.scr}</text>`;
+    s += `<line x1="${cx.toFixed(1)}" x2="${cx.toFixed(1)}" y1="${Y.scr - 5}" y2="${Y.scr + 3}" class="scr"><title>SCr ${fmtScr(sr.scr)} at ${fmtClock(sr.timeH)}</title></line>`;
+    s += `<text x="${(cx + 4).toFixed(1)}" y="${Y.scr + 3}" class="scrv">${scrShown(sr.scr)}</text>`;
   });
   const inNow = tNow > tStart && tNow < tEnd;
   const xn = inNow ? x(tNow) : NaN;
@@ -16904,7 +17263,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         <strong>${r.CL_ind.toFixed(2)} L/h</strong> against a population value of
         ${r.CL_pop.toFixed(2)} L/h — <strong>${Math.round((1 - clRatioA) * 100)}% lower</strong>.
         The measurement is the better evidence of what this patient is clearing.
-        ${elderlyLowScr ? `At age ${ageNum.toFixed(0)} with SCr ${scrNum.toFixed(2)} mg/dL, a low creatinine generation
+        ${elderlyLowScr ? `At age ${ageNum.toFixed(0)} with SCr ${fmtScr(scrNum, 2)}, a low creatinine generation
         is the likeliest reason the CrCl reads high.` : ''}
         <ul class="note-list">
           <li><strong>Do not escalate on the CrCl.</strong> The level is higher than the covariate model predicts.</li>
@@ -16913,9 +17272,9 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         </ul>` });
     } else if (kind === 'elderly-arc') {
       pushRenal({ tier: 'caution', word: 'High CrCl from a low creatinine — may be overestimated', head: `CrCl ≈ ${crclTrue.toFixed(0)} mL/min.`, lead: `
-        At age ${ageNum.toFixed(0)} with SCr ${scrNum.toFixed(2)} mg/dL, Cockcroft-Gault commonly overstates
+        At age ${ageNum.toFixed(0)} with SCr ${fmtScr(scrNum, 2)}, Cockcroft-Gault commonly overstates
         clearance because creatinine generation is low. Goti 2018's modellers truncated SCr at
-        ${GOTI_SCR_FLOOR.toFixed(1)} mg/dL above age ${GOTI_SCR_FLOOR_AGE} for this reason. True augmented clearance is
+        ${fmtScrRule(GOTI_SCR_FLOOR, 1)} above age ${GOTI_SCR_FLOOR_AGE} for this reason. True augmented clearance is
         less likely here than in a younger or trauma patient.`, list: `
         <ul class="note-list">
           <li>Confirm with a measured level before escalating the dose.</li>
@@ -16933,7 +17292,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         ${cappingNote}`, list: arcAdviceListHTML() });
     } else if (kind === 'elderly') {
       pushRenal({ tier: 'info', word: 'Low creatinine in an older patient', lead: `
-        SCr ${scrNum.toFixed(2)} mg/dL at age ${ageNum.toFixed(0)}: Cockcroft-Gault may overstate clearance when
+        SCr ${fmtScr(scrNum, 2)} at age ${ageNum.toFixed(0)}: Cockcroft-Gault may overstate clearance when
         creatinine generation is low. Consider cystatin C, the renal trajectory, or a measured level
         before relying on the CrCl-derived dose.` });
     }
@@ -16972,13 +17331,13 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   const hdScr = p2c.hdScr;
   if (hdScr && hdScr.use) {
     notes.push({ tier: 'caution', word: 'Pre-dialysis SCr used', html: `
-      SCr ${hdScr.skipped.scr.toFixed(2)} mg/dL${hdScr.skipped.label ? ' at ' + escHtml(hdScr.skipped.label) : ''} was drawn after dialysis began
+      SCr ${fmtScr(hdScr.skipped.scr, 2)}${hdScr.skipped.label ? ' at ' + escHtml(hdScr.skipped.label) : ''} was drawn after dialysis began
       (session ${hdScr.n}), and dialysis removes creatinine too, so it understates the patient's SCr and reads a clearance that is too high.
-      This fit uses <strong>${hdScr.use.scr.toFixed(2)} mg/dL</strong>${hdScr.use.label ? ' at ' + escHtml(hdScr.use.label) : ''}, drawn before session ${hdScr.n}.` });
+      This fit uses <strong>${fmtScr(hdScr.use.scr, 2)}</strong>${hdScr.use.label ? ' at ' + escHtml(hdScr.use.label) : ''}, drawn before session ${hdScr.n}.` });
   } else if (hdScr) {
     notes.push({ tier: 'caution', word: 'SCr drawn after dialysis', html: `
-      The newest SCr (${hdScr.skipped.scr.toFixed(2)} mg/dL${hdScr.skipped.label ? ' at ' + escHtml(hdScr.skipped.label) : ''}) was drawn after dialysis began
-      (session ${hdScr.n}); dialysis removes creatinine too, so the clearance this fit starts from reads high. ${hdScr.lowerPre ? `The pre-dialysis reading (${hdScr.lowerPre.scr.toFixed(2)} mg/dL) is lower still, so it is not used either; check both values.` : 'Add a pre-dialysis SCr (drawn within ' + HD_PRE_LABEL_H + ' h before the session).'}` });
+      The newest SCr (${fmtScr(hdScr.skipped.scr, 2)}${hdScr.skipped.label ? ' at ' + escHtml(hdScr.skipped.label) : ''}) was drawn after dialysis began
+      (session ${hdScr.n}); dialysis removes creatinine too, so the clearance this fit starts from reads high. ${hdScr.lowerPre ? `The pre-dialysis reading (${fmtScr(hdScr.lowerPre.scr, 2)}) is lower still, so it is not used either; check both values.` : 'Add a pre-dialysis SCr (drawn within ' + HD_PRE_LABEL_H + ' h before the session).'}` });
   } else if (isHD && !p2c.scrUsedSerial && (r.hdSessions || []).length) {
     notes.push({ tier: 'info', word: 'SCr on dialysis', html: `Enter a pre-dialysis SCr: one drawn after a session reads low, because dialysis removes creatinine too, and overstates clearance.
       Dated serial readings let the calculator choose the pre-dialysis one itself.` });
@@ -16987,11 +17346,11 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     const sel = p2c.scrSel || {};
     if (sel.changedAcrossFit) {
       notes.push({ tier: 'caution', word: 'Renal function changed across the fit', html: `
-        SCr was ${sel.nearestScr.toFixed(2)} mg/dL${sel.nearestLabel ? ' at ' + escHtml(sel.nearestLabel) : ''}, nearest the last dose, and is now ${sel.scr.toFixed(2)}.
+        SCr was ${fmtScr(sel.nearestScr, 2)}${sel.nearestLabel ? ' at ' + escHtml(sel.nearestLabel) : ''}, nearest the last dose, and is now ${scrShown(sel.scr, 2)}.
         The fit assumes one clearance for the whole course, so levels drawn before the change describe the earlier kidney function.
         Recheck with a level drawn after the change before relying on the projection.` });
     }
-    if (!(hdScr && hdScr.use)) notes.push({ tier: 'info', word: 'Serial SCr', html: `Most recent reading (<strong>${p2c.effScr.toFixed(2)} mg/dL</strong>${sel.label ? ' at ' + escHtml(sel.label) : ''}) used for CrCl and population PK.` });
+    if (!(hdScr && hdScr.use)) notes.push({ tier: 'info', word: 'Serial SCr', html: `Most recent reading (<strong>${fmtScr(p2c.effScr, 2)}</strong>${sel.label ? ' at ' + escHtml(sel.label) : ''}) used for CrCl and population PK.` });
   }
 
   // ── Dose refusal / safety flags ─────────────────────────────────────────
@@ -18643,12 +19002,18 @@ function pdFormHasContent(pd) {
   return !!pd && Object.keys(pd).some(k => k !== 'vd' && (Array.isArray(pd[k]) ? pd[k].length > 0 : !!pd[k]));
 }
 // The Trough-Based and AUC Precision values of each conflicting field, one line each (R19).
+// D35: a weight, height or creatinine entered in the other unit is named in it, with the canonical value the two
+// columns differ by in brackets ("62 µmol/L (0.7014 mg/dL)"); in the canonical unit, the values as stored.
 function profileConflictLines(conflicts) {
   const val = id => String((id && document.getElementById(id)?.value) || '').trim();
+  const said = (id) => {
+    const v = val(id), measure = unitMeasureOf(id && document.getElementById(id));
+    return measure && unitIsAlt(measure) && v !== '' ? `${unitShownText(measure, v)} ${unitLabel(measure)} (${v} ${UNIT_MEASURES[measure].canon})` : v;
+  };
   return conflicts.map(k => {
     const f = PATIENT_CORE_FIELDS.find(x => x.key === k);
     const name = f.label.charAt(0).toUpperCase() + f.label.slice(1);
-    return `${name}: Trough-Based ${val(f.trough)}, AUC Precision ${val(f.bayes)}`;
+    return `${name}: Trough-Based ${said(f.trough)}, AUC Precision ${said(f.bayes)}`;
   });
 }
 // R19: the refusal's one action. Copies ONLY the conflicting shared fields from the module saved
@@ -19308,8 +19673,8 @@ function _buildPrintReport() {
     <h2 class="pr-section-title">Patient demographics</h2>
     <table class="pr-table"><tbody>
       <tr><td>Age</td><td class="pr-val">${escHtml(age)} yr</td><td>Sex</td><td class="pr-val">${escHtml(sex)}</td></tr>
-      <tr><td>Weight</td><td class="pr-val">${escHtml(tbw)} kg</td><td>Height</td><td class="pr-val">${escHtml(ht)} cm</td></tr>
-      <tr><td>BMI</td><td class="pr-val">${bmi} kg/m²</td><td>SCr${scrSerial ? ' (serial, used for fit)' : ''}</td><td class="pr-val">${escHtml(scr)} mg/dL${scrSerial && r.agCtx.scrLabel ? ' · ' + escHtml(r.agCtx.scrLabel) : ''}</td></tr>
+      <tr><td>Weight</td><td class="pr-val">${fmtBodyPrint('weight', tbw)}</td><td>Height</td><td class="pr-val">${fmtBodyPrint('height', ht)}</td></tr>
+      <tr><td>BMI</td><td class="pr-val">${bmi} kg/m²</td><td>SCr${scrSerial ? ' (serial, used for fit)' : ''}</td><td class="pr-val">${scrIsUmol() && scr !== '—' && Number.isFinite(Number(scr)) ? fmtScrMath(Number(scr), 2) : `${escHtml(scr)} mg/dL`}${scrSerial && r.agCtx.scrLabel ? ' · ' + escHtml(r.agCtx.scrLabel) : ''}</td></tr>
       ${r.crcl ? `<tr><td>CrCl (${escHtml((r.agCtx && r.agCtx.crclSource) || 'Cockcroft-Gault')})</td><td class="pr-val">${r.crcl.toFixed(0)} mL/min</td><td>Uncapped</td><td class="pr-val">${(() => { try { const u = getUncappedCrCl(fitScrN != null ? fitScrN : undefined); return u != null ? u.toFixed(0) + ' mL/min' : '—'; } catch (e) { return '—'; } })()}</td></tr>` : ''}
       ${(() => {
         try {
@@ -19455,7 +19820,7 @@ function _buildPrintReport() {
     } catch (e) {}
     try {
       if (typeof gotiScrTruncationActive === 'function' && r.model === 'goti' && gotiScrTruncationActive(fitScrN != null ? fitScrN : undefined))
-        items.push(['info', 'Goti SCr truncation applied (SCr <1.0 and age >65, per the 2019 erratum). ' +
+        items.push(['info', `Goti SCr truncation applied (SCr <${scrIsUmol() ? fmtScrRule(GOTI_SCR_FLOOR, 1) : '1.0'} and age >65, per the 2019 erratum). ` +
           'This affects the Goti model input only, not the displayed CrCl.']);
     } catch (e) {}
     if (!items.length) return '';
@@ -19548,6 +19913,11 @@ function openDefaultModule() {
   if (document.querySelector('.app-shell') && document.getElementById('app-shell-bayesian')) switchModule('auc');
 }
 try { openDefaultModule(); } catch (e) { /* a page without both shells keeps its markup default */ }
+// v3.23.0 (D35): the unit switches show the stored preference and every unit field is bound to its host. On pageshow,
+// as refreshDtPairs, a field is drawn again from its host (or read, if a browser put text back in it).
+try { initUnits(); } catch (e) { /* a field binds its host on its first edit (k116) */ }
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function')
+  window.addEventListener('pageshow', () => { try { refreshUnitFields(); } catch (e) { /* drawn again on the next edit */ } });
 
 // The pinned run action's height, measured, so a focused field is scrolled clear of it (UI review I1).
 function actionsFooterInit() {
@@ -19665,6 +20035,11 @@ function formControlFor(el) {
     // A composed instant (D24): point at the half that is missing, the date first.
     const d = document.getElementById(el.id + '-date'), t = document.getElementById(el.id + '-time');
     const f = d && !/^\d{4}-\d{2}-\d{2}$/.test(d.value) ? d : t && !isClock24(t.value) ? t : d;
+    return { focus: f || null, mark: f || null };
+  }
+  if (tag === 'INPUT' && el.type === 'hidden' && unitMeasureOf(el)) {
+    // A canonical unit host (D35): the message is about the field typed in the chosen unit.
+    const f = unitVisibleOf(el);
     return { focus: f || null, mark: f || null };
   }
   if (tag === 'INPUT' && el.type === 'hidden') {
@@ -19913,7 +20288,10 @@ function troughInputFingerprint() {
       ? document.querySelector('.app-shell:not(#app-shell-bayesian) > .panel-left') : null;
     if (panel && panel.querySelectorAll) {
       panel.querySelectorAll('input, select, textarea').forEach(el => {
-        if (el.type === 'hidden' || (el.closest && el.closest('.profile-section'))) return;
+        // A unit field (D35) is read through its canonical host, so a unit switch, which redraws the field and
+        // leaves the host, never stales a result; the host is the one hidden input read here.
+        if ((el.type === 'hidden' && !unitMeasureOf(el)) || (el.classList && el.classList.contains('unit-vis'))
+            || (el.closest && el.closest('.profile-section'))) return;
         vals.push([el.id || el.name || '', (el.type === 'checkbox' || el.type === 'radio') ? !!el.checked : el.value]);
       });
     }
@@ -20181,7 +20559,8 @@ function renumberScrRows() {
     const n = i + 1;
     const label = (sel, text) => { const el = row.querySelector(sel); if (el) el.setAttribute('aria-label', text); };
     const head = row.querySelector('.course-n'); if (head) head.textContent = `SCr ${n}`;
-    label('.b-scr-val', `SCr ${n} value (mg/dL)`);
+    label('.b-scr-val', `SCr ${n} value (mg/dL)`);   // the hidden canonical host (D35)
+    label('.b-scr-u', `SCr ${n} value (${scrUnit()})`);
     label('.b-scr-date', `SCr ${n} date`);
     label('.b-scr-time', `SCr ${n} time (24-hour)`);
     label('.course-remove-btn', `Remove SCr ${n}`);
