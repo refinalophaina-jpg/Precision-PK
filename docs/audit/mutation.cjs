@@ -703,6 +703,8 @@ const MUTANTS = [
     find: "const START_LOAD_OBESE_MAX_MG_KG = 25;", replace: "const START_LOAD_OBESE_MAX_MG_KG = 30;" },
   { id: "R13-28", what: "the guideline comparison says a start is fitted [56.8]",
     find: "${start ? 'Weight-based, where the starting regimen above", replace: "${false ? 'Weight-based, where the starting regimen above" },
+  { id: "R13-29", what: "ticking ICU does not stale a start's answer [56.12]",
+    find: "      ...(doses.length ? {} : { icu: !!(document.getElementById('b-icu') || {}).checked }),\n", replace: "" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];

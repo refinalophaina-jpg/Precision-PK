@@ -13201,12 +13201,17 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/With no dose entered yet, Run gives a starting regimen, with a loading dose where the guideline recommends one\./.test(src56) && !/Enter at least one dose given/.test(src56), 'the placeholder');
   });
 
-  test('56.12 with a dose entered nothing changes: no start, firstDosePlan never reads a start time, and the no-level comparison is the one it was', () => {
+  test('56.12 with a dose entered nothing changes: no start, firstDosePlan never reads a start time, no start wording; ICU is in the fingerprint only with no dose, where it sets the loading dose', () => {
     const one = run56('buelga', { doses: [[1000, 1, '2026-11-14', '10:00']] });
     assert(one.r.start === null && !fn56('isStartResult')(one.r), 'no start');
     const fp = fn56('firstDosePlan'), a = fp(one.r, one.r.rec, NOWH56, null, null), b = fp(Object.assign({}, one.r, { startAtH: NOWH56 + 30 }), one.r.rec, NOWH56, null, null);
     assert(JSON.stringify(a) === JSON.stringify(b) && !a.start, 'startAtH is read only with no dose');
     assert(!/Starting regimen|Loading dose \d/.test(one.html + one.summary + one.said + one.paper), 'no start wording');
+    // ICU sets a start's loading dose, so with no dose it is in the input fingerprint (a changed box stales the answer); with
+    // a dose the fingerprint is v4.1.0's, without it.
+    const fpOf = (extra, icu) => withBayesForm(form56(extra), (env) => { env.el('b-icu').checked = icu; return JSON.parse(fn56('bayesInputFingerprint')()); });
+    const z0 = fpOf({}, false), z1 = fpOf({}, true), d0 = fpOf({ doses: [[1000, 1, '2026-11-14', '10:00']] }, false), d1 = fpOf({ doses: [[1000, 1, '2026-11-14', '10:00']] }, true);
+    assert(z0.icu === false && z1.icu === true && !('icu' in d0) && JSON.stringify(d0) === JSON.stringify(d1), JSON.stringify([z0, z1, d0]));
   });
 
   test('56.13 the version', () => {

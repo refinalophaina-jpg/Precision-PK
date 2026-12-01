@@ -2242,6 +2242,10 @@
   .lg-band { height: 10px; background: color-mix(in srgb, var(--series-fit) 16%, transparent); box-sizing: border-box;
     border-top: 1px solid color-mix(in srgb, var(--series-fit) 42%, transparent);
     border-bottom: 1px solid color-mix(in srgb, var(--series-fit) 42%, transparent); }
+  /* A start's band is drawn around the projection (v4.2.0, D38), so its key wears the projection's hue. */
+  .lg-band.lg-band-proj { background: color-mix(in srgb, var(--series-projection) 16%, transparent);
+    border-top-color: color-mix(in srgb, var(--series-projection) 42%, transparent);
+    border-bottom-color: color-mix(in srgb, var(--series-projection) 42%, transparent); }
   .lg-hd   { height: 10px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
   .hd-dose { white-space: nowrap; }
   .hd-perkg { display: block; font-size: var(--fs-xs); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
@@ -18571,7 +18575,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         <canvas id="b-profile-canvas" role="img" aria-label="${escHtml('Concentration–time curve. ' + summary)}"></canvas>
         <figcaption class="vx-legend profile-legend">
           ${start ? '' : '<span class="legend-item"><i class="lg lg-ind"></i>Posterior prediction</span>'}
-          <span class="legend-item"><i class="lg lg-band"></i>80% range (simulated)</span>
+          <span class="legend-item"><i class="lg lg-band${start ? ' lg-band-proj' : ''}"></i>80% range (simulated)</span>
           ${start ? '' : '<span class="legend-item"><i class="lg lg-pop"></i>Population prior</span>'}
           ${nLev ? `<span class="legend-item"><i class="lg lg-lv"></i>Measured concentration</span>
           <span class="legend-item"><i class="lg lg-ring"></i>Fit at each level</span>` : ''}
@@ -19905,6 +19909,9 @@ function bayesInputFingerprint() {
       hd: (sessions || []).map(x => [+x.startH.toFixed(4), x.hours, x.type]),
       scope: readScopeFlags(),   // D33: the answer's outside-the-models caution reads it
       ci: bState.ciChoice || null,   // v4.1.0 (D37): the dosing switch changes the answer
+      // v4.2.0 (D38): with no dose, ICU ticked sets a start's loading dose (Rec 10), so it stales the answer. Only then:
+      // with a dose entered the fingerprint is v4.1.0's.
+      ...(doses.length ? {} : { icu: !!(document.getElementById('b-icu') || {}).checked }),
     });
   } catch (e) { return null; }
 }
