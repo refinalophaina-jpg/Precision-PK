@@ -3874,6 +3874,83 @@ async function enterCourse(page) {
     results.problems.push(...tAttr.kept);
     await tctx.close();
   }
+  // ── v4.1.0 (D37): a continuous infusion in AUC Precision. Real clicks and keystrokes under the CSP. Fictional: 60 M,
+  // 80 kg, 178 cm, SCr 1.5; vancomycin 2 g over 24 h, bag after bag, the first from 60 h ago (so the third runs now),
+  // entered as one row and two presses of "+ Add infusion"; one level 6 h ago.
+  {
+    const cctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const c = await cctx.newPage();
+    const cProblems = watch(c, 'v4.1.0');
+    await c.goto(BASE + '?v=pw410-' + Date.now(), { waitUntil: 'networkidle' });
+    await c.locator('[data-onclick="k2"]').click();
+    await typeInto(c, '#b-age', '60'); await typeInto(c, '#b-tbw', '80'); await typeInto(c, '#b-height', '178'); await typeInto(c, '#b-scr', '1.5');
+    await c.locator('[data-onclick="k39"]').click();
+    const at = (hAgo) => { const d = new Date(Date.now() - hAgo * 3600000), p = (v) => String(v).padStart(2, '0');
+      return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, `${p(d.getHours())}:${p(d.getMinutes())}`]; };
+    const [d1, t1] = at(60), [dl, tl] = at(6);
+    await c.locator('[data-onclick="k120"]').click();
+    const first = await c.evaluate(() => document.getElementById('b-dose-tinf-1').value);
+    await typeInto(c, '#b-dose-mg-1', '2000');
+    await c.locator('#b-dose-date-1').fill(d1); await typeInto(c, '#b-dose-time-1', t1);
+    await c.locator('[data-onclick="k120"]').click(); await c.locator('[data-onclick="k120"]').click();
+    const rows = await c.evaluate(() => [1, 2, 3].map(n => ['mg', 'tinf', 'date', 'time'].map(k => document.getElementById(`b-dose-${k}-${n}`).value)));
+    const t0 = new Date(`${d1}T${t1}`).getTime(), want = (k) => { const d = new Date(t0 + k * 24 * 3600000), p = (v) => String(v).padStart(2, '0');
+      return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, `${p(d.getHours())}:${p(d.getMinutes())}`]; };
+    ok('v4.1.0: "+ Add infusion" starts a 24 h row, keeps 24 h when the amount is typed, and adds rows that start when the last ends at the same amount',
+       first === '24' && rows[0][1] === '24' && rows.every(x => x[0] === '2000' && x[1] === '24') && rows[1][2] === want(1)[0] && rows[1][3] === want(1)[1] && rows[2][2] === want(2)[0] && rows[2][3] === want(2)[1],
+       JSON.stringify({ first, rows }));
+    await c.locator('[data-onclick="k46"]').click();
+    await typeInto(c, '#b-lvl-conc-1', '21.5'); await c.locator('#b-lvl-date-1').fill(dl); await typeInto(c, '#b-lvl-time-1', tl);
+    const read = () => c.evaluate(() => { const r = bState.result, rec = r && r.rec, txt = (s) => ((document.querySelector(s) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+      return { ci: !!(rec && rec.ci), action: rec && rec.action, rate: rec && rec.rateMgH, css: rec && rec.css, CL: r && r.CL_ind,
+        dose: txt('#b-results .rec-dose'), freq: txt('#b-results .vx-freq'), head: txt('#b-results .vx-action'), next: txt('#b-results .vx-next'),
+        all: txt('#b-results'), summary: bState.summaryText || '', regimens: txt('#ev-regimens'), ciRows: document.querySelectorAll('#ev-regimens .ci-table tbody tr').length,
+        recRow: txt('#ev-regimens .ci-table tr.is-rec'), matrix: !!document.querySelector('#b-results .mx-grid'), proj: !!document.querySelector('#b-results .vx-proj'),
+        sw: [...document.querySelectorAll('.ci-switch [data-onclick="k118"]')].map(b => b.getAttribute('aria-pressed')).join(), hint: txt('#b-ci-hint') }; });
+    const run = async () => { await c.locator('[data-onclick="k47"]').click(); await c.waitForSelector('#b-results .rec-dose', { timeout: 20000 }); await c.waitForTimeout(400); return read(); };
+    const a = await run();
+    const fmt = (x) => `${(Math.round(x * 10) / 10).toFixed(1)} mg/h`;
+    ok('v4.1.0: a course that ends in an infusion sets the switch to Continuous infusion, and the answer is a rate in mg/h on the 20–25 mg/L band',
+       a.ci && a.sw === 'false,true' && /^Continuous infusion: the answer is a rate for a steady state of 20–25 mg\/L/.test(a.hint) && a.dose === fmt(a.rate) && a.freq === 'continuous infusion'
+       && /^(Continue the infusion|Change the infusion from 83\.3 mg\/h)$/.test(a.head) && /Steady state [\d.]+ mg\/L · AUC₂₄ \d+ mg·h\/L/.test(a.all) && Math.abs(a.css - a.rate / a.CL) < 1e-9,
+       JSON.stringify({ ci: a.ci, sw: a.sw, dose: a.dose, freq: a.freq, head: a.head, hint: a.hint }));
+    ok('v4.1.0: Next asks for a level at steady state; no intermittent hold, first dose, projection row or dose × interval matrix',
+       /^Next A level at any time/.test(a.next) && !/Hold:|First dose|Next dose /.test(a.all) && !a.proj && !a.matrix, a.next + ' | ' + a.all.slice(0, 200));
+    await c.evaluate(() => { const d = document.getElementById('ev-regimens'); if (d) d.open = true; });
+    const reg = await read();
+    ok('v4.1.0: Regimens lists daily doses as rates with steady state, AUC₂₄ and plausible AUCs in range, the recommended row marked',
+       reg.ciRows >= 3 && reg.recRow.indexOf(fmt(reg.rate)) > 0 && /recommended/.test(reg.recRow) && /Steady state \(mg\/L\)/.test(reg.regimens), `${reg.ciRows} rows; ${reg.recRow}; ${reg.regimens.slice(0, 200)}`);
+    const paper = await c.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); return ((document.getElementById('print-report') || {}).textContent || '').replace(/\s+/g, ' '); });
+    ok('v4.1.0: print leads with the rate, its steady state and the band, and gives the infusion as the current regimen',
+       paper.indexOf(`${fmt(a.rate)} IV continuous infusion`) > 0 && /Target\s*20–25 mg\/L \(AUC₂₄ 480–600\)/.test(paper) && /Continuous infusion\s*83\.3 mg\/h \(2 g per 24 h\)/.test(paper) && /Next\s*A level at any time/.test(paper),
+       paper.slice(paper.indexOf('Dose recommendation'), paper.indexOf('Dose recommendation') + 300) + ' … ' + paper.slice(paper.indexOf('Current regimen'), paper.indexOf('Current regimen') + 200));
+    // The Dose Tinkerer tries a rate, by keyboard.
+    await c.evaluate(() => { const d = document.getElementById('ev-explore'); if (d) d.open = true; });
+    await typeInto(c, '#b-tink-rate', '100'); await c.locator('#b-tink-rate').press('Enter'); await c.waitForTimeout(300);
+    const tink = await c.evaluate(() => (document.getElementById('b-tink-ci-result') || {}).textContent || '');
+    ok('v4.1.0: the Dose Tinkerer tries a rate (Enter): steady state, AUC₂₄ and the plausible AUCs in range', /^100\.0 mg\/h \(2\.4 g per 24 h, 30\.0 mg\/kg\/day\): steady state [\d.]+ mg\/L, AUC₂₄ \d+ mg·h\/L, \d+ of 20 plausible AUCs in 20–25 mg\/L/.test(tink), tink);
+    // The switch, by a real click: Intermittent gives the q-interval answer and says the course is an infusion.
+    await c.locator('.ci-switch [data-onclick="k118"][data-arg="ii"]').click();
+    await c.waitForTimeout(600);
+    const ii = await read();
+    ok('v4.1.0: pressing Intermittent re-runs the answer as intermittent dosing and says the course ends in an infusion',
+       !ii.ci && ii.sw === 'true,false' && /^q\d+h$/.test(ii.freq) && /Intermittent dosing chosen/.test(ii.all), JSON.stringify({ sw: ii.sw, freq: ii.freq, ci: ii.ci }));
+    await c.locator('.ci-switch [data-onclick="k118"][data-arg="ci"]').click();
+    await c.waitForTimeout(600);
+    const back = await read();
+    ok('v4.1.0: pressing Continuous infusion brings the same rate back; the fit is the same either way',
+       back.ci && back.sw === 'false,true' && back.rate === a.rate && back.CL === a.CL && ii.CL === a.CL, JSON.stringify({ rate: [a.rate, back.rate], CL: [a.CL, ii.CL, back.CL] }));
+    await c.setViewportSize({ width: 375, height: 812 }); await c.waitForTimeout(300);
+    await c.evaluate(() => { const d = document.getElementById('ev-regimens'); if (d) d.open = true; });
+    const fit = await c.evaluate(() => ({ page: document.scrollingElement.scrollWidth,
+      sw: [...document.querySelectorAll('.ci-switch .toggle-opt')].map(b => Math.round(b.getBoundingClientRect().height)) }));
+    ok('v4.1.0: at 375 px the answer and the rate table do not scroll sideways, and the switch\'s options are at least 44 px tall', fit.page <= 375 && fit.sw.length === 2 && fit.sw.every(h => h >= 44), JSON.stringify(fit));
+    await c.screenshot({ path: path.join(OUT, 'v410-375.png') });
+    const cAttr = await attributeInjected(c, cProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + cAttr.injected;
+    results.problems.push(...cAttr.kept);
+    await cctx.close();
+  }
   await browser.close();
 
   results.checks = checks;
