@@ -126,6 +126,17 @@ function extract() {
     CI_MIN_INFUSION_H:   num(src, 'CI_MIN_INFUSION_H'),
     CI_CONTIGUOUS_H:     num(src, 'CI_CONTIGUOUS_H'),
     CI_SS_FRACTION:      num(src, 'CI_SS_FRACTION'),
+    // v4.2.0 (D38): a start's loading dose. Rybak 2020 summary Rec 10 (Table 2 item 12), Rec 12 (item 13), Rec 7 (item
+    // 10), all B-II; obesity BMI >= 30 (Dosing in Obesity text); the point in each range and the doses drawn PREFERENCE (rule 8)
+    START_LOAD_ICU_MIN_MG_KG:   num(src, 'START_LOAD_ICU_MIN_MG_KG'),
+    START_LOAD_ICU_MAX_MG_KG:   num(src, 'START_LOAD_ICU_MAX_MG_KG'),
+    START_LOAD_OBESE_MIN_MG_KG: num(src, 'START_LOAD_OBESE_MIN_MG_KG'),
+    START_LOAD_OBESE_MAX_MG_KG: num(src, 'START_LOAD_OBESE_MAX_MG_KG'),
+    START_LOAD_OBESE_MIN_BMI:   num(src, 'START_LOAD_OBESE_MIN_BMI'),
+    START_LOAD_CI_MIN_MG_KG:    num(src, 'START_LOAD_CI_MIN_MG_KG'),
+    START_LOAD_CI_MAX_MG_KG:    num(src, 'START_LOAD_CI_MAX_MG_KG'),
+    START_LOAD_RANGE_POINT:     num(src, 'START_LOAD_RANGE_POINT'),
+    START_PLANNED_DOSES_DRAWN:  num(src, 'START_PLANNED_DOSES_DRAWN'),
     HUGHES_MIN_WT_KG:    num(src, 'HUGHES_MIN_WT_KG'),
     HUGHES_MAX_WT_KG:    num(src, 'HUGHES_MAX_WT_KG'),
     HUGHES_MIN_HT_CM:    num(src, 'HUGHES_MIN_HT_CM'),

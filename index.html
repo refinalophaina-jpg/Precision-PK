@@ -2193,6 +2193,7 @@
   .vx-action.vx-hold-head { display: flex; align-items: flex-start; gap: 6px; color: var(--alarm); }
   .vx-action.vx-hold-head .ic { width: 1.05em; height: 1.05em; margin-top: .18em; }
   .vx-hold-why { margin: 0 0 10px; }
+  .vx-load-why { margin: 0 0 10px; }
   /* v3.14.0 (D26, final review I6): an over-ceiling continue leads with the caution */
   .vx-ceiling-head { display: flex; align-items: flex-start; gap: 6px; font-size: var(--fs-sm); font-weight: 600; margin: 0 0 2px; }
   .vx-ceiling-head .ic { flex: none; width: 1.05em; height: 1.05em; margin-top: .18em; }
@@ -2878,7 +2879,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.1.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.2.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2909,7 +2910,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.1.0</div>
+  <div class="header-tag">Vancomycin TDM v4.2.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4363,7 +4364,7 @@
         <li><b>AUC₂₄ with its uncertainty</b>, and how far the fit moved from the prior</li>
         <li><b>The concentration-time profile</b> with your measured levels on it</li>
       </ul>
-      <p>Levels are optional — without them this is the population estimate. Enter at least one dose given.</p>
+      <p>Levels are optional — without them this is the population estimate. With no dose entered yet, Run gives a starting regimen, with a loading dose where the guideline recommends one.</p>
       <p class="rp-guide"><a href="how-to/">How to use this calculator</a></p>
     </div>
 
@@ -4382,7 +4383,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.1.0';
+const APP_VERSION = '4.2.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -6645,7 +6646,9 @@ function crassOutsideNote(ctx, bmi) {
 
 function modelAgreement(ctx, doses, levels, dailyDose) {
   try {
-    if (!doses || !doses.length || !(dailyDose > 0)) return null;
+    // v4.2.0 (D38): with no dose there is nothing to fit, and with no level the fit is the prior: a start compares each
+    // model's population estimate as a course with doses and no level does. A level with no dose is never compared.
+    if (!doses || (!doses.length && (levels || []).length) || !(dailyDose > 0)) return null;
     if (!ctx) return null;
     // Goti on dialysis is stored as model 'goti' with dial set, but its row is
     // 'goti-hd' — so no row was marked in use (engine audit 2026-09-28).
@@ -6992,8 +6995,10 @@ const CONFIDENCE_ORDER = ['High', 'Moderate', 'Low', 'Very low'];
 
 function confidenceAssessment(r, fd, ag) {
   const n = (r && r.levels && r.levels.length) || 0;
-  if (!n) return { level:'Population estimate', rank:-1, reasons:[
-    { good:false, text:'No measured levels — this is the population prior, not an individual fit.' } ] };
+  // v4.2.0 (D38): a start has no dose either; the same tier, never higher.
+  if (!n) return { level:'Population estimate', rank:-1, reasons:[ isStartResult(r)
+    ? { good:false, text:'No dose and no level yet — the model\'s population estimate for this patient; nothing is fitted.' }
+    : { good:false, text:'No measured levels — this is the population prior, not an individual fit.' } ] };
   let rank = 0;
   const reasons = [];
   // Each downgrade keeps the rating it sets, so the line that leads with a reason can lead
@@ -12348,6 +12353,146 @@ function hdOneTimeHTML(rec, derated, nowH, print) {
       ${k ? `<p class="vx-delta">Includes the ${ks} already entered.</p>` : ''}
     </div>` + table + caution + basis;
 }
+// ─── v4.2.0 (D38): a starting regimen when no dose has been given ─────────────────────────────────────────────────
+// With no dose and no level, AUC Precision answers from the chosen model's population estimate (η = 0) through the same
+// decision as a course with doses and no level, with a loading dose where Rybak 2020 recommends considering one.
+// Sources (rule 1): Rybak 2020 (AJHP 2020;77:835-864), cited by section-summary number with Table 2's beside it (R105).
+// Summary Rec 10 (Table 2 item 12), B-II: "In order to achieve rapid attainment of targeted concentrations in critically
+// ill patients with suspected or documented serious MRSA infections, a loading dose of 20 to 35 mg/kg can be considered
+// for intermittent-infusion administration of vancomycin".
+const START_LOAD_ICU_MIN_MG_KG = 20;
+const START_LOAD_ICU_MAX_MG_KG = 35;
+// Summary Rec 12 (Table 2 item 13), B-II: "A vancomycin loading dose of 20 to 25 mg/kg using actual body weight, with a
+// maximum dose of 3,000 mg, may be considered in obese adult patients with serious infections".
+const START_LOAD_OBESE_MIN_MG_KG = 20;
+const START_LOAD_OBESE_MAX_MG_KG = 25;
+// Obese: Rybak 2020's Dosing in Obesity text, "Obesity is defined as a body mass index (BMI) of ≥30 kg/m2".
+const START_LOAD_OBESE_MIN_BMI = 30;
+// Summary Rec 7 (Table 2 item 10), B-II: continuous infusion, "a loading dose of 15 to 20 mg/kg, followed by daily
+// maintenance CI of 30 to 40 mg/kg (up to 60 mg/kg)".
+const START_LOAD_CI_MIN_MG_KG = 15;
+const START_LOAD_CI_MAX_MG_KG = 20;
+// The cap is summary Rec 11 (Table 2 item 12), B-II: "Loading doses should be based on actual body weight and not exceed
+// 3,000 mg" (HD_LOADING_MAX_MG). When maintenance starts is the Loading Doses text (before summary Rec 10): "the
+// initiation of the maintenance dose should occur at the next dosing interval (eg, an interval of every 6 hours
+// indicates initiating the maintenance dose 6 hours after the start of the loading dose)".
+// PREFERENCE (rule 8): where inside each sourced range the loading dose is chosen, as a fraction from its lower end: 0.5,
+// the middle (27.5, 22.5 and 17.5 mg/kg). No source picks a point inside these ranges. It sets the loading dose, so it
+// can change a dose.
+const START_LOAD_RANGE_POINT = 0.5;
+// Which range applies (call, D38): under a continuous infusion Rec 7's (Rec 10 is for intermittent-infusion
+// administration); otherwise, ICU ticked, Rec 10's; otherwise BMI of 30 or more, Rec 12's; otherwise no loading dose.
+const START_LOAD_KINDS = {
+  ci:    { lo: START_LOAD_CI_MIN_MG_KG,    hi: START_LOAD_CI_MAX_MG_KG,    rec: 'summary Rec 7 (Table 2 item 10), B-II',  who: 'before a continuous infusion' },
+  icu:   { lo: START_LOAD_ICU_MIN_MG_KG,   hi: START_LOAD_ICU_MAX_MG_KG,   rec: 'summary Rec 10 (Table 2 item 12), B-II', who: 'for a critically ill patient (ICU ticked)' },
+  obese: { lo: START_LOAD_OBESE_MIN_MG_KG, hi: START_LOAD_OBESE_MAX_MG_KG, rec: 'summary Rec 12 (Table 2 item 13), B-II', who: 'for an obese adult' },
+};
+// The loading dose for a start, or null. o: { tbw (kg, actual), htCm, icu, ci }. Actual body weight × the range's
+// chosen point, rounded to the dispensing step (roundDose250), at most HD_LOADING_MAX_MG; infused as autoTinf reads.
+function startLoadingDose(o) {
+  const p = o || {};
+  if (!(p.tbw > 0)) return null;
+  const bmi = p.htCm > 0 ? p.tbw / Math.pow(p.htCm / 100, 2) : NaN;
+  const kind = p.ci ? 'ci' : p.icu ? 'icu' : bmi >= START_LOAD_OBESE_MIN_BMI ? 'obese' : null;
+  if (!kind) return null;
+  const k = START_LOAD_KINDS[kind];
+  const mgKg = k.lo + START_LOAD_RANGE_POINT * (k.hi - k.lo);
+  const raw = mgKg * p.tbw, rounded = roundDose250(raw), mg = Math.min(HD_LOADING_MAX_MG, rounded);
+  return { kind, mgKg, lo: k.lo, hi: k.hi, rec: k.rec, tbw: p.tbw, bmi, raw, mg, capped: rounded > HD_LOADING_MAX_MG, tinfH: autoTinf(mg) };
+}
+// A result with no dose entered: the starting regimen (runBayesian sets r.start only then, off dialysis).
+function isStartResult(r) {
+  return !!(r && r.start && !(r.doses || []).length);
+}
+// The loading dose's words, one wording for the screen, print, Copy summary and the announcement.
+function startLoadWords(load, ci) {
+  const k = START_LOAD_KINDS[load.kind];
+  const who = load.kind === 'obese' && Number.isFinite(load.bmi) ? `for an obese adult (BMI ${load.bmi.toFixed(1)})` : k.who;
+  const basis = `${+load.mgKg.toFixed(1)} mg/kg actual body weight (${+load.tbw.toFixed(1)} kg): the middle of the ${load.lo}–${load.hi} mg/kg that Rybak 2020 ${k.rec}, gives ${who}; the point in the range is this calculator's choice`;
+  const cap = load.capped ? `. That is ${groupThousands(Math.round(load.raw))} mg, capped at ${fmtDose(HD_LOADING_MAX_MG)} (summary Rec 11)`
+    : `. Rounded to ${MATRIX_DOSE_STEP} mg, at most ${fmtDose(HD_LOADING_MAX_MG)} (summary Rec 11)`;
+  const then = ci ? 'The infusion starts when the loading dose ends.' : 'The maintenance dose starts one interval after the loading dose starts (Rybak 2020).';
+  return { head: `Loading dose ${fmtDose(load.mg)} IV over ${fmtHrs(load.tinfH)}`, why: `${basis}${cap}. ${then}`,
+    said: `loading dose ${fmtDose(load.mg)} IV over ${fmtHrs(load.tinfH)} (${+load.mgKg.toFixed(1)} mg/kg; Rybak 2020, ${k.rec.split(' (')[0]}${load.capped ? `; capped at ${fmtDose(HD_LOADING_MAX_MG)}` : ''})` };
+}
+const START_HEAD = 'Starting regimen (population estimate)';
+// The lines above a start's regimen or rate: what it is, then the loading dose (never folded into the regimen).
+function startHeadHTML(r, ci) {
+  if (!isStartResult(r)) return '';
+  const load = r.start.load;
+  const w = load ? startLoadWords(load, ci) : null;
+  return `<p class="vx-action vx-start">${escHtml(START_HEAD)}: no dose given yet</p>`
+    + (w ? `<p class="vx-action vx-load-head">${escHtml(w.head)}</p><p class="vx-sub vx-load-why">${escHtml(w.why)}</p>` : '');
+}
+// The start's words before the regimen or rate in Copy summary, print and the announcement: `lead` is the regimen's own
+// sentence, which follows. '' prefix when the result is not a start.
+function startSentence(r, ci, lead) {
+  if (!isStartResult(r)) return lead;
+  const load = r.start.load;
+  return `${START_HEAD}, no dose given yet${load ? `: ${startLoadWords(load, ci).said}, then` : ':'} ${lead.charAt(0).toLowerCase() + lead.slice(1)}`;
+}
+// The plan of a start (firstDosePlan's shape, plus `start`). The first dose goes in now, or at a chosen time (k82, never
+// before now). With a loading dose, it is the first dose, and maintenance follows one interval after it starts, timed
+// and held by firstDosePlan on the loading dose (a maintenance dose due while the loading dose's fitted level is at or
+// above the threshold is held as any first dose is); under a continuous infusion the rate starts when the loading dose
+// ends. auc24First is from the first dose, the loading dose included.
+function startDosePlan(r, rec, nowH, atH) {
+  if (!(r && r.start && rec && !rec.noSolution)) return null;
+  const chosen = Number.isFinite(atH), startH = chosen ? Math.max(atH, nowH) : nowH;
+  const load = r.start.load;
+  const start = { load, atH: startH, chosen, clamped: chosen && atH < nowH - 1e-9, nowH };
+  const lead = load ? [{ mg: load.mg, tinfH: load.tinfH, timeH: startH }] : [];
+  const rr = Object.assign({}, r, { start: null, doses: lead, startAtH: load ? null : startH });
+  if (rec.ci) {
+    const fromH = load ? startH + load.tinfH : startH;
+    return { start, ci: true, firstH: fromH, nowH, hold: false, holdCaution: null, chosen: false, clamped: false, plannedN: 0,
+      same: false, times: null, auc24First: null, pre: predictFittedAt(rr, fromH) };
+  }
+  if (!(rec.tau > 0)) return null;
+  const plan = firstDosePlan(rr, rec, startH, null, null);
+  if (!plan) return null;
+  plan.start = start;
+  plan.nowH = nowH;
+  if (load && rec.dose > 0) {
+    const tinfH = rec.tinfH || autoTinf(rec.dose);
+    const maint = projectedDoses(plan, rec.dose, rec.tau, Math.ceil(24 / rec.tau) + 1, tinfH).doses.filter(d => d.timeH < startH + 24 - 1e-9);
+    plan.auc24First = fittedAUC(Object.assign({}, rr, { doses: lead.concat(maint) }), startH, startH + 24);
+  }
+  return plan;
+}
+// PREFERENCE (rule 8), display only: how many maintenance doses the curve draws after a start's loading dose (the
+// projection row's default count). It orders nothing and never changes a dose.
+const START_PLANNED_DOSES_DRAWN = 4;
+// The doses a start's plan gives (the loading dose, then n maintenance doses or two days of the rate), for the curve.
+function startPlannedDoses(plan, rec, n) {
+  if (!(plan && plan.start && rec && !rec.noSolution)) return [];
+  const load = plan.start.load;
+  const out = load ? [{ mg: load.mg, tinfH: load.tinfH, timeH: plan.start.atH }] : [];
+  if (plan.ci) {
+    for (let i = 0; i < 2; i++) out.push({ mg: rec.tdd, tinfH: 24, timeH: plan.firstH + 24 * i });
+    return out;
+  }
+  return out.concat(projectedDoses(plan, rec.dose, rec.tau, n, rec.tinfH || autoTinf(rec.dose)).doses);
+}
+// The first-dose line of a start (firstDoseReadoutHTML delegates here): the first dose's time, then maintenance or the
+// infusion; print adds the first 24 h's AUC₂₄ from the first dose.
+function startReadoutHTML(plan, rec, print) {
+  const s = plan.start, load = s.load;
+  const at = `${fmtClock(s.atH)}${s.clamped ? ` (not before ${fmtClock(s.nowH)}, as of the calculation)` : ''}`;
+  const list = (a) => a.length < 2 ? a[0] : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+  let line;
+  if (plan.ci) line = load ? `Loading dose ${at} · infusion from ${fmtClock(plan.firstH)}` : `Infusion from ${at}`;
+  else if (load) line = `Loading dose ${at} · maintenance ${firstDoseReadoutHTML(Object.assign({}, plan, { start: null }), rec, false)}`;
+  else line = `${at} · ${plan.times ? `then ${list(plan.times)} daily` : `then every ${rec.tau} h (next ${fmtClock(plan.nextH)})`}`;
+  if (!print) return line;
+  const a = plan.auc24First, an = a == null ? null : Math.round(a);
+  const band = an == null ? '' : an < AUC24_TARGET_MIN ? ` <span class="tone-caution">below ${AUC24_TARGET_MIN}–${AUC24_TARGET_MAX}</span>`
+    : an > AUC24_TARGET_MAX ? ` <span class="tone-caution">above ${AUC24_TARGET_MIN}–${AUC24_TARGET_MAX}</span>` : ` <span class="vx-muted">within ${AUC24_TARGET_MIN}–${AUC24_TARGET_MAX}</span>`;
+  return `
+      <p class="vx-sub vx-first"><span class="vx-k">First dose</span> ${line}</p>
+      ${a != null ? `<p class="vx-sub">AUC₂₄ over the first 24 h from the first dose <strong>${a.toFixed(0)}</strong> mg·h/L${band}</p>` : ''}`;
+}
+
 // The first dose of the recommended regimen (v3.9.0, the user's request: "q24h
 // recommended, but I can only give it at 12:00"). Due = the last ENTERED dose (given
 // or planned: a planned dose is read, not replaced) + the new interval; now if that
@@ -12394,8 +12539,13 @@ const HOLD_SEARCH_MAX_H = 72;
 // stay against the new regimen's schedule from the last dose, as before. The default
 // first dose is still keyed to the new interval (fromH below), and so is the hold.
 function firstDosePlan(r, rec, nowH, atH, cur) {
-  if (!(r && (r.doses || []).length && rec && rec.tau > 0)) return null;
-  const last = r.doses.reduce((a, b) => (b.timeH >= a.timeH ? b : a));
+  // v4.2.0 (D38): with no dose entered the plan is the starting regimen's (startDosePlan), which times its maintenance
+  // doses through this function.
+  if (r && r.start && !(r.doses || []).length) return startDosePlan(r, rec, nowH, atH);
+  if (!(r && ((r.doses || []).length || Number.isFinite(r.startAtH)) && rec && rec.tau > 0)) return null;
+  // A start with no loading dose (startDosePlan's startAtH) has no dose before it: its first dose is due at startAtH, as
+  // if the last one had been given an interval before.
+  const last = (r.doses || []).length ? r.doses.reduce((a, b) => (b.timeH >= a.timeH ? b : a)) : { timeH: r.startAtH - rec.tau };
   const given = cur ? regimenBeingGiven(rec) : null;
   const dueTau = given ? given.tau : rec.tau;
   const dueH = last.timeH + dueTau;
@@ -12715,6 +12865,14 @@ function refreshHoldSlots(r, plan) {
   if (hh) hh.innerHTML = answerHeadHTML(plan);
   // The Next line and the further-level panel read the hold too (final review C1).
   const ctx = bState.nextCtx;
+  // v4.2.0 (D38): a continuous-infusion start's times follow its chosen first dose: when the rate starts, when it nears
+  // steady state, and the Next line that reads it.
+  if (r && r.rec && r.rec.ci && plan && plan.start) {
+    const f = document.getElementById('b-ci-from'), ssEl = document.getElementById('b-ci-ss');
+    if (f) f.textContent = fmtClock(plan.firstH);
+    if (ssEl) ssEl.textContent = ciSteadyText(ciSteadyAt(r, r.rec, plan, r.fitNowH), r.fitNowH);
+    if (ctx && ctx.r === r) ctx.fixed = ciNextText(r, r.rec, plan, r.fitNowH);
+  }
   if (ctx && ctx.r === r) {
     const nx = document.getElementById('b-next'), step = bayesNextStep(ctx, plan);
     if (nx && step) nx.innerHTML = nextLineHTML(step) + nextWhenHTML(ctx, plan);
@@ -12778,6 +12936,7 @@ function answerHeadHTML(plan) {
 // the printed block keeps the offset against the schedule, the first-day AUC and
 // the sentence on exposure.
 function firstDoseReadoutHTML(plan, rec, print) {
+  if (plan && plan.start) return startReadoutHTML(plan, rec, print);   // v4.2.0 (D38): a start's own line
   // The offset is against the schedule dueH is on (D26, R1): the current regimen's, named
   // "current" when its interval is not the new one's, so the sentence stays true. A start
   // has no regimen being given, so no schedule and no offset (R16).
@@ -12856,7 +13015,8 @@ function emptySectionsHTML(list) {
 // curve); the whole block as text on paper.
 function firstDoseHTML(plan, rec, print) {
   if (print) return firstDoseReadoutHTML(plan, rec, true);
-  const dt = new Date(plan.firstH * 3600000), auc = firstDayAucHTML(plan);
+  // A start's editable time is its first dose's (the loading dose's, when there is one; v4.2.0, D38).
+  const dt = new Date((plan.start ? plan.start.atH : plan.firstH) * 3600000), auc = firstDayAucHTML(plan);
   return `
       <p class="vx-sub vx-first"><span class="vx-k">${plan.same ? 'Next dose' : 'First dose'}</span>
         <span id="b-first-readout" aria-live="polite">${firstDoseReadoutHTML(plan, rec, false)}</span>
@@ -14542,13 +14702,21 @@ function ciPausePlan(r, rec, nowH) {
   }
   return { pause: true, fittedNow, running, nowH, resumeH, noTime: resumeH == null };
 }
+// The plan a continuous-infusion answer reads, on screen and in print (rule 2): a start's (v4.2.0, D38: the loading
+// dose, then the rate from its end; startDosePlan through firstDosePlan), else the pause plan.
+function ciPlanOf(r, rec, nowH) {
+  if (isStartResult(r)) return rec && !rec.noSolution && !r.lowCrClHold
+    ? firstDosePlan(r, rec, nowH, typeof bState !== 'undefined' && bState ? bState.firstDoseAtH : null, null) : null;
+  return ciPausePlan(r, rec, nowH);
+}
 // When the answer's rate starts (the resume time after a pause, now for a change or a start, the start of its own
-// stretch for a continued rate), and when it reaches CI_SS_FRACTION of steady state.
+// stretch for a continued rate; a start with no dose given, when its loading dose ends, v4.2.0), and when it reaches
+// CI_SS_FRACTION of steady state.
 function ciSteadyAt(r, rec, plan, nowH) {
   if (!(r && rec && rec.ci && !rec.noSolution)) return null;
   const hrs = ciSteadyHours(r.t12_ind);
   if (plan && plan.pause && plan.noTime) return { fromH: NaN, ssH: NaN, hrs, noTime: true };
-  const fromH = plan && plan.pause ? plan.resumeH : rec.action === 'continue' && Number.isFinite(rec.rateFromH) ? rec.rateFromH : nowH;
+  const fromH = plan && plan.pause ? plan.resumeH : plan && plan.start ? plan.firstH : rec.action === 'continue' && Number.isFinite(rec.rateFromH) ? rec.rateFromH : nowH;
   return { fromH, ssH: fromH + hrs, hrs, noTime: false };
 }
 
@@ -15485,12 +15653,16 @@ function drawProfileGraph(canvas, doses, levels, CLind, Vind, CLpop, Vpop, gotiI
   //    fit's hue — solid for the fitted past, dashed after now, the projection's hue
   //    for a projected regimen — laid on a paper casing so it reads crisply over
   //    the band and the grid (profile polish 2026-10-02). ──
+  // A start (v4.2.0, D38, opts.start) has nothing fitted and no prior to set beside it: every dose is a projection,
+  // drawn in the projection's style only.
   const paintLines = () => {
+    if (!opts.start) {
     ctx.strokeStyle = themeColor('--ink-soft', '#5a6151');
     ctx.lineWidth   = 1.5;
     ctx.setLineDash([6,4]);
     trace(ptsPop); ctx.stroke();
     ctx.setLineDash([]);
+    }
     const edges = (b, color) => {
       if (!b) return;
       ctx.strokeStyle = color; ctx.lineWidth = 1;
@@ -15508,9 +15680,10 @@ function drawProfileGraph(canvas, doses, levels, CLind, Vind, CLpop, Vpop, gotiI
       ctx.setLineDash([]); ctx.lineCap = 'butt';
     };
     const fit = themeColor('--series-fit', '#6751a8');
-    if (pastPts.length > 1) cased(() => trace(pastPts), fit, 2.5);
+    if (opts.start) {}
+    else if (pastPts.length > 1) cased(() => trace(pastPts), fit, 2.5);
     else if (!futPts.length && !projPts.length) cased(() => trace(ptsInd), fit, 2.5);
-    if (futPts.length > 1) {
+    if (futPts.length > 1 && !opts.start) {
       cased(() => {
         ctx.beginPath();
         if (pastPts.length) ctx.moveTo(tx(pastPts[pastPts.length-1].t), ty(pastPts[pastPts.length-1].c));
@@ -16205,11 +16378,14 @@ function runBayesian() {
       tail: 'Complete or delete these rows, then run again.' });
     return;
   }
-  if (!doses.length) {
-    showFormErrors('auc', 'Add at least one dose to the course history before running Bayesian analysis.',
+  // v4.2.0 (D38): with no dose and no level the answer is a starting regimen, the chosen model's population estimate
+  // (zeroStart). A level with no dose before it is still refused: no dose can explain it.
+  if (!doses.length && levels.length) {
+    showFormErrors('auc', 'A level is entered but no dose: add the doses given before it, or delete the level for a starting regimen.',
       [document.querySelector('[data-onclick="k43"]')]);
     return;
   }
+  const zeroStart = !doses.length;
 
   // I3 (2026-11-13 review). A level cannot be drawn after the time of this analysis (the same "now"
   // the fit is stamped with, fitNowH): it can only be a wrong date, and fitting it turned an in-range
@@ -16274,7 +16450,8 @@ function runBayesian() {
   }
 
   // Effective SCr: the most recent serial reading; else the baseline SCr field.
-  const lastDoseTimeH = doses[doses.length - 1].timeH;
+  // With no dose (v4.2.0, D38) the fit window is now.
+  const lastDoseTimeH = zeroStart ? fitNowH : doses[doses.length - 1].timeH;
   const scrSel = serialScr.length > 0 ? selectEffectiveScr(serialScr, lastDoseTimeH) : null;
   // Goti-HD: the newest SCr drawn before the session it follows (hdPreDialysisScr, v3.8.0).
   const hdScr = bState.model === 'goti' && bState.dial ? hdPreDialysisScr(serialScr, sessions) : null;
@@ -16376,6 +16553,10 @@ function runBayesian() {
     current: ciDet && ciDet.given ? { tdd: ciDet.tdd, rateFromH: ciDet.rateFromH, endH: ciDet.endH } : null,
     fromIntermittent: !(ciDet && ciDet.given) && doses.some(d => d.timeH <= fitNowH + 1e-9),
   } : null;
+  // v4.2.0 (D38): no dose entered, so the answer is a starting regimen: the population estimate (no level can be fitted)
+  // and its loading dose (startLoadingDose; null where none is recommended). Off dialysis only: on Goti-HD the answer
+  // before a level is Rybak 2020's Rec 13 table (D16), which needs no dose.
+  const start = zeroStart && !bState.dial && !isOnDial ? { load: startLoadingDose({ tbw, htCm, icu: isICU, ci: ciMode === 'ci' }) } : null;
 
   let CL_ind, V_ind, CL_pop, V_pop, kel_ind, t12_ind, kel_pop, t12_pop, objFinal;
   let etaCL_opt=0, etaV_opt=0, etaVc_opt=0, etaVp_opt=0;
@@ -16450,7 +16631,7 @@ function runBayesian() {
       model:'goti', CL_ind, V_ind:Vc_ind, CL_pop, V_pop:Vc_pop,
       kel_ind, t12_ind, kel_pop, t12_pop,
       etaCL:etaCL_opt, etaV:etaVc_opt, crcl, targetAUC, rec, decisionArgs, doses, tbw, dial: !!bState.dial, agCtx, mapAlt, lowCrClHold: lowCrClInfo.detected && filteredLevels.length === 0,
-      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, goti: gotiResult, clSched,
+      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, goti: gotiResult, clSched, start,
       // D28: Goti-HD's sessions-per-week caution (Rybak 2020 Rec 13, 14); read by the render only.
       cautions: bState.dial ? sessionsPerWeekCautions(sessions || []) : []
     };
@@ -16533,7 +16714,7 @@ function runBayesian() {
       model:'hughes', CL_ind, V_ind:Vc_ind, CL_pop, V_pop:Vc_pop,
       kel_ind, t12_ind, kel_pop, t12_pop,
       etaCL:etaCL_opt, etaV:etaVc_opt, crcl, targetAUC, rec, decisionArgs, doses, tbw, dial: !!bState.dial, agCtx, mapAlt, lowCrClHold: lowCrClInfo.detected && filteredLevels.length === 0,
-      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, goti: hughesResult, clSched
+      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, goti: hughesResult, clSched, start
     };
     try { bState.resultFingerprint = bayesInputFingerprint(); } catch (e) { bState.resultFingerprint = null; }
     renderBayesianResults(bState.result, divergeMsg, levelWarnings, mic,
@@ -16578,7 +16759,7 @@ function runBayesian() {
     bState.result = {
       model:'buelga', CL_ind, V_ind, CL_pop, V_pop, kel_ind, t12_ind, kel_pop, t12_pop,
       etaCL:etaCL_opt, etaV:etaV_opt, crcl, targetAUC, rec, decisionArgs, doses, tbw, dial: !!bState.dial, agCtx, mapAlt, lowCrClHold: lowCrClInfo.detected && filteredLevels.length === 0,
-      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, clSched
+      levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, clSched, start
     };
     try { bState.resultFingerprint = bayesInputFingerprint(); } catch (e) { bState.resultFingerprint = null; }
     renderBayesianResults(bState.result, divergeMsg, levelWarnings, mic,
@@ -17541,7 +17722,7 @@ function resultSummary(r, rec, cur, row, conf, plan) {
     const lead = rec.action === 'continue' ? `Continuing ${fmtRegimen(rec.dose, rec.tau)} is predicted to give`
       : rec.action === 'change' && rec.current ? `Change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ${fmtRegimen(rec.dose, rec.tau)}: predicted to give`
       : `${fmtRegimen(rec.dose, rec.tau)} is predicted to give`;
-    parts.push(`${lead} ${rec.auc24.toFixed(0)} mg·h/L, likely `
+    parts.push(`${startSentence(r, false, lead)} ${rec.auc24.toFixed(0)} mg·h/L, likely `
       + `${(rec.auc24 * (1 - row.lo)).toFixed(0)} to ${(rec.auc24 * (1 + row.hi)).toFixed(0)} (simulated).`);
     const ceil = ceilingCautionText(rec);
     if (ceil) parts.push(ceil);
@@ -17578,7 +17759,7 @@ function bayesAnnouncement(r, rec, conf, plan, alerts) {
     const first = holdSentence(plan);
     // D34: the answer's alerts are heard too (alertsSentence), after the ceiling and hold cautions.
     const ceil = [ceilingCautionText(rec), holdCautionText(plan), alertsSentence(alerts).trim()].filter(Boolean).join(' '), next = answerNextSaid(rec, plan);   // U5: the caution is heard too
-    return `Result: ${first ? `${first} Then ` : ''}${rec.action === 'continue' ? 'continue ' : rec.action === 'change' ? `change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ` : ''}${fmtRegimen(rec.dose, rec.tau)}, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
+    return `Result: ${first ? `${first} Then ` : ''}${startSentence(r, false, `${rec.action === 'continue' ? 'continue ' : rec.action === 'change' ? `change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ` : ''}${fmtRegimen(rec.dose, rec.tau)}`)}, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
       + (ceil ? ` ${ceil}` : '') + (next ? ` ${next}` : '');
   }
   const held = rec && rec.noSolution && plan && plan.noSolution ? holdSentence(plan) : '';
@@ -17663,7 +17844,7 @@ function ciActionHead(rec) {
   return rec.fromIntermittent ? 'Start a continuous infusion' : 'Start the infusion';
 }
 // Why, below it, in the dots the card shows.
-function ciWhyText(rec) {
+function ciWhyText(rec, r) {
   if (!rec || rec.noSolution) return '';
   const at = (x) => `steady state ${x.css.toFixed(1)} mg/L (AUC₂₄ ${x.auc24.toFixed(0)})`;
   if (rec.action === 'continue') {
@@ -17682,7 +17863,7 @@ function ciWhyText(rec) {
     if (rec.nearerBand) return `The current rate gives ${at(c)} with ${c.dots} of 20 plausible AUCs in ${CI_BAND_TEXT}, and no admissible rate puts more in range; this one brings AUC₂₄ ${rec.inBand ? 'into the band, at' : 'nearer the band, to'} ${rec.auc24.toFixed(0)}, with ${rec.dots} of 20 in range.`;
     return `The current rate gives ${at(c)} with ${c.dots} of 20 plausible AUCs in ${CI_BAND_TEXT}; this one puts ${rec.dots} of 20 in range.`;
   }
-  return `${rec.fromIntermittent ? 'Chosen with the switch: the course so far is intermittent dosing. ' : ''}The rate with the most plausible AUCs in ${CI_BAND_TEXT} (${rec.dots} of 20), nearest the band's middle, ${CI_CSS_AIM_MGL} mg/L. No loading dose is offered with drug on board.`;
+  return `${rec.fromIntermittent ? 'Chosen with the switch: the course so far is intermittent dosing. ' : ''}The rate with the most plausible AUCs in ${CI_BAND_TEXT} (${rec.dots} of 20), nearest the band's middle, ${CI_CSS_AIM_MGL} mg/L. ${isStartResult(r) ? 'No dose has been given, so the loading dose is above.' : 'No loading dose is offered with drug on board.'}`;
 }
 // The pause line (ciPausePlan), or ''. One wording for the screen, print, Copy summary and the announcement.
 function ciPauseSentence(plan, rec) {
@@ -17728,7 +17909,7 @@ function ciVerdictHTML(r, rec, plan, uRow, derated) {
   const range = aucRangeSVG(rec.auc24, uRow, CI_AUC24_MIN, CI_AUC24_MAX);
   const ss = ciSteadyAt(r, rec, plan, r.fitNowH);
   const k = ciMgKgDay(rec.tdd, r.tbw);
-  const when = plan && plan.pause ? (plan.noTime ? 'after a level' : `from ${fmtClock(plan.resumeH)}`) : rec.action === 'continue' ? 'as running' : 'from now';
+  const when = plan && plan.pause ? (plan.noTime ? 'after a level' : `from ${fmtClock(plan.resumeH)}`) : plan && plan.start ? `from <span id="b-ci-from">${fmtClock(plan.firstH)}</span>` : rec.action === 'continue' ? 'as running' : 'from now';
   const c = rec.action === 'change' ? rec.current : null;
   const delta = c ? (Math.abs(rec.css - c.css) < 0.05 ? '<p class="vx-delta">Same as the current rate.</p>'
     : `<p class="vx-delta">Against the current rate: steady state ${Math.abs(rec.css - c.css).toFixed(1)} mg/L ${rec.css >= c.css ? 'higher' : 'lower'}, AUC₂₄ ${Math.abs(rec.auc24 - c.auc24).toFixed(0)} mg·h/L ${rec.auc24 >= c.auc24 ? 'higher' : 'lower'}.</p>`) : '';
@@ -17738,7 +17919,7 @@ function ciVerdictHTML(r, rec, plan, uRow, derated) {
   return `
       <div class="rec-box vx-rec vx-ci${derated ? ' rec-derated' : ''}">
         <div id="b-hold">${ciPauseHeadHTML(plan, rec)}</div>
-        ${ceilHTML}<p class="vx-action">${escHtml(ciActionHead(rec))}</p>
+        ${startHeadHTML(r, true)}${ceilHTML}<p class="vx-action">${escHtml(ciActionHead(rec))}</p>
         <h3 class="vx-regimen" id="vx-regimen"><span class="rec-dose">${fmtRate(rec.rateMgH)}</span> IV <span class="vx-freq">continuous infusion</span></h3>
         <p class="vx-inf">${fmtDose(rec.tdd)} per 24 h${Number.isFinite(k) ? ` · ${k.toFixed(1)} mg/kg/day` : ''} · ${when}${derated ? ' · <span class="vx-prov">provisional</span>' : ''}</p>
         <div class="vx-auc">
@@ -17749,9 +17930,9 @@ function ciVerdictHTML(r, rec, plan, uRow, derated) {
           <p class="vx-dots">${escHtml(ciBandLabel(rec.auc24))} · ${range.inBand} of 20 plausible AUCs fall in ${CI_AUC24_MIN}–${CI_AUC24_MAX} (${CI_CSS_MIN_MGL}–${CI_CSS_MAX_MGL} mg/L)</p>
           <p class="vx-band-src">The range is simulated from the model's published variability, not measured in patients, and leaves out which model is right (Models). The steady-state target for a continuous infusion has not been validated (Rybak 2020).</p>
         </div>
-        <p class="vx-sub"><span class="vx-k">${Math.round(CI_SS_FRACTION * 100)}% of steady state</span> ${escHtml(ciSteadyText(ss, r.fitNowH))}</p>
+        <p class="vx-sub"><span class="vx-k">${Math.round(CI_SS_FRACTION * 100)}% of steady state</span> ${plan && plan.start ? `<span id="b-ci-ss">${escHtml(ciSteadyText(ss, r.fitNowH))}</span>` : escHtml(ciSteadyText(ss, r.fitNowH))}</p>
         ${delta}
-        <p class="vx-why">${escHtml(ciWhyText(rec))}</p>
+        <p class="vx-why">${escHtml(ciWhyText(rec, r))}</p>
       </div>`;
 }
 // The Copy summary under Continuous (resultSummary's CI branch).
@@ -17768,7 +17949,7 @@ function ciSummary(r, rec, row, conf, plan) {
     const lead = rec.action === 'continue' ? `Continue the infusion at ${fmtRate(rec.rateMgH)}`
       : rec.action === 'change' ? `Change the infusion from ${fmtRate(rec.current.rateMgH)} to ${fmtRate(rec.rateMgH)}`
       : `${rec.fromIntermittent ? 'Start a continuous infusion' : 'Start the infusion'} at ${fmtRate(rec.rateMgH)}`;
-    parts.push(`${lead} (${fmtDose(rec.tdd)} per 24 h): predicted steady state ${rec.css.toFixed(1)} mg/L, AUC₂₄ ${rec.auc24.toFixed(0)} mg·h/L, likely `
+    parts.push(`${startSentence(r, true, lead)} (${fmtDose(rec.tdd)} per 24 h): predicted steady state ${rec.css.toFixed(1)} mg/L, AUC₂₄ ${rec.auc24.toFixed(0)} mg·h/L, likely `
       + `${(rec.auc24 * (1 - row.lo)).toFixed(0)} to ${(rec.auc24 * (1 + row.hi)).toFixed(0)} (simulated); target ${CI_BAND_TEXT}.`);
     const ceil = ceilingCautionText(rec);
     if (ceil) parts.push(ceil);
@@ -17784,7 +17965,7 @@ function ciAnnouncement(r, rec, conf, plan, alerts) {
   const pause = ciPauseSentence(plan, rec);
   const what = rec.action === 'continue' ? 'continue the infusion at' : rec.action === 'change' ? `change the infusion from ${fmtRate(rec.current.rateMgH)} to` : 'start a continuous infusion at';
   const tail = [ceilingCautionText(rec), alertsSentence(alerts).trim()].filter(Boolean).join(' ');
-  return `Result: ${pause ? `${pause} ` : ''}${what} ${fmtRate(rec.rateMgH)}, steady state ${rec.css.toFixed(1)} mg/L, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
+  return `Result: ${pause ? `${pause} ` : ''}${startSentence(r, true, what)} ${fmtRate(rec.rateMgH)}, steady state ${rec.css.toFixed(1)} mg/L, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
     + (tail ? ` ${tail}` : '') + ` ${ciNextText(r, rec, plan, r.fitNowH)}`;
 }
 // The Regimens panel under Continuous: daily doses as rates, in place of the dose × interval matrix.
@@ -17859,8 +18040,9 @@ function runCiTinkerer() {
 function _prCiRecommendation(r) {
   const rec = r.rec, nowH = r.fitNowH != null ? r.fitNowH : Date.now() / 3600000;
   if (!rec || rec.noSolution) return `<p class="pr-regimen pr-hold">No rate offered.</p><p class="pr-metric">${escHtml(userNotation((rec && rec.reason) || ''))}</p>`;
-  const plan = ciPausePlan(r, rec, nowH), ss = ciSteadyAt(r, rec, plan, nowH), k = ciMgKgDay(rec.tdd, r.tbw);
+  const plan = ciPlanOf(r, rec, nowH), ss = ciSteadyAt(r, rec, plan, nowH), k = ciMgKgDay(rec.tdd, r.tbw);
   return ciPauseHeadHTML(plan, rec)
+    + startHeadHTML(r, true)   // v4.2.0 (D38): a start's loading dose, as on screen
     + `<p class="vx-action">${escHtml(ciActionHead(rec))}</p>`
     + `<p class="pr-regimen">${fmtRate(rec.rateMgH)} IV continuous infusion</p>`
     + `<dl class="pr-dl">`
@@ -17870,7 +18052,8 @@ function _prCiRecommendation(r) {
     + `<div><dt>Target</dt><dd>${CI_BAND_TEXT}</dd></div>`
     + `<div><dt>${Math.round(CI_SS_FRACTION * 100)}% of steady state</dt><dd>${escHtml(ciSteadyText(ss, nowH))}</dd></div>`
     + `</dl>`
-    + `<p class="vx-why">${escHtml(ciWhyText(rec))}</p>`;
+    + (plan && plan.start ? firstDoseHTML(plan, rec, true) : '')
+    + `<p class="vx-why">${escHtml(ciWhyText(rec, r))}</p>`;
 }
 
 // ─── Render Bayesian results ───
@@ -17899,6 +18082,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   if (r.fitNowH == null) r.fitNowH = Date.now() / 3600000;
   const hdView = hdViewFor(r, bState.hdGapH, bState.hdGiveAtH);   // D16/D17: read once, before the next step and the verdict
   const nLev = levels.length;
+  const start = isStartResult(r) ? r.start : null;   // v4.2.0 (D38): no dose entered, a starting regimen
 
   document.getElementById('b-placeholder').style.display = 'none';
   const cont = document.getElementById('b-results');
@@ -17961,7 +18145,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   finalizeDecision(r, conf);
   const rec = r.rec;
   const ciRec = rec && rec.ci ? rec : null;   // v4.1.0 (D37): the continuous-infusion answer
-  const ciPlan = ciRec ? ciPausePlan(r, ciRec, r.fitNowH) : null;
+  const ciPlan = ciRec ? ciPlanOf(r, ciRec, r.fitNowH) : null;
   const recTDD = !isHD && rec && !rec.noSolution && rec.dose && rec.tau ? rec.dose * (24 / rec.tau)
     : ciRec && !ciRec.noSolution ? ciRec.tdd : null;   // v4.1.0 (D37): a rate's daily dose
   const ceAll  = clearanceEstimates(r, fdAll);
@@ -18221,6 +18405,8 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
 
   // The first dose (firstPlan, above) reads after confidence and the next step, on one line (v3.11.0, D22).
   const firstBlock = firstPlan ? firstDoseHTML(firstPlan, rec, false) : '';
+  // A continuous-infusion start has its first-dose line too (v4.2.0, D38): the loading dose, then the infusion.
+  const ciStartBlock = ciPlan && ciPlan.start ? firstDoseHTML(ciPlan, rec, false) : '';
 
   // ── Dose recommendation ──
   // A refusal ({noSolution:true, regimen:null}) is a truthy object. Guarding on
@@ -18274,7 +18460,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     verdict = `
       <div class="rec-box vx-rec${derated ? ' rec-derated' : ''}">
         <div id="b-hold">${answerHeadHTML(firstPlan)}</div>
-        ${regimenActionHTML(rec, targetAUC, 'head')}
+        ${startHeadHTML(r, false)}${regimenActionHTML(rec, targetAUC, 'head')}
         <h3 class="vx-regimen" id="vx-regimen"><span class="rec-dose">${fmtDose(rec.dose)}</span> IV <span class="vx-freq">${fmtFreq(rec.tau)}</span></h3>
         <p class="vx-inf">Infuse over ${fmtHrs(rec.tinfH)}${derated ? ' · <span class="vx-prov">provisional</span>' : ''}</p>
         <div class="vx-auc">
@@ -18373,7 +18559,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         ${nextBlock}
         ${alertsBlock}
         ${firstBlock}
-        ${hdBlock}
+        ${hdBlock}${ciStartBlock}
         <div class="vx-actions">
           <a class="vx-act" href="#ev-why" data-onclick="k80" data-arg="ev-why">Why this dose</a>
           <a class="vx-act" href="#ev-math" data-onclick="k80" data-arg="ev-math">Show the math</a>
@@ -18384,12 +18570,12 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       <figure class="vx-curve profile-canvas-wrap">
         <canvas id="b-profile-canvas" role="img" aria-label="${escHtml('Concentration–time curve. ' + summary)}"></canvas>
         <figcaption class="vx-legend profile-legend">
-          <span class="legend-item"><i class="lg lg-ind"></i>Posterior prediction</span>
+          ${start ? '' : '<span class="legend-item"><i class="lg lg-ind"></i>Posterior prediction</span>'}
           <span class="legend-item"><i class="lg lg-band"></i>80% range (simulated)</span>
-          <span class="legend-item"><i class="lg lg-pop"></i>Population prior</span>
+          ${start ? '' : '<span class="legend-item"><i class="lg lg-pop"></i>Population prior</span>'}
           ${nLev ? `<span class="legend-item"><i class="lg lg-lv"></i>Measured concentration</span>
           <span class="legend-item"><i class="lg lg-ring"></i>Fit at each level</span>` : ''}
-          <span class="legend-item" id="b-proj-legend" style="display:none"><i class="lg lg-proj"></i>Projected doses</span>
+          <span class="legend-item" id="b-proj-legend" style="display:none"><i class="lg lg-proj"></i>Projected doses${start ? ' (population estimate)' : ''}</span>
           ${hd ? '<span class="legend-item"><i class="lg lg-hd"></i>Haemodialysis session</span>' : ''}
         </figcaption>
         <p class="vx-summary" id="b-summary" hidden>${escHtml(summary)}</p>
@@ -18766,7 +18952,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
           ${fmtRegimen(gd.dose, gd.tau)} — 15 mg/kg × ${(gd.rawDose / 15).toFixed(1)} kg = ${gd.rawDose} mg, ${gd.capped ? `capped at ${fmtDose(gd.dose)} (this tool's limit for the comparison)` : `rounded to ${fmtDose(gd.dose)}`};
           interval by CrCl ${r.crcl.toFixed(0)} mL/min on this tool's cut-points; infuse over ${fmtHrs(gd.tinfH)}.
           Population-based estimate: AUC₂₄ ${guidAUC24.toFixed(0)} mg·h/L, trough ${guTr != null ? guTr.toFixed(1) : '—'} mg/L.
-          Not individualised — the Bayesian regimen above is the one fitted to this patient.</p>
+          ${start ? 'Weight-based, where the starting regimen above is the model\'s population estimate for this patient\'s covariates, sized to the target.' : 'Not individualised — the Bayesian regimen above is the one fitted to this patient.'}</p>
       </div>`;
     }
     if (ciRec) { const cr = ciRegimensHTML(r, ciRec, uRow); gist = cr.gist; body = cr.body; }   // v4.1.0 (D37): rates, not dose × interval
@@ -18800,7 +18986,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   if (isHD) html += regimensSec;
 
   // Explore — the Dose Tinkerer and the regimen comparison
-  html += ev('ev-explore', 'Explore a regimen', 'Dose Tinkerer — individual PK', `
+  html += ev('ev-explore', 'Explore a regimen', start ? 'Dose Tinkerer — population estimate' : 'Dose Tinkerer — individual PK', `
     <div class="tinkerer-box">
       ${ciRec ? ciTinkerRowHTML(ciRec) : ''}
       <div class="tinkerer-row" data-enter-scope>
@@ -18835,8 +19021,8 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     <div class="bayes-pk-wrap">
       <div class="bayes-pk-header">
         <div class="bayes-pk-col-head">Parameter</div>
-        <div class="bayes-pk-col-head ind">Posterior</div>
-        <div class="bayes-pk-col-head pop">Population prior</div>
+        <div class="bayes-pk-col-head ind">${start ? 'This estimate' : 'Posterior'}</div>
+        <div class="bayes-pk-col-head pop">${start ? 'Population value' : 'Population prior'}</div>
       </div>
       ${pkRow('CL',  CL_ind.toFixed(2), CL_pop.toFixed(2), 'L/h')}
       ${isGotiRes ? (() => {
@@ -18872,13 +19058,14 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       is the fitted objective (−2 log posterior); lower fits better, and it compares fits of the same data only.</p>`, false);
 
   // Show the math — the basis of the recommendation, reviewable independently
-  html += ev('ev-math', 'Show the math', `${escHtml(modelLabel)} · MAP fit`, `
+  html += ev('ev-math', 'Show the math', `${escHtml(modelLabel)} · ${start ? 'population estimate' : 'MAP fit'}`, `
     <ol class="math">
       <li><strong>Model.</strong> ${escHtml(modelLabel)}. Population values for this patient${r.clSched ? ' at the most recent creatinine' : ''}: CL ${CL_pop.toFixed(2)} L/h,
         ${isGotiRes && r.goti ? `Vc ${r.goti.Vc_pop.toFixed(1)} L, Vp ${r.goti.Vp_pop.toFixed(1)} L` : `V ${V_pop.toFixed(1)} L`}
         (CrCl ${r.crcl != null ? r.crcl.toFixed(0) : '—'} mL/min${r.agCtx && r.agCtx.crclSource ? ', ' + escHtml(r.agCtx.crclSource) : ''}).</li>
-      <li><strong>Fit.</strong> Maximum a posteriori (Burton 1985): minimise Σ ηᵢ²/ωᵢ² + Σ (Cobs − Cpred)²/σ² over the
-        ${nLev} measured level${nLev === 1 ? '' : 's'}, predicting each by superposition of every dose actually given${r.clSched ? ', with clearance following each creatinine (below)' : ''}, from five starting points.</li>
+      ${start ? `<li><strong>Fit.</strong> None: no dose has been given and no level drawn, so the population values above are the estimate (every η is 0). A level drawn on the planned regimen is fitted on the next run.</li>`
+      : `<li><strong>Fit.</strong> Maximum a posteriori (Burton 1985): minimise Σ ηᵢ²/ωᵢ² + Σ (Cobs − Cpred)²/σ² over the
+        ${nLev} measured level${nLev === 1 ? '' : 's'}, predicting each by superposition of every dose actually given${r.clSched ? ', with clearance following each creatinine (below)' : ''}, from five starting points.</li>`}
       <li><strong>Result.</strong> CL ${CL_ind.toFixed(2)} L/h, ${isGotiRes && r.goti ? `Vc ${r.goti.Vc_ind.toFixed(1)} L, Vp ${r.goti.Vp_ind.toFixed(1)} L` : `V ${V_ind.toFixed(1)} L`}, t½ ${t12_ind.toFixed(1)} h${objFinal !== null ? `, objective ${objFinal.toFixed(2)}` : ''}.</li>
       ${clSchedMathHTML(r)}
       ${isHD ? `<li><strong>HD rule.</strong> The dose follows the next session (or one that ended under ${HD_POSTSESSION_DOSE_WINDOW_H} h ago with no dose since) and is sized at the start of the session after it; with no such session logged it is one-time, sized at an assumed next session ${HD_ONE_TIME_GAPS_H.join(', ')} h after the last session began (start to start; default ${HD_ONE_TIME_GAP_DEFAULT_H} h), or after the dose when none is logged; if that session would start before a dose could be infused and distributed, the dose follows it, and a give-at time moves the dose but never the next session. On dialysis a SCr drawn after a session is replaced by that session's higher pre-dialysis reading. On this fit with every dose entered, of no dose and each ${MATRIX_DOSE_STEP} mg step up to ${DOSE_MAX_PER_DOSE_MG} mg reading ${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX} mg/L (Rybak 2020 Rec 14), the one closest to ${HD_PREDIALYSIS_MID}, ties to the smaller; no dose if every step reads above ${HD_PREDIALYSIS_MAX}; else the step closest to the range, flagged. One-time only: a measured pre-HD level above ${HD_PREDIALYSIS_MAX} with no dose since means no dose now and a recheck. A planned dose already entered is read, not replaced.</li>` : ''}
@@ -19184,6 +19371,9 @@ function refreshProfileGraph() {
   if (!canvas) return;
 
   const projEnabled = document.getElementById('b-proj-fwd')?.checked;
+  // v4.2.0 (D38): a start draws its plan (the loading dose, then the regimen or the rate) as a projection from its first
+  // dose; "Project next doses" replaces the regimen, after the same loading dose.
+  const startR = isStartResult(r) && r.rec && !r.rec.noSolution && !r.lowCrClHold;
   let projDoses = [];
   if (projEnabled) {
     const projDose = parseFloat(document.getElementById('b-proj-dose')?.value) || (r.rec?.dose || 1000);
@@ -19193,8 +19383,8 @@ function refreshProfileGraph() {
     const lastDose = r.doses[r.doses.length-1];
     // The projection starts where the first-dose readout says (v3.9.0, final review).
     const fpProj   = firstDosePlan(r, { dose: projDose, tau: projTau, tinfH }, r.fitNowH, bState.firstDoseAtH, bState.curRegimen);
-    const proj     = projectedDoses(fpProj, projDose, projTau, projN, tinfH, lastDose.timeH + projTau);
-    projDoses = proj.doses;
+    const proj     = projectedDoses(fpProj, projDose, projTau, projN, tinfH, lastDose ? lastDose.timeH + projTau : r.fitNowH);
+    projDoses = fpProj && fpProj.start && !proj.refused ? startPlannedDoses(fpProj, { dose: projDose, tau: projTau, tinfH }, projN) : proj.doses;
     const noteEl  = document.getElementById('b-proj-auc-note');
     const legendEl = document.getElementById('b-proj-legend');
     if (proj.refused) {
@@ -19211,7 +19401,8 @@ function refreshProfileGraph() {
     const noteEl = document.getElementById('b-proj-auc-note');
     if (noteEl) noteEl.textContent = '';
     const legendEl = document.getElementById('b-proj-legend');
-    if (legendEl) legendEl.style.display = 'none';
+    if (startR) projDoses = startPlannedDoses(firstDosePlan(r, r.rec, r.fitNowH, bState.firstDoseAtH, null), r.rec, START_PLANNED_DOSES_DRAWN);
+    if (legendEl) legendEl.style.display = startR ? '' : 'none';
   }
 
   // The planned rows the answer holds are not drawn as given (Task 21b): the hold the verdict shows,
@@ -19226,7 +19417,7 @@ function refreshProfileGraph() {
     const row = fitUncertaintyRow(r);   // the row the decision read (D27)
     const nowH = Date.now() / 3600000;   // one clock for the curve and the strip: one axis
     drawProfileGraph(canvas, allDoses, r.levels, r.CL_ind, r.V_ind, r.CL_pop, r.V_pop, gp.ind, gp.pop, projDoses.length,
-                     { band: { lo: row.lo, hi: row.hi }, clSched: r.clSched || null, sessions: r.hdSessions || [], arrive, nowH, held: course.held });
+                     { band: { lo: row.lo, hi: row.hi }, clSched: r.clSched || null, sessions: r.hdSessions || [], arrive, nowH, held: course.held, start: startR });
     let scr = [];
     try { scr = readSerialScr(); } catch (e) {}
     drawCourseStrip(document.getElementById('b-course-strip'), allDoses, projDoses.length, r.levels, scr,
@@ -21811,6 +22002,7 @@ function _prRecommendation(r, screen) {
     const tinf = best.tinfH ? best.tinfH : autoTinf(best.dose);
     const fp = !r.lowCrClHold ? firstDosePlan(r, r.rec, r.fitNowH != null ? r.fitNowH : Date.now() / 3600000, bState.firstDoseAtH, bState.curRegimen) : null;
     h += answerHeadHTML(fp);                             // v3.14.0 (D26): a hold leads, as on screen
+    h += startHeadHTML(r, false);                        // v4.2.0 (D38): a start and its loading dose, as on screen
     h += regimenActionHTML(best, r.targetAUC, 'head');   // v3.14.0 (D25): continue, or change and why — as on screen
     h += `<p class="pr-regimen">${fmtRegimen(best.dose, best.tau)}${screen.provisional ? ' <span class="pr-prov">provisional</span> ' : ''}</p>`;
     if (fp) h += firstDoseHTML(fp, r.rec, true);
