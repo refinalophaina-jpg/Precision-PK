@@ -12571,6 +12571,12 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       // Each level's fitted value is read on the schedule (the curve, the residuals and print agree).
       const fd = fn54('fitDiagnostics')(r);
       fd.rows.forEach(x => assert(Object.is(x.pred, fn54('predictFittedAt')(r, x.timeH)), `${model}: residual at ${x.timeH}`));
+      // A page that never pressed a model tile has no bState.model and fits Buelga: on Buelga's schedule (found by the
+      // v4.0.0 browser check, where the first run fitted without it).
+      if (model === 'buelga') {
+        const bare = run54(model, Object.assign({}, extra, { scrRows: rows }), () => vm.runInContext('delete bState.model; delete bState.tile;', sandbox));
+        assert(bare.r.model === 'buelga' && bare.r.clSched && bare.r.CL_ind === r.CL_ind, `no model pressed: ${bare.r.model} ${!!bare.r.clSched} ${bare.r.CL_ind} vs ${r.CL_ind}`);
+      }
       // Every model in the Models comparison follows its own schedule.
       const sc = r.agCtx.clScheds;
       assert(sc.buelga && sc.goti === null && sc.hughes && sc.buelga !== sc.hughes && Math.abs(sc.buelga.draws[0].m - sc.hughes.draws[0].m) > 1e-3, `${model}: Buelga's and Hughes's own; none for Goti`);

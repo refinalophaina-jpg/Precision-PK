@@ -16051,6 +16051,7 @@ function runBayesian() {
     crclHughes: (function(){ try { return getHughesCrCl(effScr); } catch (e) { return null; } })(),
     ffm:        (function(){ try { return computeFFM(tbw, htCm, bState.sex); } catch (e) { return null; } })(),
   };
+  const fitModelKey = bState.model === 'goti' ? 'goti' : bState.model === 'hughes' ? 'hughes' : 'buelga';
   // v4.0.0 (D36): with two or more dated serial readings, Buelga's and Hughes's population clearance follows them,
   // interpolated between draws (R119), each by its own covariate rule (clScheduleFor); Goti keeps the most recent; null
   // keeps one clearance for the course, v3.23.0's path. The
@@ -16061,10 +16062,12 @@ function runBayesian() {
     const own = (m) => clScheduleFor(m, serialScr, schedCtx);
     const other = (m) => { try { return own(m); } catch (e) { return null; } };
     agCtx.clScheds = {};
-    ['buelga', 'goti', 'hughes'].forEach(m => { agCtx.clScheds[m] = m === bState.model ? own(m) : other(m); });
+    ['buelga', 'goti', 'hughes'].forEach(m => { agCtx.clScheds[m] = m === fitModelKey ? own(m) : other(m); });
     agCtx.serialN = serialScr.length;   // Show the math's Goti line (clSchedGotiNoted)
   }
-  const clSched = agCtx.clScheds[bState.model] || null;
+  // The fit below branches on Goti, then Hughes, else Buelga: the same key here, whatever bState.model holds (a page
+  // that never pressed a model tile has none, and fits Buelga).
+  const clSched = agCtx.clScheds[fitModelKey] || null;
 
   const targetAUC = parseFloat(document.getElementById('b-auc-target').value) || 450;
   const mic       = parseFloat(document.getElementById('b-mic').value) || 1;

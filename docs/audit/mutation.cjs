@@ -586,6 +586,8 @@ const MUTANTS = [
     find: "const ref = per[per.length - 1].p.cl;", replace: "const ref = per[0].p.cl;" },
   { id: "R11-26", what: "the level-implied clearance ignores the schedule [54.8]",
     find: "conc = CL => predictConc1compSched(r.doses, level.timeH, CL / V, V, r.clSched);", replace: "conc = CL => predictConc1compSched(r.doses, level.timeH, CL / V, V, null);" },
+  { id: "R11-27", what: "the fit reads the schedule of bState.model, which a page with no model pressed lacks [54.7]",
+    find: "const clSched = agCtx.clScheds[fitModelKey] || null;", replace: "const clSched = agCtx.clScheds[bState.model] || null;" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];
