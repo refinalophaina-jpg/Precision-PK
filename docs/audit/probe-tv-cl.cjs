@@ -19,16 +19,20 @@
 //               levels: a trough at 23.5 h, a level 2 h after the fifth infusion ends, a trough at 71.5 h, and a
 //               trough at 95.5 h; each the truth x (1 + sigma_prop e1) + sigma_add e2 (the model's published residual
 //               error; a draw at or below 0.1 mg/L is redrawn).
-//   arms        The shipped mapFit at the population value of the most recent creatinine, with:
-//                 step    clScheduleFor (v4.0.0, the user's ruling U25: each reading holds from its draw time);
+//   arms        The shipped mapFit at the population value of the most recent creatinine. Each draw's multiplier is
+//               m = CLpop(reading) / CLpop(most recent) through the model's own population function, built here for every
+//               model (the app builds it for Buelga and Hughes only, R119). Then:
+//                 step    each reading holds from its draw time until the next (the user's ruling U25; built here);
 //                 interp  the same multipliers, linear between consecutive draws, the first held back before the
-//                         first draw and the last held forward after the newest. NOT in the app: built here as a step
-//                         schedule sub-stepped at 0.25 h (each sub-step at its midpoint's multiplier). For speed this
-//                         arm's objective is evaluated by this file's own one-pass copy of the app's piecewise kernel
-//                         and Burton objective; at start-up both are checked against the app's own functions on the
-//                         interp schedule (agreement printed; the run stops if it is worse than 1e-9). Its fitted
-//                         predictions are read with the app's own kernel;
+//                         first draw and the last held forward after the newest, as a step schedule sub-stepped at
+//                         0.25 h (each sub-step at its midpoint's multiplier); built here, and for speed its objective
+//                         is evaluated by this file's own one-pass copy of the app's kernel and Burton objective,
+//                         checked at start-up against the app's own (agreement printed; the run stops above 1e-9);
+//                 app     the app's own schedule, clScheduleFor (v4.0.0 with ruling R119: interpolated for Buelga and
+//                         Hughes, none for Goti), fitted with the app's own objectives: it should reproduce interp for
+//                         Buelga and Hughes and newest for Goti;
 //                 newest  no schedule (v3.23.0: the newest creatinine for the whole course).
+//               Fitted predictions are read with the app's own kernel.
 //   scores      held-out A  fit the first three levels, predict the trough at 95.5 h (just after the day-4 draw);
 //               held-out B  from the same fit, the concentration at 82 h (12 h after the day-3 draw, mid-interval);
 //                           both against the noise-free truth (mg/L);
@@ -37,7 +41,7 @@
 //
 // Seeded (an LCG), so the figures repeat. Usage:
 //   node docs/audit/probe-tv-cl.cjs [n=400] [models=buelga,goti,hughes] [--truth=linear,step,lead]
-//                                    [--seed=20261201,31415]
+//                                    [--seed=20261201,31415] [--arms=step,interp,app,newest]
 // Fictional patients only. Reads index.html; changes nothing.
 // ════════════════════════════════════════════════════════════════════════
 const fs = require('fs'), vm = require('vm'), path = require('path');
@@ -66,7 +70,8 @@ const opt = (k, d) => { const a = args.find(x => x.startsWith(`--${k}=`)); retur
 const TRUTHS = opt('truth', 'linear,step,lead').split(',');
 TRUTHS.forEach(t => { if (!['linear', 'step', 'lead'].includes(t)) throw new Error('--truth takes linear, step, lead'); });
 const SEEDS = opt('seed', '20261201,31415').split(',').map(Number);
-const ARMS = ['step', 'interp', 'newest'];
+const ARMS = opt('arms', 'step,interp,app,newest').split(',');
+ARMS.forEach(a => { if (!['step', 'interp', 'app', 'newest'].includes(a)) throw new Error('--arms takes step, interp, app, newest'); });
 const INTERP_STEP_H = 0.25;     // the interp arm's sub-step
 const LEAD_H = 24;              // the lead truth: clearance runs this far ahead of creatinine
 
@@ -149,6 +154,16 @@ function simulate(model, p, eta, doses, truth) {
   return { conc: LEVEL_H.map(h => out[h]), holdA: out[HOLD_A], holdB: out[HOLD_B], clNow: clAt(HOLD_A) };
 }
 
+// ── Each draw's multiplier through the model's own population function, or null when they are all 1 (one clearance).
+function drawsOf(model, p) {
+  const M = MODEL[model], ref = M.pop(p.scr[p.scr.length - 1], p).CL;
+  const d = READ_H.map((h, k) => ({ drawnH: h, m: M.pop(p.scr[k], p).CL / ref }));
+  return d.every(x => Math.abs(x.m - 1) <= 1e-9) ? null : d;
+}
+// The step arm (U25): each draw holds from its draw time; the first back to the start.
+function stepSchedule(draws) {
+  return draws ? draws.map((d, i) => ({ fromH: i === 0 ? -Infinity : d.drawnH, m: d.m, drawnH: d.drawnH })) : null;
+}
 // ── The interp arm's schedule: the step schedule's multipliers, linear between consecutive draws, as a step schedule
 // sub-stepped at INTERP_STEP_H (each sub-step at its midpoint). The first holds back, the newest (m = 1) holds forward.
 function interpSchedule(step) {
@@ -245,7 +260,7 @@ function fit(model, p, doses, levels, arm, sched, times) {
     const p = patient(model); setForm(p);
     const M = MODEL[model], two = model !== 'buelga';
     const doses = Array.from({ length: 9 }, (_, k) => ({ mg: M.dose[0], tinfH: M.dose[1], timeH: 12 * k }));
-    const step = E.clScheduleFor(model, READ_H.map((h, k) => ({ scr: p.scr[k], timeH: h })), { tbw: p.tbw, ffm: p.ffm });
+    const step = stepSchedule(drawsOf(model, p));
     const sch = interpSchedule(step), times = LEVEL_H.concat([HOLD_B]), sk = skeleton(doses, sch, times);
     const pk = M.pop(p.scr[4], p), levels = LEVEL_H.map(h => ({ timeH: h, conc: 15 }));
     const obj = fastObjective(model, pk, skeleton(doses, sch, LEVEL_H), levels);
@@ -291,8 +306,9 @@ for (const truth of TRUTHS) for (const sd of SEEDS) for (const model of MODELS) 
     const tr = simulate(model, p, eta, doses, truth);
     const meas = tr.conc.map(c => { let y; do { y = c * (1 + M.sigma[0] * randn()) + M.sigma[1] * randn(); } while (!(y > 0.1)); return y; });
     const levels = LEVEL_H.map((h, k) => ({ timeH: h, conc: meas[k] }));
-    const step = E.clScheduleFor(model, READ_H.map((h, k) => ({ scr: p.scr[k], timeH: h, label: null })), { tbw: p.tbw, ffm: p.ffm, dial: false });
-    const sched = { step, interp: interpSchedule(step), newest: null };
+    const step = stepSchedule(drawsOf(model, p));
+    const app = E.clScheduleFor(model, READ_H.map((h, k) => ({ scr: p.scr[k], timeH: h, label: null })), { tbw: p.tbw, ffm: p.ffm, dial: false });
+    const sched = { step, interp: interpSchedule(step), app, newest: null };
     for (const arm of ARMS) {
       const part = fit(model, p, doses, levels.slice(0, 3), arm, sched[arm], [HOLD_A, HOLD_B]);
       const full = fit(model, p, doses, levels, arm, sched[arm], []);
