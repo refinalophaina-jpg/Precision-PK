@@ -11986,8 +11986,10 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/bayesAnnouncement\(r, rec, conf, holdPlan, alertList\)/.test(src52), 'the render passes them');
   });
 
-  test('52.4 wording: the serial-SCr help says the fit uses the most recent SCr; the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
-    assert(/the fit uses the most recent SCr, and says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52), 'serial SCr');
+  // v4.0.0 (D36) rewrote the help's first clause: clearance now follows each serial reading as a step, and the dose is
+  // sized at the most recent. Its pin moved with it, word for word; the KDIGO tail it shares with SUITE 53 is unchanged.
+  test('52.4 wording: the serial-SCr help says the dose is sized at the most recent SCr (v4.0.0: clearance follows each); the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
+    assert(/clearance follows each SCr from its draw time and the dose is sized at the most recent; the result says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52) && !/the fit uses the most recent SCr/.test(src52), 'serial SCr');
     assert(/to \$\{\(rec\.auc24 \* \(1 \+ row\.hi\)\)\.toFixed\(0\)\} \(simulated\)\./.test(src52), 'summary');
     assert(/const when = panel\.querySelector\('\.vx-when'\)/.test(src52), 'print');
     // The UX review (2026-12-01): a guide link on both empty results panels, "more levels" qualified, placeholders legible.
