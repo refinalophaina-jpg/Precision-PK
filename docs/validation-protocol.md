@@ -62,6 +62,20 @@ For each course, `node docs/audit/validate-cases.cjs <folder>` (this repository)
 The comparator's prediction of the same level is made the same way, from the same earlier levels. A sensitivity
 analysis fits every course with each applicable model.
 
+## Design points from the reviews (2026-12-01)
+
+- **What was known then:** at each decision point, the calculator gets only what the pharmacist knew at that time:
+  the doses given so far, the levels resulted, the SCr drawn. Nothing later.
+- **Adjudication:** two pharmacists, blind to which tool produced which recommendation, judge each recommendation
+  that was harmful or misleading (an incorrect "continue" or "hold").
+- **Refusals:** report how often the calculator declines to recommend a regimen, as well as how often its
+  recommendations are right.
+- **Three questions, three designs:** agreement with DoseMeRx debugs the engine; a held-out level tests prediction;
+  only a controlled rollout tests whether using the tool improves care (time to target, exposure above target, AKI,
+  monitoring burden). This protocol answers the first two.
+- **One population first:** adults on intermittent infusion with stable renal function, from at least two sites,
+  before the other strata are reported.
+
 ## Endpoints
 
 - **Bias:** mean and median prediction error (mg/L), with 95% confidence intervals.

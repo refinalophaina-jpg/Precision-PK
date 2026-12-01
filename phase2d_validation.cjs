@@ -5314,8 +5314,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const rb = bodyOf40('renderBayesianResults');
     const verdictBox = rb.slice(rb.indexOf('<div class="rec-box vx-rec'), rb.indexOf("lowConfSpan = derated"));
     assert(!/firstDoseHTML/.test(verdictBox), 'the first dose is no longer inside the regimen box');
-    // v3.21.0 (D33): the alerts follow the regimen, ahead of confidence (the review's "hard safety alerts" in the card).
-    assert(/\$\{verdict\}\s*\$\{alertsBlock\}\s*\$\{confBlock\}\s*\$\{nextBlock\}\s*\$\{firstBlock\}\s*\$\{hdBlock\}/.test(rb), 'confidence and Next before the first dose');
+    // v3.21.0 (D33) puts the alerts in the card; v3.22.0 (D34) under the Next line, so confidence and Next stay on the first screen.
+    assert(/\$\{verdict\}\s*\$\{confBlock\}\s*\$\{nextBlock\}\s*\$\{alertsBlock\}\s*\$\{firstBlock\}\s*\$\{hdBlock\}/.test(rb), 'confidence and Next before the first dose');
     assert(/const firstBlock = firstPlan \? firstDoseHTML\(firstPlan, rec, false\) : '';/.test(rb), 'the first dose, built once');
     assert(/Math\.abs\(mic - 1\) > 1e-9 \? `<span class="vx-nb"><span class="vx-k">AUC\/MIC<\/span>/.test(verdictBox), 'AUC/MIC only when it says something the AUC does not');
   });
@@ -5856,7 +5856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[3-9]|2[01])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[3-9]|2[012])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6071,7 +6071,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[4-9]|2[01])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[4-9]|2[012])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9442,7 +9442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[5-9]|2[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[5-9]|2[012])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11303,7 +11303,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[6-9]|2[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '3\.(1[6-9]|2[012])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11512,7 +11512,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[789]|2[01])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[789]|2[012])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11648,7 +11648,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[89]|2[01])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '3\.(1[89]|2[012])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11738,7 +11738,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '3\.(19|2[01])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '3\.(19|2[012])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11839,7 +11839,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '3\.(20|21)\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '3\.(20|21|22)\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11879,8 +11879,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(!vp(Object.assign({}, base, { snapshot: Object.assign({}, base.snapshot, { scope: ['dialysis'] }) })) && !vp(Object.assign({}, base, { snapshot: Object.assign({}, base.snapshot, { scope: 'ecmo' }) })), 'an unknown key or a non-list is refused');
   });
 
-  test('51.3 the answer card: the alerts follow the regimen ahead of confidence, the range says where it comes from, and the Copy summary carries the alerts', () => {
-    assert(/\$\{verdict\}\s*\$\{alertsBlock\}\s*\$\{confBlock\}/.test(src51), 'the alert block in the card');
+  test('51.3 the answer card: the alerts sit under the Next line (D34; ahead of confidence in v3.21.0), the range says where it comes from, and the Copy summary carries the alerts', () => {
+    assert(/\$\{confBlock\}\s*\$\{nextBlock\}\s*\$\{alertsBlock\}\s*\$\{firstBlock\}/.test(src51), 'the alert block in the card');
     assert(/<p class="vx-band-src">The range is simulated from the model's published variability, not measured in patients, and leaves out which model is right \(Models\)\.<\/p>/.test(src51), 'the band source line');
     assert(/resultSummary\(r, rec, cur, uRow, conf, holdPlan\)\) \+ alertsSentence\(alertList\)/.test(src51) && /resultSummary\(r, r\.rec, a\.cur, a\.row, a\.conf, plan\) \+ alertsSentence\(a\.alerts\)/.test(src51), 'both summaries');
     assert(fn51('alertsSentence')([{ word: 'High daily dose', text: 'x.' }]) === ' High daily dose: x.' && fn51('alertsSentence')([]) === '', 'the sentence');
@@ -11943,7 +11943,66 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '3\.21\.0';/.test(src51), 'v3.21.0');
+    assert(/const APP_VERSION = '3\.2[12]\.\d+';/.test(src51), 'v3.21.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 52 — v3.22.0: two more reviews (2026-12-01): the MIC above 1, models across a threshold, the serial-SCr
+// wording, "simulated" in the summary, and AUC Precision opening first (D34)
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 52 — v3.22.0: MIC and model-threshold alerts, wording, AUC first');
+  console.log(`${'─'.repeat(60)}`);
+  const fn52 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src52 = fs.readFileSync(htmlPath, 'utf8');
+  const al = fn52('answerAlerts');
+
+  test('52.1 at an MIC above 1 the answer says what the band assumes and that a higher dose is not the answer (Rybak 2020 Rec 5); at MIC 1 nothing is said', () => {
+    const rec = { dose: 1000, tau: 12, auc24: 512 };
+    const a = al(rec, { mic: 2, nLev: 2 });
+    assert(a.length === 1 && a[0].word === 'MIC above 1' && a[0].text === 'At an MIC of 2 mg/L, AUC/MIC is 256, below 400; the 400–600 band assumes an MIC of 1. Above 1, AUC/MIC 400 is unlikely with conventional dosing and higher doses risk toxicity, so whether to change therapy is a clinical judgment (Rybak 2020, Rec 5). Confirm the MIC was by broth microdilution.', JSON.stringify(a));
+    assert(/^At an MIC of 1\.2 mg\/L, AUC\/MIC is 417; the/.test(al({ dose: 1000, tau: 12, auc24: 500 }, { mic: 1.2 })[0].text), 'no "below 400" when it is not');
+    assert(al(rec, { mic: 1 }).length === 0 && al(rec, { mic: 0.5 }).length === 0, 'MIC 1 or below: no alert');
+    assert(/mic > 1 \+ 1e-9 && v\.key === 'in' \? 'In 400–600, the band for an MIC of 1' : v\.label/.test(src52), 'the in-band label says which band at MIC above 1');
+  });
+
+  test('52.2 when the applicable models put the regimen on both sides of 400 or 600 the answer leads with it; on the same side, nothing', () => {
+    const rec = { dose: 1000, tau: 12, auc24: 511 };
+    const a = al(rec, { models: [{ label: 'Buelga 1-comp', CL: 2000 / 511 }, { label: 'Goti 2-comp', CL: 2000 / 675 }], nLev: 2 });
+    assert(a.length === 1 && a[0].word === 'Models cross a threshold' && /^On 1 g IV q12h, AUC₂₄ is 511 on Buelga 1-comp, 675 on Goti 2-comp: on both sides of 600\. Which model is right decides the action/.test(a[0].text), JSON.stringify(a));
+    const both = al(rec, { models: [{ label: 'A', CL: 2000 / 380 }, { label: 'B', CL: 2000 / 650 }] });
+    assert(/on both sides of 400 and 600\./.test(both[0].text), both[0].text);
+    assert(al(rec, { models: [{ label: 'A', CL: 2000 / 450 }, { label: 'B', CL: 2000 / 560 }] }).length === 0, 'inside the band together');
+    assert(al(rec, { models: [{ label: 'A', CL: 4 }] }).length === 0, 'one model');
+    assert(/agAll\.rows\.filter\(m => !m\.comparator\)/.test(src52), 'comparators (Hughes from BMI 39 to 40, Crass) are not counted');
+  });
+
+  test('52.3 the alerts are heard: the announcement carries them after the cautions', () => {
+    const rec = { action: 'start', dose: 1000, tau: 12, auc24: 512, flags: [] };
+    const said = fn52('bayesAnnouncement')({ lowCrClHold: false }, rec, { level: 'High' }, null, [{ word: 'MIC above 1', text: 'x.' }]);
+    assert(/^Result: 1 g IV q12h, AUC24 512, High confidence\. MIC above 1: x\./.test(said), said);
+    assert(/bayesAnnouncement\(r, rec, conf, holdPlan, alertList\)/.test(src52), 'the render passes them');
+  });
+
+  test('52.4 wording: the serial-SCr help says the fit uses the most recent SCr; the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
+    assert(/the fit uses the most recent SCr, and says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52), 'serial SCr');
+    assert(/to \$\{\(rec\.auc24 \* \(1 \+ row\.hi\)\)\.toFixed\(0\)\} \(simulated\)\./.test(src52), 'summary');
+    assert(/const when = panel\.querySelector\('\.vx-when'\)/.test(src52), 'print');
+    // The UX review (2026-12-01): a guide link on both empty results panels, "more levels" qualified, placeholders legible.
+    assert((src52.match(/<p class="rp-guide"><a href="how-to\/">How to use this calculator<\/a><\/p>/g) || []).length === 2, 'the guide, in both modules');
+    assert(/A further level narrows the AUC uncertainty when it adds information/.test(src52) && !/More levels → narrower AUC uncertainty/.test(src52), 'more levels, qualified');
+    assert(/input::placeholder, textarea::placeholder \{ color: var\(--ink-muted\); opacity: 1; \}/.test(src52), 'placeholders');
+  });
+
+  test('52.5 AUC Precision opens first (U24); the markup keeps Trough-Based for a page without script', () => {
+    assert(/function openDefaultModule\(\) \{[\s\S]{0,250}switchModule\('auc'\)/.test(src52) && /try \{ openDefaultModule\(\); \}/.test(src52), 'opened at start');
+    assert(/<button class="module-tab active"[^>]*data-onclick="k1"/.test(src52), 'the no-script default');
+  });
+
+  test('52.6 the version', () => {
+    assert(/const APP_VERSION = '3\.22\.0';/.test(src52), 'v3.22.0');
   });
 }
 
@@ -11951,7 +12010,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 762;   // bump with every added or removed unit test (v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 768;   // bump with every added or removed unit test (v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

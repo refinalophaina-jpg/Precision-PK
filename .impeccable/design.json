@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-09-29T12:30:00Z",
+  "generatedAt": "2026-12-01T01:12:42Z",
   "title": "Design System: AinaDara Vancomycin TDM",
   "extensions": {
     "colorMeta": {
@@ -427,6 +427,11 @@
         "name": "hover-lift",
         "value": "translateY(-2px) calculate; translateY(-1px) print action",
         "purpose": "The only lift in the system."
+      },
+      {
+        "name": "arrival-trace",
+        "value": "950ms, quartic ease-out 1 − (1 − t)⁴ (canvas; PROFILE_ARRIVE_MS)",
+        "purpose": "On a new result only: the concentration curve traces left to right with a pen point at its leading edge; levels land as the trace passes. Never on a redraw, under reduced motion, or in print."
       }
     ],
     "breakpoints": [
@@ -621,7 +626,7 @@
       },
       {
         "name": "The Model-and-Measurement Rule",
-        "body": "On a concentration chart, measured data is ink and the fit is `series-fit`. Neither colour is used for the other. The fit's value at a measured level is an open ring in the fit's hue beside the ink dot, so the residual reads as the distance between two colours. The legend's swatches read the same tokens as the plot, and a chart's written summary never names a colour.",
+        "body": "On a concentration chart, measured data is `series-measured` and the fit is `series-fit`. Neither colour is used for the other, and values beside either are ink. The fit's value at a measured level is an open ring in the fit's hue beside the measured dot, joined to it by a hairline, so the residual reads as the distance between two colours. The legend's swatches read the same tokens as the plot, and a chart's written summary never names a colour.",
         "section": "colors"
       }
     ],
@@ -634,7 +639,7 @@
       "**Do** use the drawn `ICON` set for alarm, caution and info.",
       "**Do** give every canvas colour through `themeColor()` / `themeRGBA()` and every tint through `color-mix()` over a token.",
       "**Do** keep touch targets at 44px and typed fields at 16px.",
-      "**Do** keep motion to one quiet fade on arrival (0.26–0.32s, no transform beyond 4px) and colour transitions of about 0.2s, all dropped under `prefers-reduced-motion`."
+      "**Do** keep motion to one quiet fade on arrival (0.26–0.32s, no transform beyond 4px) and colour transitions of about 0.2s, all dropped under `prefers-reduced-motion`, which also turns off smooth scrolling (`scroll-behavior: auto`, D27). **One authored exception, the arrival** (profile polish 2026-10-02, the user's request): on a NEW result only, the concentration curve traces in left to right over 950ms with an exponential ease-out and a pen point at its leading edge, each measured level lands (scale with a slight overshoot) as the trace passes it, and the course strip's blocks, dots and labels appear on the same sweep. The frame, axes and \"now\" are there from the first frame. It never plays on a redraw (theme, resize, a toggle), under reduced motion, or in print, and the last frame is exactly the static chart."
     ],
     "donts": [
       "**Don't** put results in cards, give a callout a coloured side stripe, or use backdrop blur.",

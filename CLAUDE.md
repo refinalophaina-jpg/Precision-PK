@@ -344,6 +344,20 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v3.22.0 (D34): two more reviews (2026-12-01).** Not clinically validated.
+- **Opening tab:** AUC Precision opens first (U24, `openDefaultModule`; the markup keeps Trough-Based without script).
+  The browser harness returns each navigation to Trough-Based for the old flows.
+- **New alerts:**
+  - "MIC above 1" (Rybak 2020 Rec 5; the in-band label names the MIC-1 band);
+  - "Models cross a threshold" (fitted, non-comparator models straddle 400 or 600).
+- **Alert placement:** alerts moved under the Next line (confidence and Next stay on the first screen at 1280 × 800)
+  and are read aloud.
+- **Wording:** the serial-SCr help text now matches `selectEffectiveScr`; "(simulated)" in the Copy summary.
+- **Declined (U23):** pediatrics, cross-tab profiles, per-session HD modelling, MAR paste.
+- **Roadmap:** units (v3.23.0), time-varying CL with step SCr (U25, v3.24.0), continuous infusion (v3.25.0),
+  zero-dose start (v3.26.0).
+- SUITE 52, mutants R9-1–R9-6; engine parity 0.
+
 **v3.21.0 (D33): the external review (2026-11-30).** Not clinically validated.
 - **Alerts in the answer card** (`answerAlerts`, between the regimen and confidence, and in the Copy summary):
   - a daily dose of `HIGH_DAILY_DOSE_ALERT_MG` (4,000 mg, sourced: Rybak 2020 Rec 12 A-II and Lodise 2008, not a
@@ -515,14 +529,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **762/762 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **768/768 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **173 of 173 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **179 of 179 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **282/282** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **283/283** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major
