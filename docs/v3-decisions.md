@@ -4114,3 +4114,157 @@ Nothing was tuned to these tables; the seeds and designs are the first ones run.
 - **U25 or R119**: the step you chose, or interpolation between draws (the tables above).
 - **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9).
 - The project's mixed Rybak numbering (above).
+
+## D37 — Continuous infusion in AUC Precision (2026-12-01, v4.1.0)
+
+Not clinically validated. Minor version: a new feature on the v4 engine. The roadmap item the user approved on 2026-12-01;
+the user asked for the whole roadmap to be built without further questions, so every decision below the user did not
+state is marked **(call)** for review. Design: `docs/superpowers/specs/2026-12-01-v4.1.0-continuous-infusion-design.md`.
+
+**Why.** A critically ill patient on a vancomycin infusion running round the clock could only be entered as doses and
+answered as a dose and interval on 400–600. The guideline gives continuous infusion its own target, a steady-state
+concentration, and its own monitoring: a level at any time once steady state is reached.
+
+### Sources (rule 1), checked word for word against the guideline's text
+
+Rybak 2020 (AJHP 2020;77:835-864), read from a private extraction (not in this repository). The project mixes the
+section-summary and Table 2 numberings (D36), so each citation gives both.
+
+- **Summary Rec 7 (Table 2 items 6 and 10), B-II:** continuous infusion "may be a reasonable alternative to conventional II
+  dosing when the AUC target cannot be achieved"; "a loading dose of 15 to 20 mg/kg, followed by daily maintenance CI of 30
+  to 40 mg/kg (up to 60 mg/kg) to achieve a target steady-state concentration of 20 to 25 mg/L may be considered for
+  critically ill patients"; "AUC24 can be simply calculated by multiplying the steady-state concentration (ie, the desired
+  therapeutic range of 20 to 25 mg/L throughout the entire dosing interval) by a factor of 24". Table 2 item 6 carries the
+  first sentence ("…when the AUC target cannot be achieved (B-II)"), item 10 the dosing and the factor of 24 (both B-II).
+- **The section's text:** the steady-state concentration "can be measured any time after steady state has been reached
+  during CI"; "the PK/PD target for CI has not been validated".
+- **Summary Rec 8 (Table 2 item 11), B-II:** nephrotoxicity with CI "appears to be similar or lower than that with
+  intermittent dosing when targeting a steady-state concentration of 15 to 25 mg/L and a trough concentration of 10 to 20
+  mg/L". Cited in Show the math; it sets no number.
+- **Summary recommendation 9 (Table 2 item 7), A-III:** incompatibility "requires the use of independent lines or multiple
+  catheters when vancomycin is being considered for CI". Written in full: SUITE 46.94 refuses its abbreviation anywhere in
+  the app or its records (R105, where it had been a Table 2 number).
+- **Summary Rec 12, A-II** (unchanged, D33): early and frequent AUC monitoring "especially when empiric doses exceed 4,000
+  mg/day". Under CI the high-daily-dose alert says "measure a steady-state level early" instead of "a peak and a trough"
+  (call 9).
+
+### What changed
+
+- **Entry.** A course row's duration accepts up to 24 h (`INPUT_LIMITS.tinf`, already 24; the field's own `max` was 6). "+
+  Add infusion" (`k120`, `nextInfusionDefault`, `addBayesDose(preset)`) adds a row starting when the latest row ends, at its
+  amount and duration (none yet: a 24 h row from now). The fit reads every row as entered: no new model, the kernels already
+  superpose infusions of any length (SUITE 55.1: contiguous 24 h rows converge to D/(24·CL) within 0.1%, one and two
+  compartments).
+- **The switch** "Intermittent | Continuous infusion" in the Therapeutic target section (`k118`, `setCiChoice`,
+  `bState.ciChoice`, `syncCiSwitch`, `ciModeOf`): the clinician's choice, else Continuous when the course ends in a CI
+  (`detectContinuousInfusion`). A press re-runs a result on screen. It is in the input fingerprint; Clear and a profile load
+  return it to "set from the course". The fit is the same whichever answer is asked for (55.11).
+- **The decision** (`ciDecision`, `ciEvalRate`, `ciLattice`), reached through `regimenDecisionOf` when `decisionArgs.ci` is
+  set (`ci: ciCtx` in each fit path's arguments; null for intermittent). `regimenDecision` itself is unchanged.
+- **Pause** (`ciPausePlan`, `ciDosesStoppedAt`), **steady state** (`ciSteadyAt`, `ciSteadyHours`), the words (`ciActionHead`,
+  `ciWhyText`, `ciPauseSentence`, `ciNextText`, `ciVerdictHTML`, `ciSummary`, `ciAnnouncement`, `ciRegimensHTML`,
+  `ciCurrentSectionHTML`, `ciTinkerRowHTML`/`runCiTinkerer` with `k119`, `_prCiRecommendation`, and the CI branch of
+  `_prRegimenSection`), and the dialysis refusal (`ciDialysisRefusalHTML`).
+- **Surfaces:** the verdict (rate, per 24 h, mg/kg/day, steady state and AUC₂₄ with the plausible AUCs on 480–600, 90% of
+  steady state by), Next, alerts (MIC as before; "Models cross a threshold" on 480/600), notes, Copy summary, the
+  announcement, print (lead and Current regimen; the intermittent "Exposure on the current regimen" block is left out under
+  CI, the infusion's steady state being in Current regimen), Regimens (a list of daily doses as rates, in place of the dose ×
+  interval matrix; no weight-based q-interval line), Current regimen, Show the math (exposure, range, target), the Tinkerer's
+  rate row. The intermittent projection row, first dose and Hold do not appear under CI.
+
+### Calls (Claude's, for review)
+
+1. **The switch's default** is Continuous when the course ends in a CI, else Intermittent (the design's call).
+2. **Detection** (the design's call, sharpened): the trailing run of rows of 6 h or more, each starting within 15 minutes of
+   the previous one's end; one such row qualifies; the rate is the last row's mg/h; a run counts as current only when a row
+   of it has started (D26's R17 for a CI: planned bags alone are not a running infusion). "Steady state by" counts from the
+   start of the run's latest stretch at the same rate, to the displayed 0.1 mg/h. A planned rate change entered as the last
+   row is the rate judged.
+3. **The aim** inside the band is its middle, 22.5 mg/L (the design's call).
+4. **The rate** is the daily dose in 250 mg steps ÷ 24, shown to one decimal mg/h (the design's call).
+5. **The order of a change** is the spec's: the most dots, then the smallest change in daily dose, then the aim, then the
+   smaller dose. This is strict "most dots", where `regimenDecision` takes any regimen within `CONTINUE_MARGIN_DOTS` of the
+   best and then the fewest interval steps; with no interval there is nothing for that window to trade against. The margin
+   filter for leaving an in-range rate is kept as in `regimenDecision`; under strict most-dots it is redundant in practice,
+   so its mutant was replaced by one that removes the most-dots rule (R12-7).
+6. **Ceilings:** the daily ceiling (4,500 mg) and AUC₂₄ 700 apply; the per-dose ceiling does not (the design's call). A
+   running rate above the daily ceiling is not recommendable but not unsafe (D-a), with the same caution line. A bag over
+   4,000 mg cannot be one row (`INPUT_LIMITS.dose`); split it.
+7. **Pause** (the design's call, sharpened): the fitted level only. The intermittent Hold's measured level carried down the
+   fitted slope (U1) is not used: under an infusion the drug is still going in, so a carried level would be wrong. With no
+   infusion running (the switch from intermittent) the line reads "Do not start the infusion before <time>; then start at R".
+8. **No loading dose** with drug on board (the design's call); a start from intermittent dosing says so.
+9. **The 4 g a day alert** keeps its threshold and sources; under CI it asks for a steady-state level rather than a peak and
+   a trough, which an infusion does not have.
+10. **The weight for mg/kg/day** is actual body weight, as the guideline's weight-based doses; the note is a caution (it shows
+    inline), never a rate.
+11. **Dialysis:** Continuous, detected or chosen, is refused on haemodialysis with the way back ("Use intermittent dosing");
+    PD, CRRT and hybrid are refused before anything is parsed, as before (the design's call).
+12. **The severe-renal hold** (CrCl under 10, no level) keeps its answer under either switch: no CI context is built there.
+13. **Intermittent chosen on a CI course** gives the intermittent answer with one caution that the course ends in an
+    infusion, so the switch between the two is never silent (the design's anti-goal).
+14. **An infusion row keeps its duration** when its amount is typed (`autoFillTinf` leaves 6 h or more alone): the
+    intermittent infusion time would have turned a typed 24 h bag into a bolus. The only intermittent change: a row of exactly
+    6 h (the old maximum) is no longer re-timed.
+15. **A level drawn during an infusion period** is not warned about under CI: it is the steady-state level CI asks for.
+16. **No CI projection row.** The intermittent "Project next doses" row is removed under CI; the curve shows the rows entered.
+    A rate projection is left for a later release.
+17. **The Tinkerer's rate field** is limited to 1–400 mg/h (`INPUT_LIMITS.ciRate`, a UI plausibility limit, not clinical).
+
+### Constants (rule 1 sourced; rule 8 preferences)
+
+| Constant | Value | Status |
+|---|---|---|
+| `CI_CSS_MIN_MGL`, `CI_CSS_MAX_MGL` | 20, 25 mg/L | Sourced: summary Rec 7 (Table 2 item 10), B-II |
+| `CI_AUC24_MIN`, `CI_AUC24_MAX` | 480, 600 | Derived: 24 × the band (Rec 7's factor of 24) |
+| `CI_MAINT_MIN_MG_KG`, `CI_MAINT_MAX_MG_KG` | 30, 60 mg/kg/day | Sourced: Rec 7, "30 to 40 mg/kg (up to 60 mg/kg)"; a note only |
+| pause threshold (`ciPauseThresholdMgL`) | 29.2 mg/L | Derived: `AUC24_ABSOLUTE_MAX` / 24 |
+| `CI_CSS_AIM_MGL` | 22.5 mg/L | PREFERENCE (rule 8): orders rates after dots and change, picks a first rate; can change a dose |
+| `CI_MIN_INFUSION_H`, `CI_CONTIGUOUS_H` | 6 h, 15 min | PREFERENCE (rule 8): detection; set the switch's default and the current rate |
+| `CI_SS_FRACTION` | 0.9 | PREFERENCE (rule 8): times the Next line; never a rate |
+| `INPUT_LIMITS.ciRate` | 1–400 mg/h | UI plausibility limit, not clinical |
+
+Reused unchanged: `CONTINUE_MARGIN_DOTS`, `DOSE_MAX_TDD_MG`, `AUC24_ABSOLUTE_MAX`, `MATRIX_DOSE_STEP`, `HOLD_SEARCH_STEP_H`,
+`HOLD_SEARCH_MAX_H`, `HIGH_DAILY_DOSE_ALERT_MG`, the uncertainty rows and `attainmentDots` (on 480–600).
+
+### Evidence
+
+- **SUITE 55 (55.1–55.14):** steady state of contiguous 24 h rows (1- and 2-comp, < 0.1%); detection (contiguous, a 15 min
+  gap, an 18 min gap, intermittent doses, a load before the run, a short last row, the 6 h threshold, a rate change, the same
+  displayed rate, planned bags); continue or change over a sweep of rates and clearances (the margin, most dots then the
+  smallest change, the aim on an exact tie, ruling 3, safety above AUC₂₄ 700, R12's nearer-band change and its no-better
+  continue, the start); ceilings (no per-dose ceiling, the daily ceiling, D-a's caution, the cap-bound alarm, the refusal, the
+  4 g alert's CI wording); a fitted course through `runBayesian` (the rate's steady state and AUC₂₄ equal the closed form at
+  the fitted clearance; the fit is the ordinary objective on the rows as entered); the Next line, Copy summary, announcement,
+  Regimens, print, notes and the Tinkerer; a change from a low rate; the pause and its time against an independent search;
+  the mg/kg note; the dialysis refusal; the switch both ways; entry; sources and preferences; the version.
+- **Engine parity against v4.0.0 (`75d830e`): 0 differences** (225 calls; the corpus has no CI rows and no switch).
+- **Mutants R12-1–R12-28**, all killed. Five older mutants' find strings matched the new CI code too and were re-anchored
+  on the same intermittent lines, the mutation unchanged: I4-08, U5-f, R9-3, R9-5, R11-20.
+- **Version pins** in phase2d accept 4.1 (`4\.[01]`); 54.11 now accepts 4.0's successors; 55.14 pins 4.1.0.
+- **Browser checks** (the `v4.1.0` block, real input under the CSP): "+ Add infusion" builds three contiguous 24 h rows and
+  keeps 24 h when the amount is typed; the switch reads Continuous after the run and the answer is a rate; Next asks for a
+  level at steady state and no Hold, first dose, projection row or matrix appears; the Regimens list; print; the Tinkerer by
+  Enter; Intermittent by a real click re-runs as intermittent with the caution, and Continuous brings the same rate back on
+  the same fit; 375 px with no sideways scroll and 44 px switch options.
+
+- **46.83's pinned "Not implemented" item moved with the release**, word for word in README and CLAUDE.md: "continuous
+  infusion" became "continuous infusion outside AUC Precision or on any dialysis path" (no comma or full stop: the test
+  splits the list on them). The check is as strict as before.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **803 / 803 pass**, exit 0 (`EXPECTED_TOTAL` 803: + 55.1–55.14); also under
+  `TZ=Pacific/Auckland` and `TZ=UTC`, exit 0.
+- `phase3_simulation.cjs`: 21 / 21. `phase4_regimen_validation.cjs`: 49 / 49.
+- `node docs/audit/engine-parity.cjs --ref 75d830e`: **225 calls compared, 0 differences**.
+- `node docs/audit/mutation.cjs`: **252 of 252 killed**, 0 survived, 0 timed out (831 s), exit 0.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **310 / 310, 0 console problems**,
+  exit 0.
+
+### Open for the user
+
+- Every call above, in particular: strict most-dots for a change (call 5), the pause on the fitted level only (call 7),
+  no CI projection yet (call 16), and the switch's default from detection (calls 1, 2).
+- The loading dose for a patient with no drug on board is v4.2.0's (the zero-dose start).
