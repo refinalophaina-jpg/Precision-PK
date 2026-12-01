@@ -4268,3 +4268,168 @@ Reused unchanged: `CONTINUE_MARGIN_DOTS`, `DOSE_MAX_TDD_MG`, `AUC24_ABSOLUTE_MAX
 - Every call above, in particular: strict most-dots for a change (call 5), the pause on the fitted level only (call 7),
   no CI projection yet (call 16), and the switch's default from detection (calls 1, 2).
 - The loading dose for a patient with no drug on board is v4.2.0's (the zero-dose start).
+
+## D38 — A starting regimen in AUC Precision with no dose given (2026-12-01, v4.2.0)
+
+Not clinically validated. Minor version: a new feature. From the external review's finding ("Cannot run 0-dose empiric
+dosing in AUC Precision … clicking Run Bayesian analysis with zero doses throws 'Add at least one dose…'"), on the roadmap
+the user approved on 2026-12-01; the user asked for the whole roadmap to be built without further questions, so every
+decision below the user did not state is marked **(call)** for review. Design:
+`docs/superpowers/specs/2026-12-01-v4.2.0-zero-dose-start-design.md`.
+
+**Why.** A pharmacist opening AUC Precision for a new patient had to go to the Trough module, or invent a dose, to get a
+first regimen. With the demographics and creatinine entered, the chosen model's population estimate already answers it.
+
+### Sources (rule 1), checked word for word against the guideline's text
+
+Rybak 2020 (AJHP 2020;77:835-864), read from a private extraction (not in this repository). Each citation gives the
+section-summary number and the Table 2 item, as D37 did (R105).
+
+- **Summary Rec 10 (Table 2 item 12), B-II:** "In order to achieve rapid attainment of targeted concentrations in
+  critically ill patients with suspected or documented serious MRSA infections, a loading dose of 20 to 35 mg/kg can be
+  considered for intermittent-infusion administration of vancomycin". Table 2 item 12 words it "for intermittent
+  administration".
+- **Summary Rec 11 (Table 2 item 12, second sentence), B-II:** "Loading doses should be based on actual body weight and not
+  exceed 3,000 mg" (`HD_LOADING_MAX_MG`, unchanged).
+- **Summary Rec 12 (Table 2 item 13), B-II:** "A vancomycin loading dose of 20 to 25 mg/kg using actual body weight, with a
+  maximum dose of 3,000 mg, may be considered in obese adult patients with serious infections"; "Initial maintenance doses
+  of vancomycin can be computed using a population PK estimate of vancomycin clearance and the target AUC in obese
+  patients" (the summary only; Table 2 item 13 does not carry this sentence).
+- **Summary Rec 7 (Table 2 item 10), B-II:** "a loading dose of 15 to 20 mg/kg, followed by daily maintenance CI of 30 to 40
+  mg/kg (up to 60 mg/kg)".
+- **Obesity (Dosing in Obesity text):** "Obesity is defined as a body mass index (BMI) of ≥30 kg/m2".
+- **When maintenance starts (the Loading Doses text):** "After administration of the loading dose, the initiation of the
+  maintenance dose should occur at the next dosing interval (eg, an interval of every 6 hours indicates initiating the
+  maintenance dose 6 hours after the start of the loading dose)". The spec placed this "after Rec 11"; in the guideline it
+  is in the Loading Doses section's text, before summary Rec 10 (the quote is as the spec gives it; only its place differs).
+- **Supporting, not a number:** the same section, "Loading doses are recommended in patients who are critically ill or in
+  the ICU, require dialysis or renal replacement therapy, or are receiving vancomycin CI therapy". It is why the ICU box
+  stands for "critically ill" here.
+
+### What changed
+
+- **The refusal** in `runBayesian` now applies only to a level with no dose ("A level is entered but no dose: add the doses
+  given before it, or delete the level for a starting regimen."). With no dose and no level, `zeroStart`: the fit window
+  is now (`selectEffectiveScr` reads the fit's now for its nearest reading), and the result carries `start: { load }`
+  (`startLoadingDose`), off dialysis only.
+- **The population answer is the no-level path, reused (rule 2):** nothing new is fitted. With no level the MAP fit is not
+  run on any model (every η is 0), so the fit, `regimenDecisionOf` (no current regimen: a start), `exposureMatrix`, the
+  dots, the alerts and Show the math's exposure read as they do for a course with doses and no level. 56.1 checks the
+  regimen, the clearance, the Models panel and the Regimens panel against a one-dose course, Buelga, Goti and Hughes.
+  `modelAgreement` now also compares with no dose when there is no level (a level with no dose is never compared), so the
+  Models panel shows each model's population estimate (`priorComparisonHTML`) as before a first level.
+- **The loading dose** (`startLoadingDose`, `START_LOAD_KINDS`): under a continuous infusion Rec 7's 15–20 mg/kg; otherwise,
+  ICU ticked, Rec 10's 20–35; otherwise BMI of 30 or more (weight and height), Rec 12's 20–25; otherwise none. The point in
+  the range is `START_LOAD_RANGE_POINT` (0.5: 17.5, 27.5 and 22.5 mg/kg), times actual body weight, rounded to 250 mg
+  (`roundDose250`), at most `HD_LOADING_MAX_MG`; infused as `autoTinf` reads (an hour per gram, half-hour steps). It is a
+  line above the regimen or rate (`startHeadHTML`), never folded into it, with its range, source, point and cap named.
+- **When** (`startDosePlan`, through `firstDosePlan`): the first dose now, or at a chosen time (k82, never before now).
+  With a loading dose, maintenance is timed by `firstDosePlan` on the loading dose (due one interval after it starts), so
+  the level by then, the times and a hold read as for any first dose; the first 24 h's AUC₂₄ is from the first dose, the
+  loading dose included. Under a continuous infusion the rate starts when the loading dose ends; steady state and the Next
+  line count from there (`ciPlanOf`, `ciSteadyAt`), and k82 moves them (`refreshHoldSlots`, `#b-ci-from`, `#b-ci-ss`).
+  The first-dose line reads "Loading dose <time> · maintenance <time> · then … · level by then …", or "Loading dose <time>
+  · infusion from <time>", or "<time> · then …" (`startReadoutHTML`); its time field edits the first dose.
+- **Words:** "Starting regimen (population estimate): no dose given yet" above the loading dose and the regimen; Copy
+  summary and the announcement lead "Starting regimen (population estimate), no dose given yet: loading dose … (27.5
+  mg/kg; Rybak 2020, summary Rec 10), then …" (`startSentence`); print the same (`_prRecommendation`,
+  `_prCiRecommendation`). Confidence stays the no-level tier, "Population estimate", with "No dose and no level yet — the
+  model's population estimate for this patient; nothing is fitted." Show the math's Fit line says nothing is fitted; the
+  Parameters columns read "This estimate" and "Population value"; Explore reads "population estimate"; the guideline line
+  no longer says the regimen above "is the one fitted". Under a continuous infusion the why ends "No dose has been given,
+  so the loading dose is above." instead of D37's "No loading dose is offered with drug on board."
+- **The chart** (`refreshProfileGraph`, `startPlannedDoses`): the loading dose and `START_PLANNED_DOSES_DRAWN` (4)
+  maintenance doses, or two days of the rate, drawn as a projection from the first dose; `drawProfileGraph`'s
+  `opts.start` leaves out the fitted curve and the prior, and the key shows the band and "Projected doses (population
+  estimate)" only. "Project next doses" replaces the regimen, after the same loading dose.
+- **The placeholder** says "With no dose entered yet, Run gives a starting regimen, with a loading dose where the guideline
+  recommends one."
+- **A stale answer:** with no dose the ICU box sets the loading dose, so it joins the input fingerprint
+  (`bayesInputFingerprint`) and a changed box marks the answer stale; with a dose entered the fingerprint is v4.1.0's.
+- **Unchanged:** Goti-HD with no dose gives D16's Rec 13 table (no start, no loading line); PD, CRRT and hybrid refuse
+  before anything is parsed; the severe-renal hold (CrCl under 10, no level) keeps its answer, one loading dose on Rec 11
+  then a level, with no start loading line and nothing drawn.
+
+### Calls (Claude's, for review)
+
+1. **The middle of each range** is the loading dose (the spec's call): `START_LOAD_RANGE_POINT`, a PREFERENCE that can
+   change a dose.
+2. **No loading dose** when neither ICU nor BMI 30 and intermittent (the spec's call). Without a height and without ICU the
+   BMI is unknown and no loading dose is given; the screen does not say so (open below).
+3. **Which range (the spec's order, sharpened):** a continuous infusion takes Rec 7's range even with ICU ticked or BMI 30
+   or more, because Rec 10 is "for intermittent-infusion administration"; then ICU (Rec 10), then BMI (Rec 12). The spec
+   listed ICU first and CI third without saying which wins when both apply.
+4. **The plan is not written into the course table** (the spec's call): the pharmacist enters doses as given.
+5. **The maintenance dose after a loading dose is held like any first dose:** firstDosePlan judges it on the loading dose's
+   fitted level, so a maintenance dose due while that level is 20 mg/L or more moves to when it falls (Buelga, Hughes) or
+   carries the U5 caution (Goti). Not in the spec; it follows the hold the app already has.
+6. **The first-dose line under a continuous infusion** exists for a start only (loading dose and infusion start, editable
+   by k82); a running infusion has none, as in D37.
+7. **Next** is `nextLevelTiming` reused (rule 2), which asks for "a level within 30 min before the second dose" of the
+   regimen, the dose after the first maintenance dose. The spec's parenthesis described it as "a pre-dose level before the
+   third or fourth maintenance dose, as it advises for a course with no level"; that is not what the function advises for a
+   course with no level, so the function's own advice stands, the same as for a one-dose course. **For the user to
+   review.**
+8. **The ICU box stands for "critically ill"** (Rec 10's population, with the supporting text above).
+9. **The Dose Tinkerer's course figure** (U20) needs a dose history and is not shown for a start.
+
+### Constants (rule 1 sourced; rule 8 preferences)
+
+| Constant | Value | Status |
+|---|---|---|
+| `START_LOAD_ICU_MIN_MG_KG`, `START_LOAD_ICU_MAX_MG_KG` | 20, 35 mg/kg | Sourced: summary Rec 10 (Table 2 item 12), B-II |
+| `START_LOAD_OBESE_MIN_MG_KG`, `START_LOAD_OBESE_MAX_MG_KG` | 20, 25 mg/kg | Sourced: summary Rec 12 (Table 2 item 13), B-II |
+| `START_LOAD_OBESE_MIN_BMI` | 30 kg/m² | Sourced: Rybak 2020's definition of obesity (Dosing in Obesity) |
+| `START_LOAD_CI_MIN_MG_KG`, `START_LOAD_CI_MAX_MG_KG` | 15, 20 mg/kg | Sourced: summary Rec 7 (Table 2 item 10), B-II |
+| `HD_LOADING_MAX_MG` (reused) | 3,000 mg | Sourced: summary Rec 11 (Table 2 item 12), B-II |
+| `START_LOAD_RANGE_POINT` | 0.5 | PREFERENCE (rule 8): the point in each range; sets the loading dose, so it can change a dose |
+| `START_PLANNED_DOSES_DRAWN` | 4 | PREFERENCE (rule 8), display only: maintenance doses drawn after a start's loading dose |
+
+Reused unchanged: `MATRIX_DOSE_STEP` (`roundDose250`), `autoTinf`, `TROUGH_HIGH_MGL` and the hold's search, the CI band and
+`CI_SS_FRACTION`, `TROUGH_TIMING_WINDOW_H` (the Next timing).
+
+### Evidence
+
+- **SUITE 56 (56.1–56.13):** zero doses run and equal the no-level answer for a one-dose course with the same inputs
+  (Buelga, Goti, Hughes: regimen, clearance, Models and Regimens panels); the loading-dose rule (ICU, BMI 30 exactly and
+  just under, CI over ICU and BMI, the cap with its infusion time, rounding, none); through runBayesian, the order of the
+  lines, the source words, maintenance one interval after the loading dose, the level by then and the first 24 h's AUC₂₄
+  against the closed form, the time field, a chosen time and a time before now; no loading dose; a continuous-infusion
+  start (the rate from the loading dose's end, steady state and Next from there, k82 moving all three); a level with no
+  dose refused; Goti-HD's Rec 13 table and the PD, CRRT and hybrid refusals; nothing fitted on any surface; Copy summary,
+  announcement and print; the chart (the doses drawn, and a recording canvas showing no prior or fit stroke under a start);
+  sources and preferences; a course with a dose unchanged, and ICU in the input fingerprint only with no dose; the version.
+- **With a dose entered nothing changes:** engine parity against v4.1.0 (`ef6a8cd`) **0 differences** (225 calls; the corpus
+  never runs with zero doses). Beyond the corpus, eleven fictional courses with doses (one dose, ICU, a fitted Goti course,
+  Hughes with and without a level, a planned dose, a continuous infusion, CI chosen on an intermittent course, Goti-HD, the
+  severe-renal hold, the projection row) rendered through runBayesian against `ef6a8cd` and this build: the results HTML,
+  Copy summary, announcement and print were identical, character for character (the version string aside).
+- **Tests updated, none loosened:** two source-text pins on `refreshProfileGraph` (SUITE 13 "The arrival plays once", 40.8)
+  now match the new call exactly (`held: course.held, start: startR }`); the version pins accept 4.2 (`4\.[0-2]`, and 51.5's
+  case-file version); 55.14 accepts 4.1's successors; 56.13 pins 4.2.0.
+- **Mutants R13-1–R13-29**, all killed.
+- **Browser checks** (the `v4.2.0` block, real input under the CSP, fictional 62 M, 80 kg, 178 cm, SCr 1.0, no row in
+  the course table): Run gives a start, not the refusal, and the placeholder says so; ICU ticked, the loading dose (2.25 g)
+  leads above the regimen with Rec 10's range and Rec 11's cap; the first-dose line gives the loading dose now and
+  maintenance one interval later, and the curve draws the plan as a projection with no posterior or prior in its key; a
+  first-dose time typed three hours later moves both; print and Copy summary say "Starting regimen (population
+  estimate)"; ICU unticked, no loading dose and the first dose now; Continuous infusion pressed, Rec 7's loading dose (1.5 g)
+  and the infusion from its end, Next counting steady state from there; 375 px with no sideways scroll.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **816 / 816 pass**, exit 0 (`EXPECTED_TOTAL` 816: + 56.1–56.13); also under
+  `TZ=Pacific/Auckland` and `TZ=UTC`, exit 0.
+- `phase3_simulation.cjs`: 21 / 21, exit 0. `phase4_regimen_validation.cjs`: 49 / 49, exit 0.
+- `node docs/audit/engine-parity.cjs --ref ef6a8cd`: **225 calls compared, 0 differences**, exit 0.
+- `node docs/audit/mutation.cjs`: **281 of 281 killed**, 0 survived, 0 timed out (1005 s), exit 0.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777 serving this folder): **318 / 318, 0
+  console problems**, exit 0.
+
+### Open for the user
+
+- Every call above, in particular: the middle of each range (call 1), CI over ICU (call 3), the hold on a maintenance dose
+  after a loading dose (call 5) and the Next timing (call 7).
+- Whether a patient with no height entered, not in ICU, should be told that the BMI, and so Rec 12's loading dose, could
+  not be read.
