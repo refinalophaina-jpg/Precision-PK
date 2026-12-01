@@ -3600,3 +3600,86 @@ model figures only, on fictional timings. What the comparison showed:
 - Dialysis stays at 2 g (R119 confirmed by the user).
 - 2.25 g and 2.5 g are recommendable as DoseMeRx's are (U21, R118 removed), and only the 2.5 g ceiling yields on a
   tie (U22).
+
+## D33 — The external review: answer alerts, next-level timing, scope flags, case files, a validation pack (2026-11-30, v3.21.0)
+
+Not clinically validated. The user shared an external review of the calculator (2026-11-30). It agreed that the
+calculator's code matched the published models (it reproduced VancoPK's CL 8.76 L/h with 8.84 on the same case) and
+named the gaps:
+- no independent validation, and an uncertainty band whose source is not stated where it is shown;
+- density under time pressure, with no high-dose checkpoint;
+- no flags for populations outside the models;
+- no portable case file;
+- a "further level" instruction that does not say which level or when.
+
+The user asked for all of it ("yes do all"). The review's proposed "fixed top card" is mostly the card already shipped
+(regimen, AUC and range, confidence and why, Next, first dose; the evidence collapsed below). So the card was kept, and
+its two real gaps were filled: hard alerts in it, and the next level's timing.
+
+### What changed
+
+- **High daily dose (`HIGH_DAILY_DOSE_ALERT_MG`, 4,000 mg, sourced).** A recommended or continued regimen of 4 g a day
+  or more leads the card with a caution. It names what the answer rests on (no level or one level, a confidence short of
+  High, models 20% or more apart) and says to measure a peak and a trough early. Display only.
+  - The user asked whether 4.5 g should flag instead (2026-11-30). Rybak 2020 Rec 12 (A-II) recommends early and
+    frequent AUC monitoring "especially when empiric doses exceed 4,000 mg/day", with a peak and a trough measured.
+    In Lodise 2008 (AAC 52:1330, doi 10.1128/AAC.01602-07), 4 g a day or more carried more nephrotoxicity (34.6% vs
+    10.9%; dose, weight ≥101.4 kg, CrCl ≤86.6 and ICU stay were independent predictors).
+  - 4,500 mg is the ceiling (`DOSE_MAX_TDD_MG`; Rybak's expected maximum for obese adults), so a flag there would miss
+    the 4–4.5 g band both sources single out. The threshold stays at 4 g and cites them; it is not a preference.
+- **Outside the models (`SCOPE_FLAGS`).** Five boxes under the model picker: pregnancy; ECMO or other extracorporeal
+  circulation; major burns; cystic fibrosis; rapidly changing fluid status.
+  - A ticked box leads the card with a caution: none of the models was built in these patients. Nothing is refused or
+    re-dosed, as with Hughes out of its population (D27).
+  - Kept in a saved profile (`snapshot.scope`); a stored key this version does not know is refused, never dropped
+    (`validProfile`). Part of the staleness fingerprint.
+- **The card.**
+  - The alerts sit between the regimen and the confidence line (`answerAlerts`, `alertsBlock`) and join the Copy
+    summary.
+  - Under the likely range, one line says it is simulated from the model's published variability, not measured in
+    patients, and leaves out which model is right.
+  - Under a Next line that asks for a level (a conflicted fit, or one whose level would change the regimen), a line
+    names the sample and its window (`nextLevelTiming`, `nextWhenHTML`, Rybak 2020 Rec 2a). If every level so far is
+    late in its interval, it asks for a post-distribution level 1–2 h after the first dose's infusion ends. Otherwise it
+    asks for a level within 30 min before the second dose. There is none under a Hold, whose own line already says to
+    recheck. The Next sentence itself is unchanged.
+- **Case files.** Each saved profile has **Export**, and both profile sections have **Import a case file**.
+  - The file (format `ainadara-vancomycin-case`, version 1) is the profile's snapshot without its label or save time.
+    Every date is moved by whole days so the export day reads 2000-01-01; times of day and intervals are kept.
+  - Age, sex, weight, height and the laboratory values stay, because they are the case. An age of 90 or over is
+    pointed out on export.
+  - Import moves the dates so the export day is today, checks the case with `validProfile`, saves it as "Imported case
+    (date)" and loads it. A file that is not version 1, holds an impossible date, or is damaged is refused.
+- **Validation pack.**
+  - `docs/audit/validate-cases.cjs` scores the shipped engine on a folder of case files. It reports the held-out last
+    level's prediction (bias, median absolute error, RMSE, the share within ±20% and ±30%) and, where a file carries a
+    `reference` block, the fit against another tool's CL and V (steady-state V for a 2-compartment fit).
+  - On the user's three DoseMeRx cases, kept privately outside the repo, it reproduces D32. CL differs by 0.1%, 5.4%
+    and −23.9% (the last a different model). The second case's later level is predicted 26% low from its first level
+    alone.
+  - `docs/validation-protocol.md` is a draft retrospective protocol for the user's institution. It covers strata,
+    de-identification through Export, held-out prediction against the comparator, endpoints and proposed acceptance
+    thresholds, set by the committee.
+
+### Tests
+
+- SUITE 51 (51.1–51.8):
+  - the alert at 4.5, 4 and 3 g a day, and its source;
+  - the scope flags, markup, profile and refusal;
+  - the card order, the band line and the summary;
+  - the timing after late, early and mixed levels, a hold and a refusal;
+  - the case file's round trip: no label, no real date, date-times shifted;
+  - its refusals, and the validation runner on fictional fixtures.
+
+  `EXPECTED_TOTAL` 762.
+- Fixtures moved (rule 9): 40.3 expects the alert block between the regimen and confidence; 44.25 counts three escaped
+  data-args per profile (Load, Export, Delete); the version pins accept 3.21.
+- Mutants R8-1–R8-9: the threshold at 4.5 g; the "rests on one level" clause dropped; the scope alert silenced; the
+  timing rule inverted or given under a hold; real dates kept; a damaged case or an impossible date accepted; an
+  unknown scope key read.
+- Five browser checks with real clicks under the CSP (fictional 22 M, 95 kg), 282 of 282, 0 console problems:
+  - the alerts and their place in the card;
+  - the range-source line and the timing window;
+  - Export with no label or real date, and Import back with the export day on today;
+  - 375 px.
+- Engine parity against v3.20.0 (`5bbde05`): 225 calls, 0 differences (display, files and a runner; no engine change).

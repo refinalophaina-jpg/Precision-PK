@@ -3572,6 +3572,70 @@ async function enterCourse(page) {
     results.problems.push(...uAttr.kept);
     await uctx.close();
   }
+  // ── v3.21.0 (D33): the answer's alerts, the band's source, the next level's timing, the outside-the-models flags,
+  // and a de-identified case file out and back in. Real clicks under the CSP. Fictional: 22 M, 95 kg, 190 cm, SCr 0.4,
+  // 1 g q12h x 4, one late level of 6 mg/L.
+  {
+    const vctx = await browser.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+    const v = await vctx.newPage();
+    const vProblems = watch(v, 'v3.21.0');
+    await v.goto(BASE + '?v=pw321-' + Date.now(), { waitUntil: 'networkidle' });
+    await v.locator('[data-onclick="k2"]').click();
+    await typeInto(v, '#b-age', '22'); await typeInto(v, '#b-tbw', '95'); await typeInto(v, '#b-height', '190'); await typeInto(v, '#b-scr', '0.4');
+    await v.locator('[data-onclick="k39"]').click();
+    const vt = [[D1, '08:00'], [D1, '20:00'], [D2, '08:00'], [D2, '20:00']];
+    for (let n = 1; n <= vt.length; n++) {
+      await v.locator('[data-onclick="k43"]').click();
+      await typeInto(v, `#b-dose-mg-${n}`, '1000'); await typeInto(v, `#b-dose-tinf-${n}`, '1');
+      await v.locator(`#b-dose-date-${n}`).fill(vt[n - 1][0]); await typeInto(v, `#b-dose-time-${n}`, vt[n - 1][1]);
+    }
+    await v.locator('[data-onclick="k46"]').click();
+    await typeInto(v, '#b-lvl-conc-1', '6'); await v.locator('#b-lvl-date-1').fill(D2); await typeInto(v, '#b-lvl-time-1', '19:30');
+    await v.locator('#b-scope > summary').click();
+    await v.locator('#b-scope-ecmo').check();
+    await v.locator('[data-onclick="k47"]').click();
+    await v.waitForSelector('#b-results .vx-conf', { timeout: 20000 }); await v.waitForTimeout(300);
+    const card = await v.evaluate(() => { const t = (s) => (document.querySelector(s)?.textContent || '').replace(/\s+/g, ' ').trim();
+      const sec = document.querySelector('#b-results .vx-verdict'), kids = [...sec.children].map(c => c.className);
+      return { reg: t('#vx-regimen'), alerts: t('#b-results .vx-alerts'), band: t('#b-results .vx-band-src'), when: t('#b-results .vx-when'), next: t('#b-results .vx-next'),
+        order: kids.indexOf('vx-alerts') > kids.findIndex(c => /rec-box/.test(c)) && kids.indexOf('vx-alerts') < kids.findIndex(c => /vx-conf/.test(c)) };
+    });
+    ok('v3.21.0: a 4 g-a-day answer leads with "High daily dose" naming what it rests on, and a ticked ECMO box says the models were not built in these patients; both sit between the regimen and the confidence line',
+       /High daily dose \d+(\.\d+)? g a day, resting on one level/.test(card.alerts) && /Outside the models ECMO or other extracorporeal circulation\. None of the models here was built in these patients/.test(card.alerts) && card.order,
+       JSON.stringify(card).slice(0, 600));
+    ok('v3.21.0: the likely range says it is simulated, and under "A further level is recommended" the card names the sample and its window',
+       /^The range is simulated from the model's published variability, not measured in patients/.test(card.band) && /^Next A further level is recommended\.$/.test(card.next)
+       && /^Best sample: a post-distribution level 1–2 h after the first dose's infusion ends \(\d+ \w{3} \d\d:\d\d–\d\d:\d\d\); the levels so far are late in the interval\.$/.test(card.when),
+       JSON.stringify(card).slice(0, 600));
+    // Save, export, import.
+    await typeInto(v, '#profile-label-input', 'Case A');
+    await v.locator('#profile-label-input').press('Enter'); await v.waitForTimeout(300);
+    const [dl] = await Promise.all([v.waitForEvent('download'), v.locator('#profile-list [data-onclick="k114"]').first().click()]);
+    const fileText = fs.readFileSync(await dl.path(), 'utf8');
+    const file = JSON.parse(fileText);
+    const yr = String(new Date().getFullYear());
+    ok('v3.21.0: Export writes a case file with no label, no save time and no real date; the export day reads 2000-01-01',
+       file.format === 'ainadara-vancomycin-case' && !/Case A/.test(fileText) && !fileText.includes(yr + '-') && file.snapshot.doses.length === 4
+       && file.snapshot.levels[0].date === '1999-12-31' && file.snapshot.scope.join() === 'ecmo' && /^vancomycin-case-[a-z0-9]+\.json$/.test(dl.suggestedFilename()),
+       fileText.slice(0, 300));
+    await v.locator('#profile-list ~ .profile-import .profile-import-input').setInputFiles({ name: 'case.json', mimeType: 'application/json', buffer: Buffer.from(fileText) });
+    await v.waitForTimeout(600);
+    const imp = await v.evaluate(() => ({ status: (document.querySelector('#app-shell-bayesian .profile-status') || document.querySelector('.profile-status')).textContent,
+      lvlDate: document.getElementById('b-lvl-date-1')?.value, doses: document.querySelectorAll('[id^="b-dose-row-"]').length,
+      ecmo: document.getElementById('b-scope-ecmo')?.checked, items: [...document.querySelectorAll('#profile-list .profile-item-label')].map(e => e.textContent) }));
+    ok('v3.21.0: Import adds the case as a profile and loads it, its export day moved to today (the level back on yesterday), ECMO still ticked',
+       /^Imported and loaded "Imported case \(\d{4}-\d{2}-\d{2}\)"/.test(imp.status) && imp.lvlDate === D2 && imp.doses === 4 && imp.ecmo === true && /^Imported case/.test(imp.items[0]),
+       JSON.stringify(imp));
+    await v.setViewportSize({ width: 375, height: 812 }); await v.waitForTimeout(300);
+    await v.locator('[data-onclick="k47"]').click(); await v.waitForSelector('#b-results .vx-alerts', { timeout: 20000 }); await v.waitForTimeout(300);
+    const fit375 = await v.evaluate(() => ({ page: document.scrollingElement.scrollWidth, alerts: Math.round(document.querySelector('#b-results .vx-alerts').getBoundingClientRect().right) }));
+    ok('v3.21.0: at 375 px the alerts fit (no horizontal scroll)', fit375.page <= 375 && fit375.alerts <= 375, JSON.stringify(fit375));
+    await v.screenshot({ path: path.join(OUT, 'v321-card-375.png') });
+    const vAttr = await attributeInjected(v, vProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + vAttr.injected;
+    results.problems.push(...vAttr.kept);
+    await vctx.close();
+  }
   await browser.close();
 
   results.checks = checks;

@@ -1,0 +1,71 @@
+{
+ "format": "ainadara-vancomycin-case",
+ "formatVersion": 1,
+ "appVersion": "3.21.0",
+ "deidentified": {
+  "label": "left out",
+  "savedAt": "left out",
+  "exportDayReads": "2000-01-01"
+ },
+ "snapshot": {
+  "demographics": {
+   "age": "55",
+   "sex": "M",
+   "tbw": "70",
+   "height": "175",
+   "scr": "1.0",
+   "icu": false,
+   "dial": false
+  },
+  "model": "buelga",
+  "target": {
+   "auc": "450",
+   "mic": "1"
+  },
+  "doses": [
+   {
+    "mg": "1000",
+    "tinf": "1",
+    "date": "1999-12-30",
+    "time": "08:00"
+   },
+   {
+    "mg": "1000",
+    "tinf": "1",
+    "date": "1999-12-30",
+    "time": "20:00"
+   },
+   {
+    "mg": "1000",
+    "tinf": "1",
+    "date": "1999-12-31",
+    "time": "08:00"
+   },
+   {
+    "mg": "1000",
+    "tinf": "1",
+    "date": "1999-12-31",
+    "time": "20:00"
+   }
+  ],
+  "levels": [
+   {
+    "conc": "24.0",
+    "date": "1999-12-31",
+    "time": "22:00"
+   },
+   {
+    "conc": "9.5",
+    "date": "2000-01-01",
+    "time": "07:30"
+   }
+  ],
+  "scrRows": [],
+  "hdSessions": []
+ },
+ "reference": {
+  "CL": 4.5,
+  "V": 50,
+  "source": "fictional"
+ }
+}

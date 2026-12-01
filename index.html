@@ -2206,6 +2206,19 @@
   .vx-conf.conf-danger .conf-level { color: var(--amber); }   /* one hue with "provisional"; --alarm is for safety only */
   .vx-conf .vx-muted { display: block; margin-top: 2px; }
   .vx-next { font-size: var(--fs-sm); line-height: 1.55; color: var(--ink); margin: 0 0 14px; }
+  #b-next .vx-next:has(+ .vx-when) { margin-bottom: 4px; }
+  .vx-when { font-size: var(--fs-sm); line-height: 1.55; color: var(--ink-soft); margin: 0 0 14px; }
+  .vx-band-src { font-size: var(--fs-xs); line-height: 1.5; color: var(--ink-soft); margin: 4px 0 0; }
+  .vx-alerts { display: grid; gap: 10px; margin: 12px 0; }
+  .profile-import { margin: 6px 0 0; font-size: var(--fs-xs); }
+  .profile-import-label { cursor: pointer; display: inline-flex; align-items: center; min-height: 44px; }
+  .profile-import-label:focus-within { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+  .scope-flags { margin-top: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
+  .scope-flags > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  .scope-note { margin: 0 0 6px; color: var(--text-muted); }
+  .scope-grid { display: grid; gap: 2px; }
+  .scope-grid label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .scope-grid input { accent-color: var(--accent-blue); width: 18px; height: 18px; }
   .vx-actions { display: flex; flex-wrap: wrap; gap: 2px 18px; }
   :is(#b-results, #results-content, #rrt-mode-note) .vx-act {
     font: 500 var(--fs-sm)/1.2 var(--font-body); color: var(--terracotta-ink);
@@ -2843,7 +2856,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.20.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.21.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2874,7 +2887,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v3.20.0</div>
+  <div class="header-tag">Vancomycin TDM v3.21.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -3913,6 +3926,7 @@
         <button class="profile-save-btn" data-onclick="k37" data-enter-default>Save</button>
       </div>
       <div class="profile-list"></div>
+      <div class="profile-import"><label class="text-action profile-import-label">Import a case file<input type="file" class="sr-only profile-import-input" accept=".json,application/json" data-onchange="k115"></label></div>
       <p class="undo-line profile-status" aria-live="polite"></p>
       <div class="profile-privacy-note">
         Profiles are stored in this browser only (localStorage). Use de-identified labels — do not enter patient names, MRNs, or other PHI.
@@ -4107,6 +4121,17 @@
       </label>
       <span style="font-size:var(--fs-xs);color:var(--text-muted)">(favors 2-comp Goti model)</span>
     </div>
+    <details class="scope-flags" id="b-scope">
+      <summary>Outside the models' populations</summary>
+      <p class="scope-note">None of the models was built in these patients. Ticked, the answer says so; the dose is not changed.</p>
+      <div class="scope-grid">
+        <label><input type="checkbox" id="b-scope-pregnancy"> Pregnancy</label>
+        <label><input type="checkbox" id="b-scope-ecmo"> ECMO or other extracorporeal circulation</label>
+        <label><input type="checkbox" id="b-scope-burns"> Major burns</label>
+        <label><input type="checkbox" id="b-scope-cf"> Cystic fibrosis</label>
+        <label><input type="checkbox" id="b-scope-fluid"> Rapidly changing fluid status</label>
+      </div>
+    </details>
     <div id="b-model-rec-banner" style="display:none"></div>
     </div>
 
@@ -4234,6 +4259,7 @@
         <button class="profile-save-btn" data-onclick="k37" data-enter-default>Save</button>
       </div>
       <div class="profile-list" id="profile-list"></div>
+      <div class="profile-import"><label class="text-action profile-import-label">Import a case file<input type="file" class="sr-only profile-import-input" accept=".json,application/json" data-onchange="k115"></label></div>
       <p class="undo-line profile-status" aria-live="polite"></p>
       <div class="profile-privacy-note">
         Profiles are stored in this browser only (localStorage). Use de-identified labels — do not enter patient names, MRNs, or other PHI.
@@ -4279,7 +4305,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '3.20.0';
+const APP_VERSION = '3.21.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -4411,6 +4437,8 @@ const __ACT = {
   k111: (el, ev, arg) => { saveHdLocalSettings(); },   /* the haemodialysis reading's four settings, saved on change (D28, U11) */
   k112: (el, ev, arg) => { clearHdLocalSettings(); },   /* Clear the haemodialysis reading's settings (D28) */
   k113: (el, ev, arg) => { if (CREATININE_MODES.indexOf(arg) < 0) return; setRrt('none'); setCalcMode(arg); const b = document.getElementById('mode-btn-' + arg); if (b) b.focus(); },   /* the locked-tab line's action: renal replacement None, then that tab (v3.17.0) */
+  k114: (el, ev, arg) => { exportProfileCase(arg); },   /* export a saved profile as a de-identified case file (D33) */
+  k115: (el, ev, arg) => { importCaseFile(el); },   /* import a case file into the profiles and load it (D33) */
   k99: (el, ev, arg) => { copyProfileConflicts(String(arg)); },   /* profile refusal: copy this module's conflicting values across (D26, R19) */
   k96: (el, ev, arg) => { const n = el.closest('.note'); if (!n) return; const open = n.classList.toggle('is-open'); el.setAttribute('aria-expanded', String(open)); el.textContent = open ? 'Show less' : `Read the rest: ${arg || ''}`; },   /* a long note, whole (D24) */
   k83: (el, ev, arg) => { const e = document.getElementById('b-first-edit'); if (!e) return; e.hidden = !e.hidden; el.setAttribute('aria-expanded', String(!e.hidden)); if (!e.hidden) { const d = document.getElementById('b-first-date'); if (d) d.focus(); } },   /* "change" on the first-dose line opens its date and time (v3.11.0) */
@@ -12292,13 +12320,13 @@ function refreshHoldSlots(r, plan) {
   const ctx = bState.nextCtx;
   if (ctx && ctx.r === r) {
     const nx = document.getElementById('b-next'), step = bayesNextStep(ctx, plan);
-    if (nx && step) nx.innerHTML = nextLineHTML(step);
+    if (nx && step) nx.innerHTML = nextLineHTML(step) + nextWhenHTML(ctx, plan);
     const voi = document.getElementById('b-voi');
     if (voi) voi.innerHTML = voiHTML(bayesNextLevel(ctx, plan));
   }
   const a = bState.summaryArgs;
   if (!a) return;
-  const s = resultSummary(r, r.rec, a.cur, a.row, a.conf, plan);
+  const s = resultSummary(r, r.rec, a.cur, a.row, a.conf, plan) + alertsSentence(a.alerts);
   bState.summaryText = s;
   const p = document.getElementById('b-summary');
   if (p) p.textContent = s;
@@ -14279,6 +14307,89 @@ function bayesNextStep(ctx, plan) {
 }
 function nextLineHTML(step) {
   return `<p class="vx-next"><span class="vx-k">Next</span> ${escHtml(step)}</p>`;
+}
+// Under a Next line that asks for a level (a conflicted fit, or one whose level would change the regimen), which
+// level and when (nextLevelTiming, D33). Its own line, so the Next sentence itself is unchanged.
+function nextWhenHTML(ctx, plan) {
+  if (!ctx || ctx.fixed) return '';
+  const nlv = bayesNextLevel(ctx, plan);
+  if (!nlv || !(nlv.kind === 'conflict' || nlv.kind === 'management')) return '';
+  const t = nextLevelTiming(ctx.r, ctx.r && ctx.r.rec, plan);
+  return t ? `<p class="vx-when">${escHtml(t.text)}</p>` : '';
+}
+
+// ─── v3.21.0 (D33): the answer card's alerts, the band's source, and when to draw the next level ───
+// The external review (2026-11-30) asked for hard alerts in the answer itself, for patients outside the models'
+// populations to be said, and for "a further level is recommended" to say which level and when.
+// A recommended or continued regimen at or above this daily dose carries an alert in the answer (display only, never a
+// dose). Sourced, not a preference: Rybak 2020 Rec 12 (A-II) recommends early and frequent AUC monitoring "especially
+// when empiric doses exceed 4,000 mg/day", with a peak and a trough measured; and 4 g a day or more carried more
+// nephrotoxicity than less (34.6% vs 10.9%; Lodise 2008, AAC 52:1330, doi 10.1128/AAC.01602-07). The user asked whether
+// 4.5 g should flag instead (2026-11-30): 4,500 mg is the ceiling (DOSE_MAX_TDD_MG, Rybak's expected maximum for obese
+// adults), so flagging there would miss the 4–4.5 g band both sources single out.
+const HIGH_DAILY_DOSE_ALERT_MG = 4000;
+// Populations none of the fitted models was built in. Ticked, the answer carries a caution; nothing is refused or
+// re-dosed (the Hughes out-of-population line is the precedent, D27).
+const SCOPE_FLAGS = [
+  { key: 'pregnancy', label: 'Pregnancy' },
+  { key: 'ecmo',      label: 'ECMO or other extracorporeal circulation' },
+  { key: 'burns',     label: 'Major burns' },
+  { key: 'cf',        label: 'Cystic fibrosis' },
+  { key: 'fluid',     label: 'Rapidly changing fluid status' },
+];
+function readScopeFlags() {
+  return SCOPE_FLAGS.filter(f => (document.getElementById('b-scope-' + f.key) || {}).checked).map(f => f.key);
+}
+// The alerts the answer card leads with: [{ tier, word, text }]. o: { conf, nLev, spreadPct, scope }.
+function answerAlerts(rec, o) {
+  const out = [], p = o || {};
+  if (rec && !rec.noSolution && rec.dose > 0 && rec.tau > 0) {
+    const tdd = rec.dose * 24 / rec.tau;
+    if (tdd >= HIGH_DAILY_DOSE_ALERT_MG - 1e-9) {
+      const on = [];
+      if (!(p.nLev >= 2)) on.push(p.nLev === 1 ? 'one level' : 'no level');
+      if (p.conf && p.conf.rank >= 1) on.push(`${p.conf.level} confidence`);
+      if (p.spreadPct >= 20) on.push(`the models ${Math.round(p.spreadPct)}% apart`);
+      out.push({ tier: 'caution', word: 'High daily dose',
+        text: `${fmtDose(tdd)} a day${on.length ? `, resting on ${on.join(', ')}` : ''}. At 4 g a day or more, check the dose history and the renal trend, and measure a peak and a trough early (Rybak 2020, Rec 12; Lodise 2008).` });
+    }
+  }
+  const scope = (p.scope || []).map(k => SCOPE_FLAGS.find(f => f.key === k)).filter(Boolean);
+  if (scope.length) out.push({ tier: 'caution', word: 'Outside the models',
+    text: `${scope.map(f => f.label).join(', ')}. None of the models here was built in these patients, so clearance and volume can differ widely from the estimate. Lean on measured levels and specialist advice.` });
+  return out;
+}
+// The alerts in the Copy summary and the curve's label: each as "Word: text".
+function alertsSentence(alerts) {
+  return alerts && alerts.length ? ' ' + alerts.map(a => `${a.word}: ${a.text}`).join(' ') : '';
+}
+function answerAlertsHTML(alerts) {
+  return alerts && alerts.length
+    ? `<div class="vx-alerts">${alerts.map(a => noteHTML({ tier: a.tier, word: a.word, html: escHtml(a.text) })).join('')}</div>` : '';
+}
+// Which level to draw next and when (D33), for a Next line that asks for one. Rybak 2020 Rec 2a: two samples are
+// preferred, a post-distribution level (1–2 h after the infusion ends) and one near the end of the interval. A
+// sample at the other end of the interval from the levels already drawn separates clearance from volume.
+// kind 'peak' when every level so far is late in its interval (after half of it), else 'trough'. null without a
+// first-dose plan or regimen, or under a hold (the hold's own line says to recheck before the dose).
+function nextLevelTiming(r, rec, plan) {
+  if (!r || !rec || rec.noSolution || !(rec.tau > 0) || !plan || plan.hold || !Number.isFinite(plan.firstH)) return null;
+  const doses = (r.doses || []).slice().sort((a, b) => a.timeH - b.timeH);
+  const late = (r.levels || []).map(l => {
+    const before = doses.filter(d => d.timeH <= l.timeH).pop(), after = doses.find(d => d.timeH > l.timeH);
+    if (!before) return null;
+    const span = after ? after.timeH - before.timeH : rec.tau;
+    return l.timeH - before.timeH > span / 2;
+  }).filter(x => x !== null);
+  const tinfH = rec.tinfH || autoTinf(rec.dose);
+  if (late.length && late.every(Boolean)) {
+    const from = plan.firstH + tinfH + POST_DISTRIBUTION_MIN_H, to = from + 1;
+    return { kind: 'peak', fromH: from, toH: to,
+      text: `Best sample: a post-distribution level 1–2 h after the first dose's infusion ends (${fmtClock(from)}–${localDateStr(new Date(from * 3600000)) === localDateStr(new Date(to * 3600000)) ? localTimeStr(new Date(to * 3600000)) : fmtClock(to)}); the levels so far are late in the interval.` };
+  }
+  const due = plan.firstH + rec.tau;
+  return { kind: 'trough', fromH: due - TROUGH_TIMING_WINDOW_H, toH: due,
+    text: `Best sample: a level within ${Math.round(TROUGH_TIMING_WINDOW_H * 60)} min before the second dose (due ${fmtClock(due)}).` };
 }
 // The further-level panel under "Why this dose" (#b-voi): the Next line's headline and why.
 function voiHTML(nlv) {
@@ -16951,6 +17062,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
             <span class="vx-pct">(−${Math.round(uRow.lo * 100)}% / +${Math.round(uRow.hi * 100)}%)</span></p>
           ${range.svg}
           <p class="vx-dots">${escHtml(v.label)} · ${range.inBand} of 20 plausible AUCs fall in ${bandMin}–${bandMax}</p>
+          <p class="vx-band-src">The range is simulated from the model's published variability, not measured in patients, and leaves out which model is right (Models).</p>
         </div>
         <p class="vx-sub"><span class="vx-k">Trough</span> <span class="tone-${recTrTone}">${rec.Ctrough.toFixed(1)} mg/L</span> <span class="vx-muted">safety check, not a target</span>
           ${Math.abs(mic - 1) > 1e-9 ? `<span class="vx-nb"><span class="vx-k">AUC/MIC</span> ${(rec.auc24 / mic).toFixed(0)}</span>` : ''}</p>
@@ -17004,7 +17116,10 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       ${mismatch ? `<span class="vx-mismatch tone-caution">${ICON.caution}<span>${escHtml(mismatch)}</span></span>` : ''}
     </p>`;
   // Its own slot (#b-next), so k82's chosen time can move it with the hold (final review C1).
-  const nextBlock = nextStep ? `<div id="b-next">${nextLineHTML(nextStep)}</div>` : '';
+  const nextBlock = nextStep ? `<div id="b-next">${nextLineHTML(nextStep)}${nextWhenHTML(nextCtx, holdPlan)}</div>` : '';
+  // The answer's alerts (D33): a high daily dose, and a patient outside the models' populations.
+  const alertList = answerAlerts(isHD ? null : rec, { conf, nLev, spreadPct: agAll ? agAll.diffPct : NaN, scope: readScopeFlags() });
+  const alertsBlock = answerAlertsHTML(alertList);
   // The fitted curve read at the start of the next planned session (D15). It
   // includes any planned dose rows, so a post-HD dose can be tried by hand.
   const hdBlock = !hd ? '' : hd.next
@@ -17018,9 +17133,9 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   // ── The first viewport: course strip + verdict + curve ─────────────────────
   const projDefaultDose = (rec && !rec.noSolution) ? rec.dose : 1000;
   const projDefaultTau  = (rec && !rec.noSolution) ? rec.tau  : 12;
-  const summary = hdSentence || resultSummary(r, rec, cur, uRow, conf, holdPlan);
+  const summary = (hdSentence || resultSummary(r, rec, cur, uRow, conf, holdPlan)) + alertsSentence(alertList);
   // What k82 needs to say a hold made or cleared by a chosen time in the Copy summary (D26).
-  bState.summaryArgs = hdSentence ? null : { cur, row: uRow, conf };
+  bState.summaryArgs = hdSentence ? null : { cur, row: uRow, conf, alerts: alertList };
   html += `
     <h2 class="sr-only">Bayesian result</h2>
     <div class="pdf-print-stamp">Vancomycin AUC · Bayesian MAP report · generated ${_pdfStamp}</div>
@@ -17030,6 +17145,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       </figure>
       <section class="vx-verdict" aria-labelledby="vx-regimen">
         ${verdict}
+        ${alertsBlock}
         ${confBlock}
         ${nextBlock}
         ${firstBlock}
@@ -18204,9 +18320,10 @@ function resetBayesian() {
   if (scrTbody) scrTbody.innerHTML = '<tr><td colspan="3" class="course-empty-msg">No SCr entries — Bayesian uses baseline SCr above</td></tr>';
   const scrTrendDiv = document.getElementById('b-scr-trend-display');
   if (scrTrendDiv) { scrTrendDiv.style.display = 'none'; scrTrendDiv.innerHTML = ''; }
-  // Uncheck ICU
+  // Uncheck ICU and the outside-the-models boxes (D33)
   const icuCb = document.getElementById('b-icu');
   if (icuCb) icuCb.checked = false;
+  SCOPE_FLAGS.forEach(f => { const cb = document.getElementById('b-scope-' + f.key); if (cb) cb.checked = false; });
   // Hide model rec banner
   const bannerDiv = document.getElementById('b-model-rec-banner');
   if (bannerDiv) { bannerDiv.style.display = 'none'; bannerDiv.innerHTML = ''; }
@@ -18269,6 +18386,8 @@ function validProfile(p) {
   if (!s.doses.every(isObj) || !s.levels.every(isObj)) return false;
   if (['scrRows', 'hdSessions'].some(k => s[k] != null && !(Array.isArray(s[k]) && s[k].every(isObj)))) return false;
   if (['core', 'target', 'pd', 'crrt'].some(k => s[k] != null && !isObj(s[k]))) return false;
+  // D33: the outside-the-models flags, absent before v3.21.0; a key this version does not know is refused, never dropped.
+  if (s.scope != null && !(Array.isArray(s.scope) && s.scope.every(k => SCOPE_FLAGS.some(f => f.key === k)))) return false;
   // D28: a stored renal-replacement kind must be one of the five; anything else is refused, never repaired.
   if (s.core && s.core.rrt !== undefined && RRT_KINDS.indexOf(s.core.rrt) < 0) return false;
   // D28: a stored session row's type is haemodialysis or hybrid, or absent (a row saved before D28).
@@ -18354,6 +18473,7 @@ function bayesInputFingerprint() {
       doses: doses.map(d => [d.mg, d.tinfH, +d.timeH.toFixed(4)]),
       levels: levels.map(l => [l.conc, +l.timeH.toFixed(4)]),
       hd: (sessions || []).map(x => [+x.startH.toFixed(4), x.hours, x.type]),
+      scope: readScopeFlags(),   // D33: the answer's outside-the-models caution reads it
     });
   } catch (e) { return null; }
 }
@@ -18431,6 +18551,7 @@ function snapshotBayesForm() {
     model:   bState.model || 'buelga',
     target:  { auc: val('b-auc-target'), mic: val('b-mic') },
     doses, levels, scrRows, hdSessions,
+    scope: readScopeFlags(),   // D33: the populations outside the models, ticked
     fit: fitStale ? null : fit,
     staleFit: fitStale ? fit : undefined,
     dirty: fitStale
@@ -18769,6 +18890,7 @@ function loadProfileIntoForm(id) {
   const cellKey  = dialOn ? 'gotihd' : modelKey;
   setBModel(document.getElementById('b-model-btn-' + cellKey), cellKey);
   const icuCb  = document.getElementById('b-icu');  if (icuCb)  icuCb.checked  = !!s.demographics.icu;
+  SCOPE_FLAGS.forEach(f => { const cb = document.getElementById('b-scope-' + f.key); if (cb) cb.checked = (s.scope || []).indexOf(f.key) >= 0; });
 
   (s.doses || []).forEach(d => {
     addBayesDose();
@@ -18841,11 +18963,93 @@ function renderProfileList() {
         </div>
         <div class="profile-item-actions">
           <button class="profile-item-btn load"   data-onclick="k69" data-arg="${escHtml(p.id)}">Load</button>
+          <button class="profile-item-btn"        data-onclick="k114" data-arg="${escHtml(p.id)}" aria-label="Export ${escHtml(p.label)} as a de-identified case file">Export</button>
           <button class="profile-item-btn delete" data-onclick="k70" data-arg="${escHtml(p.id)}">Delete</button>
         </div>
       </div>`;
   }).join('') + delAll;
   wraps.forEach(w => { w.innerHTML = html; });
+}
+
+// ─── v3.21.0 (D33): a de-identified case file ───
+// The review asked for a portable case for handoff, peer review and validation. It is a saved profile's snapshot with
+// the label and save time left out and every date moved by whole days so the export day reads CASE_DATE_ANCHOR (times
+// of day and every interval are kept). Import moves the dates so the export day is today, checks the snapshot with
+// validProfile (an unknown or damaged file is refused, never repaired), saves it as a profile and loads it. Age, sex,
+// weight, height and the laboratory values stay: they are the case.
+const CASE_FILE_FORMAT = 'ainadara-vancomycin-case';
+const CASE_FILE_VERSION = 1;
+const CASE_DATE_ANCHOR = '2000-01-01';
+const CASE_FILE_MAX_BYTES = 200000;
+const CASE_DATE_RE = /^(\d{4})-(\d{2})-(\d{2})(T[\s\S]*)?$/;
+function caseDayNumber(ymd) {
+  const m = CASE_DATE_RE.exec(String(ymd));
+  if (!m) return NaN;
+  const t = Date.UTC(+m[1], +m[2] - 1, +m[3]), d = new Date(t);
+  return d.getUTCFullYear() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t / 86400000 : NaN;
+}
+// Every string that is a date (YYYY-MM-DD, or with a time after T) moved by `days`; a malformed date throws.
+function shiftCaseDates(x, days) {
+  if (typeof x === 'string') {
+    const m = CASE_DATE_RE.exec(x);
+    if (!m) return x;
+    const n = caseDayNumber(x);
+    if (!Number.isFinite(n)) throw new Error(`"${x}" is not a date`);
+    const d = new Date((n + days) * 86400000), p = (v) => String(v).padStart(2, '0');
+    return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}${m[4] || ''}`;
+  }
+  if (Array.isArray(x)) return x.map(v => shiftCaseDates(v, days));
+  if (x && typeof x === 'object') { const o = {}; Object.keys(x).forEach(k => { o[k] = shiftCaseDates(x[k], days); }); return o; }
+  return x;
+}
+function caseFileOf(entry, todayYmd) {
+  return { format: CASE_FILE_FORMAT, formatVersion: CASE_FILE_VERSION, appVersion: APP_VERSION,
+    deidentified: { label: 'left out', savedAt: 'left out', exportDayReads: CASE_DATE_ANCHOR },
+    snapshot: shiftCaseDates(entry.snapshot, caseDayNumber(CASE_DATE_ANCHOR) - caseDayNumber(todayYmd)) };
+}
+// { ok, entry } or { ok: false, message }. Pure: the caller saves and loads it. The message is plain text (textContent).
+function caseEntryFromFile(obj, todayYmd, id) {
+  const no = (why) => ({ ok: false, message: `Not imported: ${why}` });
+  if (!obj || typeof obj !== 'object' || obj.format !== CASE_FILE_FORMAT) return no('this is not a vancomycin case file.');
+  if (obj.formatVersion !== CASE_FILE_VERSION) return no(`the file is version ${String(obj.formatVersion).slice(0, 20)}; this calculator reads version ${CASE_FILE_VERSION}.`);
+  let snapshot;
+  try { snapshot = shiftCaseDates(obj.snapshot, caseDayNumber(todayYmd) - caseDayNumber(CASE_DATE_ANCHOR)); }
+  catch (e) { return no(`the file holds a date that cannot be read (${String(e.message).slice(0, 80)}).`); }
+  const entry = { id: id || ('p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), schema: PROFILE_SCHEMA,
+    label: `Imported case (${todayYmd})`, savedAt: Date.now(), snapshot };
+  if (!validProfile(entry)) return no('the case in the file is incomplete or damaged, so nothing was loaded.');
+  return { ok: true, entry };
+}
+function exportProfileCase(id) {
+  const entry = loadProfiles().find(p => p.id === id);
+  if (!entry) { profileStatus('That profile is no longer saved; nothing was exported.'); return; }
+  const file = caseFileOf(entry, localDateStr(new Date()));
+  const url = URL.createObjectURL(new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = `vancomycin-case-${Math.random().toString(36).slice(2, 8)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const age = Number((entry.snapshot.core || entry.snapshot.demographics || {}).age);
+  profileStatus(`Exported "${entry.label}" as a case file without its label or save time, its dates moved so the export day reads ${CASE_DATE_ANCHOR}. `
+    + `It still holds age, sex, weight, height and the laboratory values.${age >= 90 ? ' An age of 90 or over can identify a patient: change it in the file before it leaves your workplace.' : ''}`);
+}
+function importCaseFile(input) {
+  const f = input && input.files && input.files[0];
+  if (!f) return;
+  const done = (msg) => { input.value = ''; profileStatus(msg); };
+  if (f.size > CASE_FILE_MAX_BYTES) { done('Not imported: the file is larger than a case file can be.'); return; }
+  f.text().then(text => {
+    let obj = null;
+    try { obj = JSON.parse(text); } catch (e) { done('Not imported: the file is not a case file (it is not JSON).'); return; }
+    const res = caseEntryFromFile(obj, localDateStr(new Date()));
+    if (!res.ok) { done(res.message); return; }
+    const profiles = loadProfiles();
+    profiles.unshift(res.entry);
+    if (!persistProfiles(profiles)) { input.value = ''; return; }
+    renderProfileList();
+    loadProfileIntoForm(res.entry.id);
+    done(`Imported and loaded "${res.entry.label}"; its dates were moved so the export day is today. Run the analysis to see the result.`);
+  }, () => done('Not imported: the file could not be read.'));
 }
 
 function escHtml(s) {
