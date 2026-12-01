@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~21,130 lines / ~1.32 MB (2026-12-01, v3.23.0).
+~21,380 lines / ~1.34 MB (2026-12-01, v4.0.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,34 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v4.0.0 (D36): clearance follows serial creatinine (2026-12-01).** Not clinically validated. The engine moves (major).
+- **What:** with two or more dated serial creatinine readings, Buelga's and Hughes's population clearance follows them over
+  the course (`clScheduleFor`): each draw gives m = CLpop(reading) / CLpop(most recent) through the model's own rule
+  (`clDrawsFor`); between draws m is **interpolated in a straight line**, the earliest holds back to the start of the
+  course, and the most recent (m = 1) holds forward, so every projection and the dose stay at clearance now (`CL_ind`).
+- **Rulings:** the user's U25 chose a step ("last value holds"). `docs/audit/probe-tv-cl.cjs` showed the step
+  over-predicting held-out levels in a moving creatinine, so the controller's ruling **R119** (a deviation from U25, for
+  the user to review) chose interpolation, for Buelga and Hughes only (`CL_SCHED_MODELS`). **Goti keeps the most recent
+  creatinine** (no held-out gain, heavier clearance-now tail in simulation); Show the math says so in one line.
+- **null (v3.23.0's path, byte for byte):** fewer than two readings, one clearance, Goti, dialysis (every model), the manual
+  CrCl override (Hughes too). The undated creatinine field is never on the timeline.
+- **One propagation (rule 2):** `clSchedWalk` carries the compartments exactly across every dose start and end, schedule
+  change and time asked for (`predictConc1compSchedAt` / `predictConc2compSchedAt`; the one-time `…Sched` forms); a null
+  schedule returns the constant kernel's own result. The line is sub-stepped at `CL_SCHED_SUBSTEP_H` (0.25 h, numerical,
+  not clinical; second order, 4.1e-5 against RK4). Routed: the three objectives (all levels in one walk), runBayesian
+  (`r.clSched`, with `.draws`), `modelAgreement` (each model its own), `predictFittedAt` (holds, first dose, course figure),
+  `fitDiagnostics`, `levelImpliedCL`, print's residuals, the chart (fit, band, prior) and the measured Hold's carried
+  slope (`clSchedIntegral`). Steady-state answers read clearance now and are unchanged. Not saved with profiles (case
+  files would carry absolute draw times).
+- **Words:** "Clearance follows each creatinine, interpolated between draws; the dose is sized at the most recent, X (time)."
+  (note, Copy summary, print); Show the math "Clearance over the course" (each draw: SCr, the model's CrCl, population and
+  individual CL); the AKI caution cites Rybak 2020 Table 2 recommendation 4 (B-II; section summary 5). Creatinine through
+  `fmtScr`.
+- **The fit's model key** is its own branch (`fitModelKey`), not `bState.model`, which a page with no tile pressed lacks
+  (the browser check found the first build fitting such a page without its schedule).
+- SUITE 54 (54.1–54.11), mutants R11-1–R11-27, seven browser checks; engine parity 0 (the corpus has no serial creatinine).
+  Evidence: `docs/audit/probe-tv-cl.cjs` (three truths, four arms, two seeds; tables in D36).
+
 **v3.23.0 (D35): units on entry (2026-12-01).** Not clinically validated.
 - **Two switches, one preference for the page** (`setUnitPref`, `k117`, `vanco.units`): "mg/dL | µmol/L" and
   "kg · cm | lb · in" in both modules; default mg/dL, kg, cm; without storage it lasts the visit.
@@ -535,7 +563,7 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
    `CRRT_FIRST_LEVEL_WITHIN_H` is Rec 16 text, not separately graded); `HYBRID_*` (Rec 15, B-III);
    `RRT_NO_SAMPLE_AFTER_SESSION_H` (2 h, the guideline's hybrid text, not separately graded); and
    `FUTURE_LEVEL_TOLERANCE_H` (one minute, D26's refusal tolerance, named in D28). `PD_K_FLOOR` (1e-4) is a search
-   bound, not a clinical constant. The haemodialysis reading's four settings are the user's own and ship with no
+   bound, not a clinical constant; `CL_SCHED_SUBSTEP_H` (0.25 h, v4.0.0) is integration mechanics, not a clinical constant. The haemodialysis reading's four settings are the user's own and ship with no
    value. Prefer a rule that needs no weight at all: the exposure matrix replaced a composite
    ranking score precisely because it needs none.
 9. **Do not weaken a test to make it pass.** If a threshold is wrong, say why in the file and
@@ -551,14 +579,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **778/778 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **789/789 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **197 of 197 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **224 of 224 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **294/294** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **301/301** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major

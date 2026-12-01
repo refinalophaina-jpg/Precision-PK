@@ -3886,3 +3886,231 @@ transcription as the largest real-world risk.
   changed; every converted string is byte for byte v3.22.0's under mg/dL.
 - `docs/audit/mutation.cjs`: 197 of 197 killed (R10-1–R10-18 among them), exit 0.
 - `docs/audit/browser-flows.cjs` under the production CSP: 294 of 294, 0 console problems.
+
+## D36 — Clearance that follows serial creatinine (2026-12-01, v4.0.0)
+
+Not clinically validated. Major version: the engine changes. The roadmap item the user approved on 2026-12-01 as the
+highest-value one; the user asked for the whole roadmap to be built without further questions, so every decision below
+that the user did not state is marked **(call)** for review. Design and its R119 addendum:
+`docs/superpowers/specs/2026-12-01-v4.0.0-time-varying-clearance-design.md`.
+
+**Why.** One creatinine, the newest, set clearance for the whole course. In a patient whose creatinine doubled on day 2,
+every level from day 1 was fitted as if the kidneys had always worked at day 2's level; the fit blamed the mismatch on
+the individual's clearance or volume, and today's dose inherited the error. The external review named this its top
+clinical gap; DoseMeRx and InsightRX already vary clearance over time.
+
+### Rulings
+
+- **U25 (the user, 2026-12-01): "Step: last value holds".** Built first exactly so (commits `0092e9b`, `3416695`).
+- **The escalation.** The probe the design asked for showed the step over-predicting the held-out level for every model
+  in a creatinine that moves between draws (tables below, "Step against newest"). The brief said to escalate rather than
+  tune; Claude stopped and reported.
+- **R119 (the controller, 2026-12-01; a deviation from U25, for the user to review; the user said "keep going" without
+  choosing):**
+  1. the clearance multiplier is **interpolated in a straight line between consecutive dated draws**; the earliest holds
+     back before the first draw and the newest holds forward (projections unchanged: clearance now). Implemented as the
+     probe did: the exact piecewise-constant propagation, the line sub-stepped at `CL_SCHED_SUBSTEP_H` (0.25 h), each
+     sub-step at its midpoint's value;
+  2. **Buelga and Hughes only.** Goti 2018 (off dialysis) keeps the most recent creatinine, as v3.23.0: the probe shows no
+     held-out gain for Goti and a heavier clearance-now 90th percentile under every truth. Show the math says so in one
+     line: "Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve
+     its predictions in simulation (D36)." Dialysis null for every model, the override null;
+  3. accepted deviations (below): `levelImpliedCL` routed, the schedule not saved with profiles, the help text reworded,
+     the early-level classifier and `profileDomain`'s tail on clearance now.
+
+### What changed
+
+- **The schedule** (`clDrawsFor`, `clInterpSegments`, `clScheduleFor`). Each dated reading gives
+  m = CLpop(reading) / CLpop(most recent reading) through the model's own population function and covariate rule, reading
+  by reading: Buelga `buelgaPopPK(getBayesCrCl(scr), tbw).CL_pop` (CrCl floor 5, cap 150), Hughes
+  `hughesPopPK(getHughesCrCl(scr), ffm).TVCL` (CrCl on fat-free mass, no cap). The most recent has m = 1, so
+  `CL_ind` keeps its meaning, clearance now, read by every dosing function, the exposure matrix, the uncertainty and the
+  Next line. The segments carry their draws (`sched.draws`) for the words. null, v3.23.0's path byte for byte: a model not
+  in `CL_SCHED_MODELS` (Goti), fewer than two readings, every m within 1e-9 of 1, dialysis, the manual CrCl override.
+- **One propagation (rule 2).** `clSchedWalk` walks the course in time order through every dose start and end, every
+  schedule change and every time asked for; `predictConc1compSchedAt` and `predictConc2compSchedAt` carry the
+  compartments exactly across each piece (`kel·m`; `k10·m` with `k12`, `k21` unchanged; the 2-compartment step is the
+  closed-form 2 × 2 matrix exponential, β written as k10'·k21/α). A null schedule returns `predictConc1comp` /
+  `predictConc2comp`'s own results, untouched; those kernels are unchanged. The objectives read every level in one walk.
+- **Routed through the schedule:** the three objectives; `runBayesian`'s three fits and the result (`r.clSched`);
+  `modelAgreement`, each model its own schedule (none for Goti); `predictFittedAt` (and so `fittedAUC`, `firstDosePlan`,
+  the holds, `noSolutionHold`, `courseFinalIntervalExposure`, the HD readers, which are null on dialysis);
+  `fitDiagnostics` (residuals, the level-anchored figure, the implied CrCl); `levelImpliedCL`; print's fitted column
+  (`_prLevelRows`, now `predictFittedAt`); the chart (`drawProfileGraph`: fit, band and population prior; screen and
+  print); and the measured Hold's carried slope (`measuredHoldLevel`, `fittedTerminalRate(r, m)`, `clSchedIntegral`).
+  Steady-state closed forms (`ssCtrough2comp`, `ssPeak2comp`, `ssCurve2comp`, `evalRegimen`, `exposureMatrix`,
+  `bayesDoseOptimizer`, `regimenDecision`) describe the future at clearance now and are unchanged. The Trough module, PD,
+  CRRT, `solveIntervalK`, `fitKelFromEarlyLevel` and the HD paths are untouched.
+- **Words.** The serial-SCr note: "Clearance follows each creatinine, interpolated between draws; the dose is sized at the
+  most recent, X (time)." The same line in Copy summary, so in print. Show the math: "Clearance over the course", a row per
+  draw (drawn, SCr, the model's CrCl, population CL, individual CL; the last marked now). The AKI caution (today's
+  `changedAcrossFit`, a 0.3 mg/dL move) under a schedule: creatinine trails filtration in acute kidney injury, so clearance
+  now may already differ from what the latest creatinine implies; Rybak 2020 (Table 2, recommendation 4, B-II) recommends
+  monitoring in unstable (deteriorating or significantly improving) renal function. Without a schedule (Goti, the
+  override) the v3.23.0 caution and note stand. The chart's print caption says the curves bend between draws. The
+  serial-SCr help: "the dose is sized at the most recent SCr (on Buelga and Hughes clearance also follows each earlier SCr,
+  interpolated between draws)". Every creatinine through `fmtScr` (SUITE 53.9 still passes: no new literal mg/dL).
+
+### Calls (Claude's, for review)
+
+1. **The earliest reading holds back to the start of the course** (the design's call).
+2. **Dialysis gives no schedule for every model**, not only Goti-HD: D19's pre-dialysis creatinine may not be the newest
+   reading, which would anchor clearance now on the wrong one (accepted by R119).
+3. **The override holds every model constant**, Hughes included (the design's call).
+4. **The undated creatinine field is not placed on the timeline** (unchanged).
+5. **`levelImpliedCL` is routed through the schedule**, though the controller's recon listed it as not to be touched: it
+   reads the fitted Bayesian result, and `fitDiagnostics`' level-anchored figure computes the same quantity for Buelga;
+   one constant and one scheduled would print two clearances for one concept (accepted by R119).
+6. **The schedule is not saved with a profile**: a profile's fit travels into exported case files, and the schedule's
+   absolute draw times would bypass the case-file date shift (D33). The fingerprint already carries the serial readings
+   (accepted by R119).
+7. **The help text reworded**, and 52.4's wording pin moved with it, word for word (rule 9: no weaker).
+8. **The early-level classifier (`earlyLevelFractions`) and `profileDomain`'s tail read clearance now**: neither
+   predicts a concentration (accepted by R119).
+9. **The Models comparison fits each model on its own schedule.** So a Goti fit, unchanged itself, can read a different
+   confidence label when two readings are entered, because the Buelga row beside it now follows Buelga's schedule and the
+   spread moves (SUITE 54.4 found and pins it: the Goti fit and regimen are identical, the label and the Models alert may
+   differ). Open for the user.
+10. **Two readings at the same minute:** the later entered holds (as `selectEffectiveScr`).
+11. **`CL_SCHED_SUBSTEP_H` = 0.25 h**, named as numerical (integration mechanics, like `PD_K_FLOOR`), not a preference: it
+    orders nothing. Against RK4 of the linearly varying ODEs the error is 4.1e-5 relative at 0.25 h and 1.0e-5 at
+    0.125 h (second order); SUITE 54.2 holds it under 1e-4, far below assay precision.
+
+### The citation
+
+Checked against the guideline's text (Rybak 2020, AJHP 77:835; a private extraction, not in this repository): "patients
+with unstable (ie, deteriorating or significantly improving) renal function" is in **Table 2, recommendation 4 (B-II)**,
+and in the section's summary list it is **recommendation 5**. The note cites Table 2 by name. Found in passing and not
+changed: the MIC alert's "Rybak 2020 Rec 5" (D34) matches Table 2 numbering (the section summary numbers it 6) while
+other citations (Rec 13, the HD table) follow the section summary; the project's numbering is mixed. Recorded for the user.
+
+### Evidence
+
+- **Kernels (SUITE 54.1, 54.2).** The exact propagation on a piecewise-constant schedule against an independent RK4,
+  1- and 2-compartment, with changes inside an infusion, between doses and at a dose start: worst relative error about
+  5e-15 (gate 1e-6). The interpolated schedule against RK4 of the linearly varying ODEs: 4.1e-5 at 0.25 h, 1.0e-5 at
+  0.125 h (gate 1e-4 and a fourfold fall).
+- **Null schedule (54.3, 54.4).** Bit-identical to the old kernels and objectives over a 400-case random sweep;
+  `runBayesian` with one reading, and two that give one clearance, equal to the constant objective's fit; Goti with two
+  different readings equal to the newest alone.
+- **Multipliers (54.5).** Buelga linear in CrCl with its floor and cap; Hughes on FFM CrCl uncapped; Goti null; null
+  with one reading, one clearance, dialysis and the override.
+- **Projection (54.6).** After the most recent reading the projection is the constant one at `CL_ind`; doses given after
+  it add exactly what they add at constant clearance (superposition, < 1e-9).
+- **Engine parity against v3.23.0 (`b2338b1`): 0 differences** (225 calls; the corpus has no serial creatinine).
+- **`validate-cases.cjs docs/audit/validation-fixtures`**, before (v3.23.0) and after (v4.0.0), identical:
+  `#1 · buelga · 2 levels · CL 5.06 L/h · V 59.3 L · reference CL 4.50 (12.5%), V 50.0 (18.6%) · held-out level 9.5
+  predicted 10.9 (15%)`; held-out mean error 1.42 mg/L; #2 skipped (renal replacement). The fixture has no serial
+  creatinine.
+- **Mutants R11-1–R11-27**, all killed.
+- **Found by the browser check and fixed.** A page where no model tile was pressed has no `bState.model` and fits
+  Buelga, but the first build looked the schedule up by `bState.model`, so that fit ran without one (the Node suites
+  always set the model). The key is now the fit's own branch (`fitModelKey`); 54.7 runs a page with no model pressed and
+  R11-27 kills the old lookup. The probe fitted through `clScheduleFor` directly and was not affected.
+- **Browser checks** (the `v4.0.0` block): one reading shows none of it; two different readings show the note, the
+  Copy summary line and the Show the math table; clearance now and the daily dose move as the probe predicts for a falling
+  creatinine (Buelga, 2.0 then 1.2 mg/dL: clearance now 4.07 → 4.16 L/h, the regimen 1 g q12h both ways); print carries
+  the line; Goti says it keeps the most recent; no sideways scroll at 375 px.
+
+### The probe (`docs/audit/probe-tv-cl.cjs`)
+
+Fictional patients from each model's own prior and residual error, 400 per model per seed. Creatinine readings at 06:00
+on days 0–4 (t = −2, 22, 46, 70, 94 h), baseline 0.7–1.2 mg/dL, rising to a peak 1.8–3.0× on day 2 and falling to
+1.35–1.7× by day 4. Nine q12h doses (Buelga and Goti 1 g over 1 h, Hughes 1.5 g over 1.5 h). Levels at 23.5, 51, 71.5 and
+95.5 h with the model's published residual error. Truths: clearance follows creatinine **linearly** between draws; the
+**step** itself; clearance **leads** creatinine by 24 h. Arms: **step** (U25), **interp** (R119, the probe's own copy),
+**app** (the app's own `clScheduleFor` and objectives), **newest** (v3.23.0). Scores against the noise-free truth:
+held-out A (95.5 h, just after the day-4 draw) and B (82 h, mid-interval), from a fit of the first three levels (median
+|error|, mg/L); clearance now (fit of all four; median |error| and 90th percentile, %). Each cell: seed 20261201 / 31415.
+
+**Truth: linear between draws**
+
+| model | arm | held-out A | held-out B | CL now median % | CL now p90 % | A bias / CL bias (seed 20261201) |
+|---|---|---|---|---|---|---|
+| Buelga | step | 4.15 / 4.06 | 2.83 / 2.75 | 6.6 / 6.9 | 20.3 / 20.4 | +3.85 / +3.4 |
+| Buelga | interp | 2.67 / 2.70 | 2.16 / 2.17 | 6.1 / 6.7 | 17.0 / 19.5 | -0.16 / +0.6 |
+| Buelga | app | 2.67 / 2.70 | 2.16 / 2.17 | 6.1 / 6.7 | 17.0 / 19.5 | -0.16 / +0.6 |
+| Buelga | newest | 3.25 / 2.96 | 2.21 / 2.22 | 20.1 / 19.7 | 28.7 / 29.6 | +1.88 / -17.7 |
+| Goti | step | 4.65 / 4.65 | 3.93 / 3.89 | 17.0 / 16.0 | 49.4 / 54.6 | +3.70 / +7.8 |
+| Goti | interp | 4.10 / 3.59 | 3.41 / 3.41 | 16.6 / 16.1 | 49.5 / 53.1 | +1.27 / +7.3 |
+| Goti | app | 3.60 / 3.40 | 3.18 / 3.11 | 19.0 / 17.8 | 41.0 / 41.6 | +0.49 / -3.7 |
+| Goti | newest | 3.60 / 3.40 | 3.18 / 3.11 | 19.0 / 17.8 | 41.0 / 41.6 | +0.49 / -3.7 |
+| Hughes | step | 5.04 / 4.80 | 3.78 / 3.63 | 12.1 / 11.6 | 32.9 / 31.0 | +5.20 / +1.9 |
+| Hughes | interp | 2.63 / 2.85 | 2.52 / 2.39 | 11.4 / 11.4 | 31.0 / 31.2 | +0.61 / +2.6 |
+| Hughes | app | 2.63 / 2.85 | 2.52 / 2.39 | 11.4 / 11.4 | 31.0 / 31.2 | +0.61 / +2.6 |
+| Hughes | newest | 2.74 / 2.96 | 2.48 / 2.54 | 15.0 / 16.5 | 30.3 / 31.0 | -0.07 / -7.8 |
+
+**Truth: the step (the step arm is the true model)**
+
+| model | arm | held-out A | held-out B | CL now median % | CL now p90 % | A bias / CL bias (seed 20261201) |
+|---|---|---|---|---|---|---|
+| Buelga | step | 2.53 / 2.42 | 2.05 / 2.14 | 7.4 / 6.8 | 20.1 / 20.7 | +0.06 / +2.0 |
+| Buelga | interp | 3.23 / 3.25 | 2.44 / 2.29 | 8.4 / 8.2 | 19.5 / 19.9 | -2.95 / -2.2 |
+| Buelga | app | 3.23 / 3.25 | 2.44 / 2.29 | 8.4 / 8.2 | 19.5 / 19.9 | -2.95 / -2.2 |
+| Buelga | newest | 2.76 / 2.66 | 2.83 / 2.38 | 20.8 / 22.0 | 31.8 / 31.6 | -1.30 / -19.2 |
+| Goti | step | 4.05 / 3.88 | 3.52 / 3.28 | 16.8 / 16.5 | 49.8 / 54.1 | +1.75 / +7.9 |
+| Goti | interp | 3.50 / 4.01 | 3.22 / 3.21 | 17.1 / 17.3 | 49.9 / 51.2 | -0.34 / +6.5 |
+| Goti | app | 3.45 / 3.66 | 2.88 / 3.48 | 20.5 / 19.9 | 45.0 / 40.6 | -1.11 / -3.7 |
+| Goti | newest | 3.45 / 3.66 | 2.88 / 3.48 | 20.5 / 19.9 | 45.0 / 40.6 | -1.11 / -3.7 |
+| Hughes | step | 2.63 / 2.54 | 2.43 / 2.28 | 12.3 / 11.9 | 33.6 / 30.9 | +0.68 / +2.4 |
+| Hughes | interp | 3.25 / 3.11 | 2.64 / 2.32 | 12.2 / 11.9 | 31.6 / 31.6 | -3.03 / +0.2 |
+| Hughes | app | 3.25 / 3.11 | 2.64 / 2.32 | 12.2 / 11.9 | 31.6 / 31.6 | -3.03 / +0.2 |
+| Hughes | newest | 3.24 / 3.10 | 3.15 / 3.09 | 16.6 / 17.8 | 32.3 / 32.4 | -3.17 / -9.9 |
+
+**Truth: clearance leads creatinine by 24 h**
+
+| model | arm | held-out A | held-out B | CL now median % | CL now p90 % | A bias / CL bias (seed 20261201) |
+|---|---|---|---|---|---|---|
+| Buelga | step | 5.04 / 4.99 | 5.18 / 4.84 | 9.8 / 10.3 | 28.0 / 24.9 | +5.53 / +10.3 |
+| Buelga | interp | 2.34 / 2.24 | 2.82 / 2.74 | 8.5 / 9.1 | 23.4 / 21.8 | +0.74 / +8.2 |
+| Buelga | app | 2.34 / 2.24 | 2.82 / 2.74 | 8.5 / 9.1 | 23.4 / 21.8 | +0.74 / +8.2 |
+| Buelga | newest | 3.02 / 2.88 | 2.42 / 2.43 | 14.0 / 13.6 | 25.1 / 24.3 | +2.54 / -12.1 |
+| Goti | step | 6.12 / 6.11 | 5.63 / 5.42 | 17.4 / 14.6 | 60.0 / 49.0 | +5.63 / +14.1 |
+| Goti | interp | 4.69 / 4.19 | 4.60 / 4.28 | 16.5 / 14.3 | 61.5 / 48.0 | +2.45 / +15.3 |
+| Goti | app | 4.15 / 3.66 | 3.42 / 3.16 | 18.6 / 16.0 | 48.2 / 39.7 | +1.12 / +4.6 |
+| Goti | newest | 4.15 / 3.66 | 3.42 / 3.16 | 18.6 / 16.0 | 48.2 / 39.7 | +1.12 / +4.6 |
+| Hughes | step | 8.72 / 8.02 | 7.81 / 7.30 | 13.2 / 12.4 | 35.0 / 35.0 | +9.45 / +2.4 |
+| Hughes | interp | 4.05 / 3.78 | 4.56 / 4.41 | 11.2 / 11.1 | 33.0 / 35.7 | +3.66 / +7.6 |
+| Hughes | app | 4.05 / 3.78 | 4.56 / 4.41 | 11.2 / 11.1 | 33.0 / 35.7 | +3.66 / +7.6 |
+| Hughes | newest | 3.08 / 3.35 | 2.54 / 2.71 | 12.2 / 12.3 | 27.9 / 28.1 | +1.95 / -2.0 |
+
+Read plainly (the step-against-newest columns are the escalation's numbers, re-run on the same seeds):
+
+- **The app reproduces the probe's interpolation exactly** for Buelga and Hughes, and the newest-creatinine fit for Goti,
+  under every truth at both seeds.
+- **Linear truth** (no arm exactly right): interpolation beats the step everywhere, and beats the newest creatinine on
+  held-out A and on clearance now for Buelga and Hughes; held-out B is about level (Hughes 2.52 / 2.39 against
+  2.48 / 2.54). The newest creatinine reads Buelga's clearance now 18% low on average.
+- **Step truth** (the step is the true model): the step wins the held-out levels, as it must. Interpolation then over-
+  corrects at A (bias about −3 mg/L) and is worse than the newest creatinine there for Buelga (3.23 against 2.76) and level
+  for Hughes, but keeps the large gain in clearance now (Buelga 8.4% against 20.8%; Hughes 12.2% against 16.6%).
+- **Lead truth** (filtration moves 24 h before creatinine): Buelga's interpolation is best at A and in clearance now and
+  slightly worse at B (2.82 against 2.42). **Hughes's is worse than the newest creatinine at both held-out points (A 4.05
+  against 3.08; B 4.56 against 2.54) and in the clearance-now tail (p90 33.0 against 27.9)**, though its median is a
+  little better (11.2 against 12.2). No arm models creatinine kinetics; a lag this large favours the single newest value
+  for the next level.
+- **Goti**: no schedule beat the newest creatinine on held-out levels under any truth, and both schedules had a heavier
+  clearance-now tail (p90 48–62% against 40–48%). So Goti keeps the newest creatinine (R119).
+
+Nothing was tuned to these tables; the seeds and designs are the first ones run.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **789 / 789 pass** (`EXPECTED_TOTAL` 789: + 54.1–54.11), also under `TZ=Pacific/Auckland`
+  and `TZ=UTC`. 52.4's wording pin and 51.5's case-file version pin moved with the release (no weaker); the version pins
+  accept 4.0.
+- `phase3_simulation.cjs`: 21 / 21. `phase4_regimen_validation.cjs`: 49 / 49.
+- `node docs/audit/engine-parity.cjs --ref b2338b1`: **225 calls compared, 0 differences** (the corpus has no serial
+  creatinine; every objective called without a schedule is v3.23.0's, bit for bit).
+- `node docs/audit/mutation.cjs`: **224 of 224 killed**, 0 survived, 0 timed out.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **301 / 301, 0 console problems**
+  (the first full run stopped on a navigation timeout under load, re-run; the second found the model-key fault above,
+  fixed and re-run).
+- `validate-cases.cjs docs/audit/validation-fixtures`: identical before and after (above).
+
+### Open for the user
+
+- **U25 or R119**: the step you chose, or interpolation between draws (the tables above).
+- **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9).
+- The project's mixed Rybak numbering (above).
