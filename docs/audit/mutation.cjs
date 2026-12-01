@@ -767,6 +767,19 @@ const MUTANTS = [
     find: "<input type=\"number\" id=\"b-mic\" value=\"1\" min=\"0.5\" max=\"2\" step=\"0.5\">", replace: "<input type=\"number\" id=\"b-mic\" value=\"2\" min=\"0.5\" max=\"2\" step=\"0.5\">" },
   { id: "R14-31", what: "the model tiles stack in one column on a phone again [57.12]",
     find: "  /* Two by two at every width since v4.3.0 (D39)", replace: "  @media (max-width: 420px) { .model-grid { grid-template-columns: 1fr; } }\n  /* Two by two at every width since v4.3.0 (D39)" },
+  // ── v4.3.1: the deferred fixes (SUITE 58) ──
+  { id: "R15-1", what: "the band's key stays on beside an empty chart [58.3]",
+    find: "if (bandKey) bandKey.style.display = allDoses.length ? '' : 'none';", replace: "if (bandKey) bandKey.style.display = '';" },
+  { id: "R15-2", what: "the band's key shows at first render for a severe-renal start [58.3]",
+    find: "id=\"b-band-legend\"${start && r.lowCrClHold ? ' style=\"display:none\"' : ''}", replace: "id=\"b-band-legend\"" },
+  { id: "R15-3", what: "the methods bar can wrap three and one again (a third of the bar as the least track) [58.4]",
+    find: "minmax(clamp(25%, (560px - 100%) * 999, 50%), 1fr)", replace: "minmax(clamp(25%, (560px - 100%) * 999, 33%), 1fr)" },
+  { id: "R15-4", what: "the grid rule reaches the two-button scenario bar again [58.4]",
+    find: ".calc-mode-bar[aria-label=\"Calculation mode\"] { display: grid;", replace: ".calc-mode-bar { display: grid;" },
+  { id: "R15-5", what: "a start forms without a height (readBayesPatient no longer needs one) [58.1]",
+    find: "if (!(age > 0) || !(scr > 0) || !(tbw > 0) || !(ht > 0)) return null;", replace: "if (!(age > 0) || !(scr > 0) || !(tbw > 0)) return null;" },
+  { id: "R15-6", what: "the version stays 4.3.0 [58.5]",
+    find: "const APP_VERSION = '4.3.1';", replace: "const APP_VERSION = '4.3.0';" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];

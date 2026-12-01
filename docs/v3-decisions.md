@@ -4577,3 +4577,58 @@ is this build's method, before and after.) At 1280 px the column is its own scro
   regimen with the entry notes) and the phone layout that reaches the third in AUC Precision (call 5: 33.7%, 9 px inside the
   goal).
 - Whether the PK model gist should say "suggested" for some model in the Trough module (call 6: there is none today).
+
+## D40 — The fixes deferred from v4.2.0 and v4.3.0 (2026-12-01, v4.3.1)
+
+Not clinically validated. Patch: fixes only. The user asked on 2026-12-01 to "fix all these issues, push and deploy" after
+the v4.3.0 hand-over listed its deferred minors. No dose, default, id or engine result changes (engine parity 0 against
+`83eac1e`).
+
+### What each issue was, and what was done
+
+1. **"Random level" alone on a second row (Trough mode row, desktop).** The 373 px desktop column held three of the four
+   nowrap labels, so the row broke three and one. The methods bar is now a grid whose least track is a quarter of the bar
+   while the bar is 560 px or wider and half of it below (`clamp(25%, (560px - 100%) * 999, 50%)` under `auto-fill`), so
+   it is four in a row (742 px column, 800 px window) or two by two (the desktop column and the phone), never three and
+   one. The rule selects `.calc-mode-bar[aria-label="Calculation mode"]`; the Random level scenario bar (two buttons, the
+   same class) keeps its rules **(call: two by two in the desktop column, not one row of four smaller labels)**.
+2. **AUC Precision sat 9 px inside v4.3.0's one-third phone goal.** At ≤ 600 px the input column's sections are 16 px
+   apart (22 px from 601 px; the desktop is unchanged). At 375 px with an empty form the run button is now 1,681 px from
+   the column's top in AUC Precision (36.2% nearer than v4.2.0's 2,633; 74 px inside the goal) and 1,645 px in
+   Trough-Based (39.4% nearer than 2,716) **(call: spacing, not another fold)**.
+3. **The browser harness read Playwright's private `Locator._selector`.** It now records each locator's selector as it is
+   made (a `WeakMap` filled by wrappers on `page.locator` and on a locator's `locator`, `first`, `last`, `nth` and
+   `filter`), and the fold helper reads that. Behaviour unchanged: the existing 328 checks pass.
+4. **The "80% range (simulated)" key beside the empty chart** (the severe-renal hold with no dose given draws no dose,
+   so no curve and no band). The key (`#b-band-legend`) is hidden at render for a severe-renal start and on every redraw
+   while no dose is drawn; ticking "Project next doses" draws doses and brings it back.
+5. **"Then Starting regimen" with a capital S** was already fixed in v4.3.0 (`thenJoined`, 57.11); nothing to do.
+6. **A start with no height and no ICU tick (BMI unknown, no Rec 12 loading dose, no reason shown).** It cannot happen in
+   use: AUC Precision needs a height for Cockcroft-Gault (`readBayesPatient` returns null without one) and refuses ("Could
+   not calculate CrCl") before a start is formed, so a start's BMI is always known. A note was written and then taken out
+   as unreachable; 58.1, the browser check and mutant R15-5 pin the refusal instead, so the question returns if a height
+   ever becomes optional.
+
+Still open for the user (not a defect): Goti's confidence label in the Models comparison with two dated creatinine
+readings (D36 call 9).
+
+### Evidence
+
+- **SUITE 58 (58.1–58.5):** a start always has a height (the refusal precedes the start; `readBayesPatient` without a
+  height); the loading-dose kinds for a start with a height; the band key's render and redraw rules; the methods-bar grid
+  rule and the scenario bar's rules; the version. 57.12's version pin accepts 4.3.x.
+- **Mutants R15-1–R15-6**, all killed.
+- **Browser** (the `v4.3.1` block, real input under the CSP): the mode row two by two at 1440 px and at 375 px; the
+  scenario bar on one row; no height refused before any start; a start with a height and BMI 25 has no loading dose; the
+  severe-renal start with no "80% range" key, and the key back once "Project next doses" draws doses; nothing sideways.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **833 / 833 pass**, exit 0 (`EXPECTED_TOTAL` 833: + 58.1–58.5); also under `TZ=UTC` and
+  `TZ=Pacific/Auckland`, exit 0.
+- `phase3_simulation.cjs`: exit 0. `phase4_regimen_validation.cjs`: exit 0.
+- `node docs/audit/engine-parity.cjs --ref 83eac1e`: **225 calls compared, 0 differences**, exit 0.
+- `node docs/audit/mutation.cjs`: **318 of 318 killed**, 0 survived, 0 timed out (970 s), exit 0.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **335 / 335, 0 console problems**,
+  exit 0 (seven `v4.3.1` checks).

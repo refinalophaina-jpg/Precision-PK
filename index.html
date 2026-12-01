@@ -1261,6 +1261,11 @@
   @media (max-width: 420px) {
     .calc-mode-bar { display: grid; grid-template-columns: 1fr 1fr; }
   }
+  /* v4.3.1: the four methods sit four in a row when the bar holds four whole labels (about 540 px), otherwise two by two,
+     never three and one ("Random level" sat alone on a second row in the 373 px desktop column). The track's least width
+     is a quarter of the bar while the bar is 560 px or wider and half of it below, so auto-fill makes 4 or 2 columns. The
+     Random level scenario bar (two buttons) keeps the rules above. */
+  .calc-mode-bar[aria-label="Calculation mode"] { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(25%, (560px - 100%) * 999, 50%), 1fr)); }
   .calc-mode-hint { font-size:var(--fs-xs); color:var(--text-muted); margin-bottom:14px; line-height:1.5; }
 
   /* ─── RESPONSIVE ─── */
@@ -1271,7 +1276,9 @@
     .header { padding-inline: 20px; gap: 12px; }   /* one row; see the track C block for phones */
   }
   @media (max-width: 600px) {
-    .panel-left { padding: 20px 16px; }
+    /* v4.3.1: 16 px between the input column's sections on a phone (22 from 601 px), with its 16 px side gutter. AUC
+       Precision's form sat only 9 px inside v4.3.0's one-third goal; this takes about 60 px off each module. */
+    .panel-left { padding: 20px 16px; gap: 16px; }
     .panel-right { padding: 20px 16px; }
     /* .result-row reflows on its own (auto-fit); no override needed. */
     .rec-dose { font-size:var(--fs-xl); }
@@ -2922,7 +2929,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.3.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.3.1</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2953,7 +2960,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.3.0</div>
+  <div class="header-tag">Vancomycin TDM v4.3.1</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4462,7 +4469,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.3.0';
+const APP_VERSION = '4.3.1';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -18661,7 +18668,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
         <canvas id="b-profile-canvas" role="img" aria-label="${escHtml('Concentration–time curve. ' + summary)}"></canvas>
         <figcaption class="vx-legend profile-legend">
           ${start ? '' : '<span class="legend-item"><i class="lg lg-ind"></i>Posterior prediction</span>'}
-          <span class="legend-item"><i class="lg lg-band${start ? ' lg-band-proj' : ''}"></i>80% range (simulated)</span>
+          <span class="legend-item" id="b-band-legend"${start && r.lowCrClHold ? ' style="display:none"' : ''}><i class="lg lg-band${start ? ' lg-band-proj' : ''}"></i>80% range (simulated)</span>
           ${start ? '' : '<span class="legend-item"><i class="lg lg-pop"></i>Population prior</span>'}
           ${nLev ? `<span class="legend-item"><i class="lg lg-lv"></i>Measured concentration</span>
           <span class="legend-item"><i class="lg lg-ring"></i>Fit at each level</span>` : ''}
@@ -19499,6 +19506,10 @@ function refreshProfileGraph() {
   // as k82 last re-planned it (bState.holdFor).
   const course = profileCourseDoses(r, answerHoldPlanOf(r), projDoses);
   const allDoses = course.doses;
+  // v4.3.1: the band's key only while a curve is drawn. The severe-renal hold with no dose given draws no dose (and so no
+  // band) until "Project next doses" is ticked; its key said "80% range" beside an empty chart.
+  const bandKey = document.getElementById('b-band-legend');
+  if (bandKey) bandKey.style.display = allDoses.length ? '' : 'none';
   // A new result arrives once; a redraw of the same one (theme, resize, a toggle) does not.
   const arrive = r !== _profileArrivedFor && profileMotionOK();
   _profileArrivedFor = r;

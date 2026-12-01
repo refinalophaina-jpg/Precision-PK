@@ -156,6 +156,26 @@ async function enterCourse(page) {
     proto.goto = async function (url, opts) { const r = await goto.call(this, url, opts); await toTrough(this, url); return r; };
     proto.reload = async function (opts) { const r = await reload.call(this, opts); await toTrough(this); return r; };
   }
+  // v4.3.1: the selector each locator was made from, recorded here as it is made (page.locator, then locator / first /
+  // last / nth / filter on a locator), so the fold helper below reads no Playwright private field (it read
+  // Locator._selector until v4.3.1).
+  const selOf = new WeakMap();
+  {
+    const pproto = Object.getPrototypeOf(page), lproto = Object.getPrototypeOf(page.locator('body'));
+    const pageLocator = pproto.locator;
+    pproto.locator = function (sel, opts) { const l = pageLocator.call(this, sel, opts); if (typeof sel === 'string') selOf.set(l, sel); return l; };
+    const subLocator = lproto.locator;
+    lproto.locator = function (sel, opts) {
+      const l = subLocator.call(this, sel, opts);
+      if (typeof sel === 'string') selOf.set(l, selOf.has(this) ? selOf.get(this) + ' >> ' + sel : sel);
+      return l;
+    };
+    for (const m of ['first', 'last', 'nth', 'filter']) {
+      const o = lproto[m];
+      if (typeof o !== 'function') continue;
+      lproto[m] = function (...a) { const l = o.apply(this, a); if (selOf.has(this)) selOf.set(l, selOf.get(this)); return l; };
+    }
+  }
   // v4.3.0 (D39): optional settings sit in closed folds (details.form-fold). Before a flow presses, types into or chooses in
   // a control inside a closed fold, it opens the fold with a real click on its summary, outermost first, as a pharmacist
   // does. Nothing else changes: what a flow then checks is checked as before. The v4.3.0 block reads the folds' own state
@@ -175,8 +195,9 @@ async function enterCourse(page) {
     // A flow that picks "the one on screen" (a ':visible' selector, e.g. the shown module's profile Save) finds nothing while
     // that control sits in a closed fold: the folds of the module on screen that hold a match are opened first.
     const foldsHolding = (loc) => {
-      const css = String(loc._selector || '').split(' >> ')[0].replace(/:visible/g, '');
-      if (!/:visible/.test(String(loc._selector || '')) || !css) return Promise.resolve([]);
+      const sel = String(selOf.get(loc) || '');
+      const css = sel.split(' >> ')[0].replace(/:visible/g, '');
+      if (!/:visible/.test(sel) || !css) return Promise.resolve([]);
       return loc.page().evaluate((css) => {
         const shell = [...document.querySelectorAll('.app-shell')].find(s => s.getClientRects().length);
         if (!shell) return [];
@@ -4186,6 +4207,55 @@ async function enterCourse(page) {
     results.cloudflareInjected = (results.cloudflareInjected || 0) + pAttr.injected;
     results.problems.push(...pAttr.kept);
     await pctx.close();
+  }
+  // ── v4.3.1: the fixes deferred from v4.2.0 and v4.3.0. Real clicks and keystrokes under the CSP. Fictional: 62 M, 80 kg,
+  // SCr 1.0, no height then 178 cm, nothing in the course table; then 85 M, 50 kg, SCr 8.0 (CrCl under 10 mL/min).
+  {
+    const xctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const x = await xctx.newPage();
+    const xProblems = watch(x, 'v4.3.1');
+    await x.goto(BASE + '?v=pw431-' + Date.now(), { waitUntil: 'networkidle' });
+    // The Trough mode row at the workstation width: two by two, never three and one.
+    const rowOf = (pg) => pg.evaluate(() => [...document.querySelectorAll('.calc-mode-bar > .calc-mode-btn')].filter(b => b.getClientRects().length).map(b => Math.round(b.getBoundingClientRect().top)));
+    const deskRow = await rowOf(x);
+    ok('v4.3.1: at 1440 px the Trough mode row is two by two ("Random level" never alone on a second row)',
+       deskRow.length === 4 && deskRow[0] === deskRow[1] && deskRow[2] === deskRow[3] && deskRow[2] > deskRow[0], JSON.stringify(deskRow));
+    await x.locator('#mode-btn-randomlevel').click(); await x.waitForTimeout(200);
+    const scen = await x.evaluate(() => ['rl-btn-firstdose', 'rl-btn-ss'].map(id => { const r = document.getElementById(id).getBoundingClientRect(); return [Math.round(r.top), Math.round(r.width)]; }));
+    ok('v4.3.1: the Random level scenario bar (two buttons) still sits on one row', scen[0][0] === scen[1][0] && scen[0][1] > 0, JSON.stringify(scen));
+    await x.locator('#mode-btn-initial').click();
+    await x.locator('[data-onclick="k2"]').click();
+    await typeInto(x, '#b-age', '62'); await typeInto(x, '#b-tbw', '80'); await typeInto(x, '#b-scr', '1.0');
+    await x.locator('[data-onclick="k39"]').click();
+    const read = () => x.evaluate(() => { const txt = (q) => ((document.querySelector(q) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+      const band = document.getElementById('b-band-legend');
+      return { verdict: txt('#b-results .vx-verdict'), summary: bState.summaryText || '', band: band ? getComputedStyle(band).display : 'missing', hold: !!(bState.result && bState.result.lowCrClHold) }; });
+    const runIt = async () => { await x.locator('[data-onclick="k47"]').click(); await x.waitForSelector('#b-results .vx-verdict', { timeout: 20000 }); await x.waitForTimeout(500); return read(); };
+    await x.locator('[data-onclick="k47"]').click(); await x.waitForTimeout(600);
+    const noHt = await x.evaluate(() => ({ err: ((document.getElementById('fe-auc') || {}).textContent || '').replace(/\s+/g, ' ').trim(), result: !!(bState.result) }));
+    ok('v4.3.1: with no height AUC Precision refuses before any start (Cockcroft-Gault needs it), so a start\'s BMI is always known',
+       /Could not calculate CrCl/.test(noHt.err) && !noHt.result, JSON.stringify(noHt));
+    await typeInto(x, '#b-height', '178');
+    const b = await runIt();
+    ok('v4.3.1: with a height (BMI 25), no ICU tick and no infusion, the start has no loading dose and reads as in v4.2.0',
+       !/Loading dose/.test(b.verdict + b.summary) && b.summary.startsWith('Starting regimen (population estimate), no dose given yet: '), b.verdict.slice(0, 200) + ' | ' + b.summary.slice(0, 120));
+    // The severe-renal hold with no dose given: an empty chart and no "80% range" key, until the projection draws doses.
+    await typeInto(x, '#b-age', '85'); await typeInto(x, '#b-tbw', '50'); await typeInto(x, '#b-scr', '8.0');
+    const c = await runIt();
+    ok('v4.3.1: the severe-renal hold with no dose given shows no "80% range" key beside its empty chart',
+       c.hold && c.band === 'none' && /No empiric maintenance regimen/.test(c.verdict), JSON.stringify({ hold: c.hold, band: c.band, v: c.verdict.slice(0, 120) }));
+    await x.locator('#b-proj-fwd').check(); await x.waitForTimeout(500);
+    const d = await read();
+    ok('v4.3.1: ticking "Project next doses" draws doses and brings the key back', d.band !== 'none' && d.band !== 'missing', d.band);
+    // 375 px: the mode row two by two, nothing sideways.
+    await x.setViewportSize({ width: 375, height: 812 }); await x.locator('[data-onclick="k1"]').click(); await x.waitForTimeout(300);
+    const phoneRow = await rowOf(x), wide = await x.evaluate(() => document.scrollingElement.scrollWidth);
+    ok('v4.3.1: at 375 px the Trough mode row is two by two and nothing scrolls sideways',
+       phoneRow.length === 4 && phoneRow[0] === phoneRow[1] && phoneRow[2] === phoneRow[3] && phoneRow[2] > phoneRow[0] && wide <= 375, JSON.stringify({ phoneRow, wide }));
+    const xAttr = await attributeInjected(x, xProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + xAttr.injected;
+    results.problems.push(...xAttr.kept);
+    await xctx.close();
   }
   await browser.close();
 

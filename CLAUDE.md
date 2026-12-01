@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,420 lines / ~1.42 MB (2026-12-01, v4.3.0).
+~22,430 lines / ~1.42 MB (2026-12-01, v4.3.1).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -343,6 +343,16 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
 - **The Trough result placeholder** says what each renal-replacement mode gives, with no CrCl or AUC₂₄ promise off
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
+
+**v4.3.1 (D40): the deferred fixes (2026-12-01).** Not clinically validated. Patch, presentation only (engine parity 0).
+- **Methods bar:** `.calc-mode-bar[aria-label="Calculation mode"]` is a grid of 4 or 2 columns (`clamp(25%, (560px - 100%)
+  * 999, 50%)` under `auto-fill`), never three and one; the Random level scenario bar keeps the flex rules.
+- **Phone:** `.panel-left` gap 16 px at ≤ 600 px (22 above). At 375 px the run button is 1,645 px (Trough) and 1,681 px (AUC)
+  from the column's top.
+- **Band key** `#b-band-legend`: hidden while no dose is drawn (the severe-renal start), set in `refreshProfileGraph`.
+- **A start always has a height:** `readBayesPatient` needs one, so the CrCl refusal precedes any start (58.1, R15-5).
+- **Harness:** a `WeakMap` of selectors recorded as locators are made; no `Locator._selector`.
+- SUITE 58 (58.1–58.5), mutants R15-1–R15-6, seven browser checks; engine parity 0 against `83eac1e`.
 
 **v4.3.0 (D39): the input forms (2026-12-01).** Not clinically validated. Presentation only (minor): engine parity 0, no
 default and no id a harness, profile or case file reads changes (`docs/audit/v4.2.0-form-snapshot.json`, `form-snapshot.cjs`).
