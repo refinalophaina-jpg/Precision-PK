@@ -17251,7 +17251,7 @@ function clSchedGotiNoted(r) {
   return !!(r && r.model === 'goti' && !r.dial && c && c.serialN >= 2 && c.crclSource !== 'manual override');
 }
 function clSchedMathHTML(r) {
-  if (clSchedGotiNoted(r)) return `<li><strong>Clearance over the course.</strong> Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation (D36).</li>`;
+  if (clSchedGotiNoted(r)) return `<li><strong>Clearance over the course.</strong> Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation.</li>`;
   const rows = clSchedRows(r);
   if (!rows.length) return '';
   const crclHead = r.model === 'hughes' ? 'CrCl on fat-free mass' : 'CrCl';

@@ -3861,7 +3861,7 @@ async function enterCourse(page) {
     await t.locator('[data-onclick="k34"]').click();
     const goti = await run();
     ok('v4.0.0: on Goti 2018 the fit keeps the most recent creatinine and Show the math says so in one line',
-       !goti.sched && /Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation \(D36\)\./.test(goti.math)
+       !goti.sched && /Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation\./.test(goti.math)
        && goti.rows === 0 && !/Clearance follows each creatinine/.test(goti.summary), goti.math.slice(0, 400));
     await t.locator('[data-onclick="k33"]').click(); await run();
     await t.setViewportSize({ width: 375, height: 812 }); await t.waitForTimeout(300);

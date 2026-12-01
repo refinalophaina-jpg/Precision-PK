@@ -12647,7 +12647,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(cells.length === 2 && cells[0].indexOf(`${(tv.r.CL_pop * d[0].m).toFixed(2)} L/h</td><td>${(tv.r.CL_ind * d[0].m).toFixed(2)} L/h`) >= 0, `population and individual CL at each draw: ${cells}`);
     // Goti: one plain line, no table.
     const g = run54('goti', { scrRows: rows });
-    assert(/Clearance over the course\. Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation \(D36\)\./.test(g.text) && !/vx-clsched/.test(g.html)
+    assert(/Clearance over the course\. Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation\./.test(g.text) && !/vx-clsched/.test(g.html)
       && !/Clearance follows each creatinine/.test(g.html + g.summary), 'Goti line');
     // The AKI caution: the reading nearest the last dose (13 Nov 08:00) differs from the newest by 0.3 or more.
     const aki = run54('buelga', { scrRows: [['1.0', '2026-11-13', '07:00'], ['1.9', '2026-11-14', '06:00']] });
