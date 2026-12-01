@@ -12597,6 +12597,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       && /predictConc2compSchedAt\(doses, levels\.map\(l => l\.timeH\), k10, k12, k21, Vc, sched\)/.test(bodyOf54('burtonObj3D') + bodyOf54('burtonObj3D_hughes')), 'the objectives: every level in one walk');
     assert((bodyOf54('drawProfileGraph').match(/Sched\([^)]*, sched\)/g) || []).length === 6, 'the chart: fit, band and prior');
     assert(/clSched: r\.clSched \|\| null, sessions/.test(bodyOf54('refreshProfileGraph')), 'the screen chart is handed the schedule');
+    assert(/const sched = opts\.clSched \|\| null;/.test(bodyOf54('drawProfileGraph')), 'the chart reads the schedule it is handed');
     assert(/held: course\.held, clSched: r\.clSched \|\| null \}/.test(src54), 'the print chart is handed the schedule');
     const ma = bodyOf54('modelAgreement');
     assert(/doses,levels,sch\.buelga\)/.test(ma) && /doses,levels,onHD \? null : sch\.goti\)/.test(ma) && /doses,levels,sch\.hughes\)/.test(ma), 'each Models fit its own schedule');
