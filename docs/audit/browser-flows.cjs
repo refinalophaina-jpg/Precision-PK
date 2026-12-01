@@ -3951,6 +3951,80 @@ async function enterCourse(page) {
     results.problems.push(...cAttr.kept);
     await cctx.close();
   }
+  // ── v4.2.0 (D38): a starting regimen with no dose given. Real clicks and keystrokes under the CSP. Fictional: 62 M,
+  // 80 kg, 178 cm, SCr 1.0; nothing in the course table.
+  {
+    const sctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const s = await sctx.newPage();
+    const sProblems = watch(s, 'v4.2.0');
+    await s.goto(BASE + '?v=pw420-' + Date.now(), { waitUntil: 'networkidle' });
+    await s.locator('[data-onclick="k2"]').click();
+    const placeholder = await s.evaluate(() => (document.getElementById('b-placeholder') || {}).textContent || '');
+    await typeInto(s, '#b-age', '62'); await typeInto(s, '#b-tbw', '80'); await typeInto(s, '#b-height', '178'); await typeInto(s, '#b-scr', '1.0');
+    await s.locator('[data-onclick="k39"]').click();
+    await s.locator('#b-icu').scrollIntoViewIfNeeded(); await s.locator('#b-icu').check();
+    const read = () => s.evaluate(() => { const r = bState.result, rec = r && r.rec, txt = (q) => ((document.querySelector(q) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+      return { start: !!(r && r.start), load: r && r.start && r.start.load ? r.start.load.mg : null, dose: rec && rec.dose, tau: rec && rec.tau, ci: !!(rec && rec.ci), now: r && r.fitNowH,
+        all: txt('#b-results'), verdict: txt('#b-results .vx-verdict'), first: txt('#b-first-readout'), next: txt('#b-results .vx-next'), summary: bState.summaryText || '',
+        legend: (document.getElementById('b-proj-legend') || { style: {} }).style.display, legendText: txt('#b-proj-legend') }; });
+    const clockOf = (h) => s.evaluate((h) => fmtClock(h), h);
+    const runIt = async () => { await s.locator('[data-onclick="k47"]').click(); await s.waitForSelector('#b-results .rec-dose', { timeout: 20000 }); await s.waitForTimeout(500); return read(); };
+    const a = await runIt();
+    const iS = a.verdict.indexOf('Starting regimen (population estimate): no dose given yet'), iL = a.verdict.indexOf('Loading dose 2.25 g IV over 2.5 h'), iR = a.verdict.indexOf('1.25 g IV q12h');
+    ok('v4.2.0: with no dose entered, Run gives a starting regimen, not a refusal; the placeholder says so',
+       a.start && /With no dose entered yet, Run gives a starting regimen/.test(placeholder) && !/Add at least one dose/.test(a.all) && /Population estimate — No dose and no level yet/.test(a.all),
+       placeholder.slice(0, 160) + ' | ' + a.verdict.slice(0, 200));
+    ok('v4.2.0: ICU ticked, the loading dose (27.5 mg/kg, Rec 10, at most 3 g) leads, above the regimen and not folded into it',
+       a.load === 2250 && iS >= 0 && iL > iS && iR > iL && /20–35 mg\/kg that Rybak 2020 summary Rec 10 \(Table 2 item 12\), B-II/.test(a.verdict) && /at most 3 g \(summary Rec 11\)/.test(a.verdict),
+       `${iS} ${iL} ${iR} ${a.verdict.slice(0, 400)}`);
+    const want1 = `Loading dose ${await clockOf(a.now)} · maintenance ${await clockOf(a.now + a.tau)} · then`;
+    ok('v4.2.0: the first-dose line gives the loading dose now and maintenance one interval after it starts; the curve draws the plan as a projection',
+       a.first.startsWith(want1) && a.legend === '' && /Projected doses \(population estimate\)/.test(a.legendText) && !/Posterior prediction|Population prior/.test(a.all) && (await canvasInk(s, '#b-profile-canvas')).painted > 0,
+       `${a.first} | want ${want1} | legend ${a.legend} ${a.legendText}`);
+    // k82 by real input: the first dose three hours later moves the loading dose and maintenance together.
+    await s.locator('[data-onclick="k83"]').click();
+    const later = await s.evaluate((h) => { const d = new Date((h + 3) * 3600000), p = (v) => String(v).padStart(2, '0');
+      return [`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, `${p(d.getHours())}:${p(d.getMinutes())}`]; }, a.now);
+    await s.locator('#b-first-date').fill(later[0]); await s.locator('#b-first-date').dispatchEvent('change');
+    await typeInto(s, '#b-first-time', later[1]); await s.locator('#b-first-time').press('Tab'); await s.waitForTimeout(400);
+    const laterH = await s.evaluate(([d, t]) => new Date(`${d}T${t}`).getTime() / 3600000, later);
+    const moved = await read();
+    ok('v4.2.0: a chosen first-dose time (real input) moves the loading dose and maintenance together',
+       moved.first.startsWith(`Loading dose ${await clockOf(laterH)} · maintenance ${await clockOf(laterH + a.tau)}`), moved.first);
+    const paper = await s.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); return ((document.getElementById('print-report') || {}).textContent || '').replace(/\s+/g, ' '); });
+    ok('v4.2.0: print and Copy summary say "starting regimen (population estimate)" and give the loading dose',
+       /Starting regimen \(population estimate\): no dose given yet\s*Loading dose 2\.25 g IV over 2\.5 h/.test(paper) && /First dose\s*Loading dose/.test(paper)
+       && a.summary.startsWith('Starting regimen (population estimate), no dose given yet: loading dose 2.25 g IV over 2.5 h (27.5 mg/kg; Rybak 2020, summary Rec 10), then 1.25 g IV q12h'),
+       paper.slice(paper.indexOf('Dose recommendation'), paper.indexOf('Dose recommendation') + 300) + ' | ' + a.summary.slice(0, 160));
+    // ICU unticked, BMI 25: no loading dose; the first dose is now.
+    await s.locator('#b-icu').uncheck();
+    const b = await runIt();
+    ok('v4.2.0: neither ICU nor BMI 30, intermittent: no loading dose line; the first dose is now',
+       b.start && b.load === null && !/Loading dose/.test(b.all + b.summary) && /Starting regimen \(population estimate\): no dose given yet/.test(b.verdict) && b.first.startsWith(`${await clockOf(b.now)} · then`),
+       b.first + ' | ' + b.verdict.slice(0, 200));
+    // Continuous infusion, by a real click on the switch: Rec 7's loading dose, then the rate from its end.
+    await s.locator('.ci-switch [data-onclick="k118"][data-arg="ci"]').click();
+    await s.waitForTimeout(700);
+    const c = await read();
+    ok('v4.2.0: Continuous infusion chosen: the loading dose (17.5 mg/kg, Rec 7), then the infusion from its end; Next counts steady state from there',
+       c.ci && c.load === 1500 && /Loading dose 1\.5 g IV over 1\.5 h/.test(c.verdict) && /The infusion starts when the loading dose ends\./.test(c.verdict)
+       && c.first.startsWith(`Loading dose ${await clockOf(c.now)} · infusion from ${await clockOf(c.now + 1.5)}`) && /^Next A level at any time from/.test(c.next) && /mg\/h/.test(c.verdict),
+       c.first + ' | ' + c.next + ' | ' + c.verdict.slice(0, 300));
+    await s.setViewportSize({ width: 375, height: 812 }); await s.waitForTimeout(300);
+    const fitC = await s.evaluate(() => document.scrollingElement.scrollWidth);
+    await s.screenshot({ path: path.join(OUT, 'v420-ci-375.png') });
+    await s.locator('.ci-switch [data-onclick="k118"][data-arg="ii"]').click(); await s.waitForTimeout(700);
+    await s.locator('#b-icu').scrollIntoViewIfNeeded(); await s.locator('#b-icu').check();
+    await runIt();
+    const fitI = await s.evaluate(() => ({ page: document.scrollingElement.scrollWidth, change: Math.round((document.querySelector('[data-onclick="k83"]') || { getBoundingClientRect: () => ({ height: 0 }) }).getBoundingClientRect().height) }));
+    ok('v4.2.0: at 375 px the starting regimen, with its loading dose, and the infusion start do not scroll sideways',
+       fitC <= 375 && fitI.page <= 375, JSON.stringify({ fitC, fitI }));
+    await s.screenshot({ path: path.join(OUT, 'v420-375.png') });
+    const sAttr = await attributeInjected(s, sProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + sAttr.injected;
+    results.problems.push(...sAttr.kept);
+    await sctx.close();
+  }
   await browser.close();
 
   results.checks = checks;
