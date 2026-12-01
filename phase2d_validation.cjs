@@ -13434,7 +13434,54 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.3\.0';/.test(src57) && /Vancomycin TDM v4\.3\.0</.test(src57) && /Clinical Pharmacist Tool · v4\.3\.0</.test(src57), 'v4.3.0');
+    assert(/const APP_VERSION = '4\.3\.\d+';/.test(src57) && /Vancomycin TDM v4\.3\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.3\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 58 — v4.3.1: the fixes deferred from v4.2.0 and v4.3.0. A start always has a height (so its BMI is known); the
+// band's key hides beside an empty chart; the Trough mode row is never three and one. Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 58 — v4.3.1: deferred fixes (a start\'s height, empty-chart key, mode row)');
+  console.log(`${'─'.repeat(60)}`);
+  const fn58 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src58 = fs.readFileSync(htmlPath, 'utf8');
+  const script58 = src58.match(/<script>([\s\S]*?)<\/script>/)[1];
+
+  test('58.1 a start always has a height: AUC Precision refuses without one (Cockcroft-Gault needs it), so a start\'s BMI is known and "no loading dose" never needs a missing-height reason (the v4.2.0 deferred minor cannot arise)', () => {
+    assert(/if \(!\(age > 0\) \|\| !\(scr > 0\) \|\| !\(tbw > 0\) \|\| !\(ht > 0\)\) return null;/.test(script58.slice(script58.indexOf('function readBayesPatient('))), 'readBayesPatient needs a height');
+    const run = script58.slice(script58.indexOf('function runBayesian('));
+    const refuse = run.indexOf("if (!crcl) { showFormErrors('auc', 'Could not calculate CrCl"), start = run.indexOf('startLoadingDose({');
+    assert(refuse > 0 && start > refuse, 'the CrCl refusal comes before the start is formed');
+    const keep = sandbox.document;
+    sandbox.document = { getElementById: (k) => ({ value: { 'b-age': '62', 'b-scr': '1.0', 'b-tbw': '80', 'b-height': '' }[k] }) };
+    const keepSex = vm.runInContext('bState.sex', sandbox);
+    try { vm.runInContext("bState.sex = 'M'", sandbox); assert(fn58('readBayesPatient')() === null, 'no height, no patient'); }
+    finally { sandbox.document = keep; vm.runInContext(`bState.sex = ${JSON.stringify(keepSex)}`, sandbox); }
+  });
+
+  test('58.2 a start with a height, BMI under 30, no ICU tick and no infusion has no loading dose; ICU or BMI 30 gives one', () => {
+    assert(fn58('startLoadingDose')({ tbw: 80, htCm: 178, icu: false, ci: false }) === null, 'BMI 25');
+    assert(fn58('startLoadingDose')({ tbw: 80, htCm: 178, icu: true, ci: false }).kind === 'icu', 'ICU');
+    assert(fn58('startLoadingDose')({ tbw: 110, htCm: 175, icu: false, ci: false }).kind === 'obese', 'BMI 35.9');
+  });
+
+  test('58.3 the band\'s key hides while the chart draws no dose (the severe-renal hold with no dose given), from the first render', () => {
+    assert(/id="b-band-legend"\$\{start && r\.lowCrClHold \? ' style="display:none"' : ''\}/.test(script58), 'hidden at render for a severe-renal start');
+    const body = script58.slice(script58.indexOf('function refreshProfileGraph('));
+    assert(/const bandKey = document\.getElementById\('b-band-legend'\);\s*\n\s*if \(bandKey\) bandKey\.style\.display = allDoses\.length \? '' : 'none';/.test(body.slice(0, body.indexOf('requestAnimationFrame'))), 'toggled on every redraw from the doses drawn');
+  });
+
+  test('58.4 the Trough mode row: four columns or two, never three and one, from one grid rule; the two-button scenario bar as before', () => {
+    assert(/\.calc-mode-bar\[aria-label="Calculation mode"\] \{ display: grid; grid-template-columns: repeat\(auto-fill, minmax\(clamp\(25%, \(560px - 100%\) \* 999, 50%\), 1fr\)\); \}/.test(src58), 'the grid rule, on the methods bar');
+    assert(/<div class="calc-mode-bar" role="group" aria-label="Calculation mode">/.test(src58), 'the methods bar carries the label the rule selects');
+    assert(/\.calc-mode-bar \{ flex-wrap: wrap; \}/.test(src58) && /@media \(max-width: 420px\) \{\s*\n\s*\.calc-mode-bar \{ display: grid; grid-template-columns: 1fr 1fr; \}/.test(src58), 'the scenario bar keeps its rules');
+  });
+
+  test('58.5 the version is v4.3.1', () => {
+    assert(/const APP_VERSION = '4\.3\.1';/.test(src58) && /Vancomycin TDM v4\.3\.1</.test(src58) && /Clinical Pharmacist Tool · v4\.3\.1</.test(src58), 'v4.3.1');
   });
 }
 
@@ -13442,7 +13489,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 828;   // bump with every added or removed unit test (v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 833;   // bump with every added or removed unit test (v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);
