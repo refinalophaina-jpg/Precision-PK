@@ -5856,7 +5856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.0)\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[01])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6071,7 +6071,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.0)\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[01])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9442,7 +9442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.0)\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11168,7 +11168,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   test('46.83 README.md and CLAUDE.md list the same "Not implemented" set, the release\'s eleven items', () => {
     const want = ['session-clearance HD modelling', 'intradialytic dosing recommendations', 'a Bayesian CRRT model', 'AUC in CRRT',
-      'a level-based hybrid answer', 'SLED / PIRRT dosing beyond the guideline reference', 'continuous infusion', 'intraperitoneal dosing',
+      // v4.1.0 (D37) implements continuous infusion in AUC Precision; the item moved with it, word for word in both files.
+      'a level-based hybrid answer', 'SLED / PIRRT dosing beyond the guideline reference', 'continuous infusion outside AUC Precision or on any dialysis path', 'intraperitoneal dosing',
       'AUC or Bayesian dosing for peritoneal dialysis', 'paediatrics', 'neonates'];
     const listOf = (file) => {
       const t = fs.readFileSync(path.join(__dirname, file), 'utf8').replace(/\s+/g, ' ');
@@ -11303,7 +11304,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.0)\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11512,7 +11513,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.0)\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[01])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11648,7 +11649,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.0)\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[01])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11738,7 +11739,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.0)\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[01])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11839,7 +11840,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.0)\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[01])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11911,7 +11912,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.0)\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[01])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11943,7 +11944,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.0)\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[01])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12004,7 +12005,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.0)\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[01])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12277,7 +12278,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.0)\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[01])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12673,7 +12674,297 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.0\.0';/.test(src54), 'v4.0.0');
+    assert(/const APP_VERSION = '4\.[01]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 55 — v4.1.0: continuous infusion in AUC Precision (D37). The answer is a rate judged on Rybak 2020's
+// steady-state band (summary Rec 7, Table 2 item 10, B-II: 20–25 mg/L, AUC24 = 24 × Css). Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 55 — v4.1.0: continuous infusion (rates on the 20–25 mg/L band)');
+  console.log(`${'─'.repeat(60)}`);
+  const js55 = (x) => { try { return JSON.stringify(x, (k, v) => k === 'regimen' ? undefined : v); } catch (e) { return String(e); } };
+  const fn55 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src55 = fs.readFileSync(htmlPath, 'utf8');
+  const K55 = __extractConsts();
+  const bodyOf55 = (name) => { const i = src55.indexOf(`function ${name}(`); assert(i >= 0, `${name} is defined`);
+    const j = src55.indexOf('\nfunction ', i + 10); return src55.slice(i, j < 0 ? undefined : j); };
+  const decide55 = fn55('ciDecision'), evalRate = fn55('ciEvalRate'), detect = fn55('detectContinuousInfusion');
+  const row2 = fn55('aucUncertaintyRow')(2, 'buelga', false);
+  const BAND = [K55.CI_CSS_MIN_MGL * 24, K55.CI_CSS_MAX_MGL * 24];
+  const lattice55 = (CL, row) => { const out = []; for (let d = 250; d <= K55.DOSE_MAX_TDD_MG; d += 250) { const x = evalRate(d, CL, row); if (!x.hardFail.length) out.push(x); } return out; };
+
+  test('55.1 steady state: contiguous 24 h rows converge to D/(24·CL), one and two compartments, within 0.1%; the CI band is Rec 7\'s 20–25 mg/L, AUC24 480–600', () => {
+    assert(K55.CI_CSS_MIN_MGL === 20 && K55.CI_CSS_MAX_MGL === 25 && BAND[0] === 480 && BAND[1] === 600, `${K55.CI_CSS_MIN_MGL}–${K55.CI_CSS_MAX_MGL}`);
+    const bags = Array.from({ length: 20 }, (_, i) => ({ mg: 2000, tinfH: 24, timeH: 1000 + 24 * i }));
+    const t = 1000 + 24 * 20 - 0.5;
+    for (const [kel, V] of [[0.05, 60], [0.12, 40], [0.03, 90]]) {
+      const c = fn55('predictConc1comp')(bags, t, kel, V), ss = 2000 / (24 * kel * V);
+      assert(Math.abs(c / ss - 1) < 1e-3, `1-comp kel ${kel}: ${c} vs ${ss}`);
+      assert(Math.abs(fn55('predictConc1compSched')(bags, t, kel, V, null) - c) < 1e-12, 'the schedule-aware kernel, no schedule');
+    }
+    for (const [CL, Vc, Vp, Q] of [[3, 50, 38.4, 6.5], [5.1, 92, 94, 6.36]]) {
+      const c = fn55('predictConc2comp')(bags, t, CL / Vc, Q / Vc, Q / Vp, Vc), ss = 2000 / (24 * CL);
+      assert(Math.abs(c / ss - 1) < 1e-3, `2-comp CL ${CL}: ${c} vs ${ss}`);
+    }
+    // The closed form the answer reads: Css = rate / CL, AUC24 = 24 × Css = daily dose / CL.
+    const x = evalRate(2000, 3.84, row2);
+    assert(Math.abs(x.css - 2000 / 24 / 3.84) < 1e-12 && Math.abs(x.auc24 - 24 * x.css) < 1e-9 && Math.abs(x.rateMgH - 2000 / 24) < 1e-12, js55(x));
+  });
+
+  test('55.2 detection (presentation): the trailing run of infusions of 6 h or more, each starting within 15 min of the last one\'s end; the rate is the last row\'s mg/h; a run of planned bags alone is not current; the switch\'s default follows it', () => {
+    const bag = (h, mg, tinf) => ({ mg, tinfH: tinf == null ? 24 : tinf, timeH: h });
+    const d1 = detect([bag(0, 2000), bag(24, 2000), bag(48, 2000)], 60);
+    assert(d1 && d1.rows.length === 3 && Math.abs(d1.rateMgH - 2000 / 24) < 1e-12 && d1.tdd === 2000 && d1.startH === 0 && d1.endH === 72 && d1.rateFromH === 0 && d1.given, js55(d1));
+    const d2 = detect([bag(0, 2000), bag(24.25, 2000), bag(48.5, 2000)], 60);   // exactly 15 min gaps: one run
+    assert(d2 && d2.rows.length === 3, 'a 15 min gap is contiguous');
+    const d3 = detect([bag(0, 2000), bag(24.3, 2000), bag(48.3, 2000)], 60);   // 18 min: the run starts after the gap
+    assert(d3 && d3.rows.length === 2 && d3.startH === 24.3, js55(d3 && d3.rows));
+    assert(detect([bag(0, 1000, 1), bag(12, 1000, 1), bag(24, 1000, 1)], 30) === null, 'intermittent doses are no CI');
+    assert(detect([bag(0, 1000, 1), bag(12, 1000, 1), bag(24, 1000, 1), bag(25, 2000)], 30).rows.length === 1, 'a load and intermittent doses before it are not the run');
+    assert(detect([bag(0, 2000), bag(24, 2000), bag(48, 1000, 1)], 60) === null, 'a short last row ends the infusion');
+    assert(detect([bag(0, 1000, 6), bag(6, 1000, 6)], 9).rows.length === 2 && detect([bag(0, 1000, 5.75), bag(5.75, 1000, 6)], 9).rows.length === 1, 'the 6 h threshold');
+    const d4 = detect([bag(0, 2000), bag(24, 2000), bag(48, 1000, 12), bag(60, 1500, 12)], 70);   // the rate changed at 60 h
+    assert(Math.abs(d4.rateMgH - 125) < 1e-12 && d4.rateFromH === 60 && d4.rows.length === 4, js55(d4));
+    const d5 = detect([bag(0, 2000), bag(24, 2000), bag(48, 1000, 12)], 70);   // 1000 / 12 = 83.3 mg/h: the same rate as 2000 / 24
+    assert(d5.rateFromH === 0, 'the same displayed rate is one stretch');
+    const planned = detect([bag(100, 2000), bag(124, 2000)], 50);
+    assert(planned && !planned.given, 'planned bags only');
+    const mode = fn55('ciModeOf');
+    assert(mode(null, d1) === 'ci' && mode(null, planned) === 'ii' && mode(null, null) === 'ii' && mode('ii', d1) === 'ii' && mode('ci', null) === 'ci', 'the switch: the choice, else a given CI');
+    assert(K55.CI_MIN_INFUSION_H === 6 && K55.CI_CONTIGUOUS_H === 0.25, 'the detection constants');
+  });
+
+  test('55.3 continue or change on the CI band: an in-range rate is kept unless a rate puts CONTINUE_MARGIN_DOTS more plausible AUCs in range; a change picks the most dots, then the smallest change, then the aim (22.5 mg/L); never fewer dots except for safety', () => {
+    const cur = (tdd) => ({ current: { tdd, rateFromH: 0, endH: 72 } });
+    const k = decide55(4, row2, cur(2160));   // AUC24 540, the middle
+    assert(k.ci && k.action === 'continue' && k.continueReason === 'in-range' && k.tdd === 2160 && Math.abs(k.css - 22.5) < 1e-9, js55(k).slice(0, 200));
+    let seen = { continue: 0, change: 0 };
+    for (let tdd = 1500; tdd <= 2900; tdd += 37) {
+      for (const CL of [3.2, 4, 4.9]) {
+        const c = evalRate(tdd, CL, row2), d = decide55(CL, row2, cur(tdd)), L = lattice55(CL, row2);
+        const best = L.reduce((m, x) => Math.max(m, x.dots), 0);
+        if (c.inBand && c.auc24 <= 700) {
+          const keep = best - c.dots < K55.CONTINUE_MARGIN_DOTS;
+          assert((d.action === 'continue') === keep, `CL ${CL} tdd ${tdd}: ${d.action}, dots ${c.dots}, best ${best}`);
+          if (!keep) assert(d.dots >= c.dots + K55.CONTINUE_MARGIN_DOTS && d.inBand, `leaving an in-range rate must deliver the margin: ${d.dots} vs ${c.dots}`);
+        } else if (d.action === 'change') {
+          assert(d.dots >= c.dots, `never fewer dots: ${d.dots} vs ${c.dots}`);
+          const pool = L.filter(x => Math.abs(x.tdd - tdd) > 1e-6 && (L.some(y => y.inBand) ? x.inBand : true) && x.dots >= c.dots + 1);
+          if (pool.length) {
+            const top = Math.max(...pool.map(x => x.dots)), tops = pool.filter(x => x.dots === top);
+            const near = Math.min(...tops.map(x => Math.abs(x.tdd - tdd)));
+            assert(d.dots === top && Math.abs(Math.abs(d.tdd - tdd) - near) < 1e-9, `most dots then smallest change: ${d.tdd} (${d.dots}) vs top ${top} near ${near}`);
+          }
+        }
+        seen[d.action] = (seen[d.action] || 0) + 1;
+        assert(d.tdd % 250 === 0 || d.action === 'continue', 'a changed rate is a 250 mg daily step');
+      }
+    }
+    assert(seen.continue > 5 && seen.change > 5, js55(seen));
+    // From below the band: a change, for attainment, to an in-range rate, and the rate is the step's mg/h.
+    const up = decide55(4, row2, cur(1500));
+    assert(up.action === 'change' && up.decisionReason === 'attainment' && up.inBand && up.current.tdd === 1500 && Math.abs(up.rateMgH - up.tdd / 24) < 1e-12, js55(up).slice(0, 200));
+    // Equal dots and equal change: the aim breaks the tie (two rates the same distance either side).
+    const aimTie = fn55('ciDecision').toString();
+    assert(/Math\.abs\(a\.tdd - cur\.tdd\) - Math\.abs\(b\.tdd - cur\.tdd\) \|\| byAim\(a, b\)/.test(aimTie) && K55.CI_CSS_AIM_MGL === 22.5, 'the order: dots, change, aim');
+    // Ruling 3: under Low or Very low an in-range, safe rate is kept, the change it set aside recorded.
+    let margin = null;
+    for (let tdd = 1920; tdd <= 2500 && !margin; tdd += 10) { const d = decide55(4, row2, cur(tdd)); if (d.action === 'change' && d.current.inBand) margin = tdd; }
+    assert(margin, 'an in-range rate the margin moves');
+    const lc = decide55(4, row2, cur(margin), { protectInRange: true });
+    assert(lc.action === 'continue' && lc.continueReason === 'low-confidence' && lc.lowConfidenceAlt && lc.lowConfidenceAlt.dots >= lc.dots + 2, js55(lc).slice(0, 300));
+    // Safety: AUC24 above 700 is changed, and says so.
+    const hot = decide55(4, row2, cur(3000));
+    assert(hot.action === 'change' && hot.decisionReason === 'safety' && /AUC24 750 exceeds the absolute ceiling 700/.test(hot.current.unsafeReasons.join()), js55(hot).slice(0, 300));
+    // Out of range, no dot to gain: the rate nearer the band by more than half a step (R12), else no-better.
+    const near = decide55(20, row2, cur(2000));   // AUC24 100; 4.5 g a day gives 225, 0 of 20 either way
+    assert(near.action === 'change' && near.nearerBand && near.tdd === 4500, js55(near).slice(0, 200));
+    const nb = decide55(20, row2, cur(4400));   // AUC24 220: 4.5 g is nearer by 5, under half a step (6.25)
+    assert(nb.action === 'continue' && nb.continueReason === 'no-better' && nb.flags.some(f => /no admissible rate puts more of its plausible AUCs in range/.test(f.text)), js55(nb).slice(0, 300));
+    // No infusion running: a start inside the band, the most dots then nearest the aim.
+    const st = decide55(4, row2, { current: null, fromIntermittent: true });
+    const L4 = lattice55(4, row2).filter(x => x.inBand), top4 = Math.max(...L4.map(x => x.dots));
+    const exp = L4.filter(x => x.dots === top4).sort((a, b) => Math.abs(a.auc24 - 540) - Math.abs(b.auc24 - 540) || a.tdd - b.tdd)[0];
+    assert(st.action === 'start' && st.fromIntermittent && st.tdd === exp.tdd, `${st.tdd} vs ${exp.tdd}`);
+    // Equal dots: the aim, the band's middle, decides. At CL 3.49, 1.75 g (AUC24 501) and 2 g (573) tie on dots; 2 g is nearer 540.
+    const tie = lattice55(3.49, row2).filter(x => x.inBand), tieTop = Math.max(...tie.map(x => x.dots)), tied = tie.filter(x => x.dots === tieTop);
+    assert(tied.length === 2 && tied[0].tdd === 1750 && tied[1].tdd === 2000 && decide55(3.49, row2, {}).tdd === 2000, js55(tied.map(x => [x.tdd, x.auc24, x.dots])));
+  });
+
+  test('55.4 the ceilings under CI: the daily ceiling and AUC24 700 apply, the per-dose ceiling does not (a bag is not a bolus); a current rate above the daily ceiling is not recommendable but not unsafe (D-a), and the caution names it; out of reach at the ceiling the alarm says so; nothing admissible is a refusal', () => {
+    const st = decide55(6.5, row2, {});
+    assert(st.tdd > 2500 && !st.hardFail.length && st.inBand, `a daily dose above the 2.5 g per-dose ceiling is admissible: ${st.tdd}`);
+    assert(fn55('ciLattice')(4, row2).every(x => x.tdd <= K55.DOSE_MAX_TDD_MG && x.auc24 <= K55.AUC24_ABSOLUTE_MAX), 'the lattice stays within both ceilings');
+    assert(evalRate(4750, 9, row2).hardFail.some(h => /total daily dose 4750 mg exceeds 4500 mg/.test(h)), 'the daily ceiling');
+    const over = decide55(8, row2, { current: { tdd: 4560, rateFromH: 0, endH: 1 } });
+    assert(over.current === undefined && over.action === 'continue' && over.notRecommendable.length === 1 && !over.unsafe, js55(over).slice(0, 300));
+    assert(fn55('ceilingCautionText')(over) === 'Caution: the current dose is above the conventional ceiling (total daily dose 4560 mg exceeds 4500 mg).', fn55('ceilingCautionText')(over));
+    const cap = decide55(12, row2, {});
+    assert(cap.tdd === 4500 && cap.outsideTargetBand && cap.flags.some(f => f.level === 'danger' && /cannot be reached within the conventional ceilings \(4500 mg per day; a bag is not a bolus/.test(f.text)), js55(cap.flags));
+    const none = decide55(0.3, row2, {});
+    assert(none.noSolution && none.ci && /gives AUC₂₄ 833, above 700/.test(none.reason), none.reason);
+    // High daily dose alert at 4 g a day applies to the rate (Rec 12), worded for a steady-state level.
+    const al = fn55('answerAlerts')(decide55(8, row2, {}), { nLev: 2, conf: { rank: 0, level: 'High' } });
+    assert(al.some(a => a.word === 'High daily dose' && /4\.25 g a day|4\.5 g a day|4 g a day/.test(a.text) && /measure a steady-state level early/.test(a.text)), js55(al));
+  });
+
+  // A fictional critically ill patient: 60 M, 80 kg, 178 cm, SCr 1.5; vancomycin 2 g over 24 h from 11 Nov 18:00, bag
+  // after bag; one level drawn on 14 Nov 06:00; the clock frozen at 14 Nov 12:00, inside the third bag.
+  const NOW55 = new Date('2026-11-14T12:00').getTime();
+  const form55 = (extra) => Object.assign({ 'b-age': '60', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.5', 'b-auc-target': '450', 'b-mic': '1',
+    doses: [[2000, 24, '2026-11-11', '18:00'], [2000, 24, '2026-11-12', '18:00'], [2000, 24, '2026-11-13', '18:00']],
+    levels: [[21.5, '2026-11-14', '06:00']] }, extra || {});
+  const run55 = (extra, setup) => withBayesForm(form55(extra), (env) => {
+    const keep = { setTimeout: sandbox.setTimeout, announceResult: sandbox.announceResult }, realNow = Date.now;
+    let said = '';
+    sandbox.setTimeout = () => 0; sandbox.announceResult = (t) => { said = t; }; Date.now = () => NOW55;
+    env.document.body = env.el('body');
+    vm.runInContext(`bState.model = 'buelga'; bState.tile = 'buelga'; bState.rrt = 'none'; bState.dial = false; bState.sex = 'M';`, sandbox);
+    try {
+      if (setup) vm.runInContext(setup, sandbox);
+      fn55('runBayesian')();
+      const r = vm.runInContext('bState.result', sandbox);
+      const html = (env.els['b-results'] || {}).innerHTML || '';
+      let paper = '';
+      if (r) { try { paper = fn55('_prRecommendation')(r, {}) + fn55('_prRegimenSection')(r); } catch (e) { paper = 'THREW ' + e.message; } }
+      return { r, html, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), summary: vm.runInContext('bState.summaryText', sandbox) || '', said,
+        paper: paper.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+    } finally { Date.now = realNow; Object.assign(sandbox, keep); }
+  });
+  const ss55 = (r) => r.t12_ind * Math.log(10) / Math.LN2;
+
+  test('55.5 a fitted CI course: the switch defaults to Continuous; the answer is a rate whose steady state and AUC24 are the closed form at the fitted clearance; the fit reads the rows as entered; no intermittent Hold or first dose', () => {
+    const o = run55();
+    const r = o.r, rec = r.rec;
+    assert(rec && rec.ci && !rec.noSolution && r.decisionArgs.ci && r.decisionArgs.ci.current.tdd === 2000, js55(rec && { a: rec.action, t: rec.tdd }));
+    assert(Math.abs(rec.css - rec.rateMgH / r.CL_ind) < 1e-12 && Math.abs(rec.auc24 - rec.tdd / r.CL_ind) < 1e-9 && Math.abs(rec.rateMgH * 24 - rec.tdd) < 1e-9, 'closed form');
+    // The fit is the ordinary objective on the rows as entered (24 h infusions), no idealised schedule.
+    assert(r.doses.length === 3 && r.doses.every(d => d.tinfH === 24 && d.mg === 2000), 'rows as entered');
+    const bp = fn55('buelgaPopPK')(withBayesForm(form55(), () => fn55('getBayesCrCl')(1.5)), 80);
+    const eta = fn55('mapFit')((a, b) => fn55('burtonObjective')(a, b, bp.CL_pop, bp.V_pop, r.doses, r.levels, null), 2, K55.OMEGA2_CL_BUELGA, K55.OMEGA2_V_BUELGA, 300).eta;
+    assert(Object.is(r.etaCL, eta[0]), `the fit is the constant objective's (${r.etaCL} vs ${eta[0]})`);
+    assert(rec.action === 'continue' && rec.continueReason === 'in-range' && rec.inBand, `${rec.action} ${rec.css}`);
+    assert(o.html.indexOf('<span class="rec-dose">83.3 mg/h</span> IV <span class="vx-freq">continuous infusion</span>') >= 0, o.html.slice(o.html.indexOf('vx-regimen'), o.html.indexOf('vx-regimen') + 300));
+    assert(/Continue the infusion/.test(o.text) && /2 g per 24 h · 25\.0 mg\/kg\/day · as running/.test(o.text), o.text.slice(0, 600));
+    assert(!/Hold:|First dose|Next dose|was due/.test(o.text), 'no intermittent hold or first-dose line');
+    assert(!/vx-proj/.test(o.html) && !/class="mx-grid"/.test(o.html) && /ci-table/.test(o.html), 'no q-interval projection or matrix; the rate table');
+  });
+
+  test('55.6 the Next line, Copy summary, the announcement, the Regimens list, print and the notes read the CI answer', () => {
+    const o = run55(), r = o.r, rec = r.rec;
+    const ssH = rec.rateFromH + ss55(r), nowH = NOW55 / 3600000;
+    const next = ssH > nowH ? `A level at any time from ${fn55('fmtClock')(ssH)}, when the infusion reaches 90% of steady state.`
+      : `A level at any time: the infusion has run at this rate past 90% of steady state (${fn55('fmtClock')(ssH)}).`;
+    assert(o.text.indexOf(`Next ${next}`) >= 0, `${next} | ${o.text.slice(o.text.indexOf('Next'), o.text.indexOf('Next') + 200)}`);
+    assert(o.summary.indexOf(`Continue the infusion at 83.3 mg/h (2 g per 24 h): predicted steady state ${rec.css.toFixed(1)} mg/L, AUC₂₄ ${rec.auc24.toFixed(0)} mg·h/L, likely`) >= 0
+      && /target 20–25 mg\/L \(AUC₂₄ 480–600\)/.test(o.summary) && o.summary.indexOf(next) >= 0 && /On the infusion at 83\.3 mg\/h the fitted steady state is/.test(o.summary), o.summary);
+    assert(o.said.indexOf(`Result: continue the infusion at 83.3 mg/h, steady state ${rec.css.toFixed(1)} mg/L, AUC24 ${rec.auc24.toFixed(0)},`) === 0 && o.said.indexOf(next) > 0, o.said);
+    const reg = o.text.slice(o.text.indexOf('Regimens'));
+    assert(/rates? within 20–25 mg\/L · recommended 83\.3 mg\/h/.test(reg) && /2 g · recommended · current 83\.3 mg\/h/.test(reg), reg.slice(0, 600));
+    assert(/Continue the infusion/.test(o.paper) && /83\.3 mg\/h IV continuous infusion/.test(o.paper) && /Target 20–25 mg\/L \(AUC₂₄ 480–600\)/.test(o.paper)
+      && /Continuous infusion 83\.3 mg\/h \(2 g per 24 h\)/.test(o.paper), o.paper.slice(0, 800));
+    assert((o.text.match(/dedicated line or lumen/g) || []).length === 1 && /summary recommendation 9, A-III; Table 2 item 7/.test(o.text), 'the line reminder, once');
+    assert(/Under a continuous infusion the steady state is rate ÷ CL/.test(o.text) && /the AUC₂₄ target box is not used/.test(o.text), 'Show the math');
+    // The Dose Tinkerer's rate row and its readout.
+    assert(/id="b-tink-rate" value="83\.3"/.test(o.html) && /data-onclick="k119"/.test(o.html), 'the rate row');
+    const t = fn55('ciTinkerText')(r, 100);
+    assert(t.indexOf(`100.0 mg/h (2.4 g per 24 h, 30.0 mg/kg/day): steady state ${(100 / r.CL_ind).toFixed(1)} mg/L`) === 0, t);
+  });
+
+  test('55.7 a rate that is too low is changed, from now; under a planned rate change the stretch at the last rate counts', () => {
+    const o = run55({ levels: [[14.0, '2026-11-14', '06:00']] }), rec = o.r.rec;
+    assert(rec.action === 'change' && rec.tdd > 2000 && rec.inBand && /Change the infusion from 83\.3 mg\/h/.test(o.text) && / from now/.test(o.text), `${rec.action} ${rec.tdd} ${o.text.slice(0, 400)}`);
+    const nowH = NOW55 / 3600000, ssH = nowH + ss55(o.r);
+    assert(o.text.indexOf(`A level at any time from ${fn55('fmtClock')(ssH)}`) >= 0, 'steady state counted from now');
+    assert(o.summary.indexOf(`Change the infusion from 83.3 mg/h to ${fn55('fmtRate')(rec.rateMgH)} (${fn55('fmtDose')(rec.tdd)} per 24 h)`) >= 0, o.summary);
+  });
+
+  test('55.8 the concentration now above AUC24 700 over 24 h: "Pause the infusion until <time>, then restart at R"; the time is the Hold\'s search to 25 mg/L with the infusion stopped now; past 72 h, recheck a level; no intermittent Hold under CI', () => {
+    const o = run55({ levels: [[38.0, '2026-11-14', '06:00']] }), r = o.r, rec = r.rec, nowH = NOW55 / 3600000;
+    const plan = fn55('ciPausePlan')(r, rec, r.fitNowH);
+    assert(plan.pause && plan.running && plan.fittedNow > 700 / 24, js55(plan));
+    // Independent: the course stopped at now, every 0.25 h, the first time at or below 25 mg/L.
+    const stopped = r.doses.filter(d => d.timeH < r.fitNowH).map(d => d.timeH + d.tinfH > r.fitNowH ? { mg: d.mg * (r.fitNowH - d.timeH) / d.tinfH, tinfH: r.fitNowH - d.timeH, timeH: d.timeH } : d);
+    let want = null;
+    for (let k = 1; k <= 288 && want == null; k++) if (fn55('predictConc1comp')(stopped, r.fitNowH + k * 0.25, r.CL_ind / r.V_ind, r.V_ind) <= 25) want = r.fitNowH + k * 0.25;
+    assert(want != null && Math.abs(plan.resumeH - want) < 1e-9, `${plan.resumeH} vs ${want}`);
+    const say = `Pause the infusion until ${fn55('fmtClock')(want)}, then restart at ${fn55('fmtRate')(rec.rateMgH)}`;
+    assert(o.text.indexOf(say) >= 0 && o.summary.indexOf(say + '.') === 0 && o.said.indexOf(`Result: ${say}.`) === 0, `${say} | ${o.summary.slice(0, 200)}`);
+    assert(o.text.indexOf(`A level at any time from ${fn55('fmtClock')(want + ss55(r))}`) >= 0, 'steady state from the restart');
+    assert(!/Hold:/.test(o.text + o.summary), 'no intermittent Hold');
+    // A fitted 20–29 mg/L is inside or near the band: no pause, and no intermittent Hold at 20.
+    const mid = run55({ levels: [[24.0, '2026-11-14', '06:00']] });
+    assert(!/Pause the infusion|Hold:/.test(mid.text) && mid.r.rec.ci, mid.text.slice(0, 300));
+    // No time within the horizon: recheck a level.
+    const far = fn55('ciPausePlan')({ model: 'buelga', CL_ind: 0.2, V_ind: 60, doses: [{ mg: 4000, tinfH: 24, timeH: 0 }], t12_ind: 200 }, { ci: true, tdd: 250, rateMgH: 10.4 }, 12);
+    assert(far.pause && far.noTime && fn55('ciPauseSentence')(far, { ci: true, rateMgH: 10.4 }) === 'Pause the infusion: recheck a level before restarting.', js55(far));
+    assert(K55.HOLD_SEARCH_MAX_H === 72 && /k \* HOLD_SEARCH_STEP_H <= HOLD_SEARCH_MAX_H/.test(bodyOf55('ciPausePlan')), 'the Hold\'s search and horizon');
+  });
+
+  test('55.9 the 30–60 mg/kg/day note (Rec 7): outside it a caution note, inside nothing; a note only', () => {
+    const note = fn55('ciMgKgNoteText');
+    assert(note({ ci: true, tdd: 2800 }, 80) === '', 'inside');
+    assert(/^1\.5 g a day is 18\.8 mg\/kg\/day on 80 kg, below the 30–60 mg\/kg\/day that Rybak 2020 \(Rec 7, B-II\)/.test(note({ ci: true, tdd: 1500 }, 80)), note({ ci: true, tdd: 1500 }, 80));
+    assert(/above the 30–60/.test(note({ ci: true, tdd: 4500 }, 70)) && note({ ci: true, tdd: 4200 }, 70) === '', '60 is the upper limit');
+    assert(K55.CI_MAINT_MIN_MG_KG === 30 && K55.CI_MAINT_MAX_MG_KG === 60, 'the constants');
+    const o = run55({ 'b-tbw': '50', 'b-height': '160' });
+    assert(o.r.rec.ci && /Daily dose by weight/.test(o.text) === !!note(o.r.rec, 50), 'the note follows the weight');
+  });
+
+  test('55.10 dialysis: Continuous is refused on haemodialysis with a reason and the way back; nothing is fitted', () => {
+    const o = run55({}, `bState.model = 'goti'; bState.tile = 'gotihd'; bState.rrt = 'ihd'; bState.dial = true;`);
+    assert(o.r === null && /Continuous infusion is not offered on haemodialysis/.test(o.html) && /data-onclick="k118" data-arg="ii"/.test(o.html), o.html.slice(0, 400));
+    const chosen = run55({ doses: [[1000, 1, '2026-11-13', '08:00'], [1000, 1, '2026-11-13', '20:00']], levels: [] }, `bState.model = 'goti'; bState.tile = 'gotihd'; bState.rrt = 'ihd'; bState.dial = true; bState.ciChoice = 'ci';`);
+    assert(chosen.r === null && /Continuous infusion is not offered on haemodialysis/.test(chosen.html), 'chosen with the switch');
+    const ii = run55({}, `bState.model = 'goti'; bState.tile = 'gotihd'; bState.rrt = 'ihd'; bState.dial = true; bState.ciChoice = 'ii';`);
+    assert(ii.r && !ii.r.rec.ci && !ii.r.decisionArgs.ci, 'Intermittent on haemodialysis is the HD answer');
+  });
+
+  test('55.11 the switch: Intermittent on a CI course gives the intermittent answer and says the course is an infusion; Continuous on an intermittent course starts an infusion and says it was chosen; with no CI and no choice every decision is the intermittent one (no ci context)', () => {
+    const ii = run55({}, `bState.ciChoice = 'ii';`);
+    assert(ii.r.rec && !ii.r.rec.ci && ii.r.decisionArgs.ci === null && /Intermittent dosing chosen/.test(ii.text) && /continuous infusion at 83\.3 mg\/h/.test(ii.text), ii.text.slice(0, 300));
+    const intermittent = { doses: [[1250, 1.5, '2026-11-12', '08:00'], [1250, 1.5, '2026-11-12', '20:00'], [1250, 1.5, '2026-11-13', '08:00'], [1250, 1.5, '2026-11-13', '20:00']], levels: [[12.0, '2026-11-13', '19:30']] };
+    const plain = run55(intermittent);
+    assert(plain.r.decisionArgs.ci === null && !plain.r.rec.ci && !/continuous infusion|Intermittent dosing chosen/i.test(plain.text), 'an intermittent course: untouched');
+    const ci = run55(intermittent, `bState.ciChoice = 'ci';`);
+    assert(ci.r.rec.ci && ci.r.rec.action === 'start' && ci.r.rec.fromIntermittent && /Start a continuous infusion/.test(ci.text)
+      && /Chosen with the switch: the course so far is intermittent dosing\./.test(ci.text) && /No loading dose is offered with drug on board\./.test(ci.text), ci.text.slice(0, 500));
+    // The fit is the same whichever answer is asked for.
+    assert(ci.r.CL_ind === plain.r.CL_ind && ci.r.V_ind === plain.r.V_ind, 'the switch never changes the fit');
+    // The fingerprint carries the switch.
+    assert(/ci: bState\.ciChoice \|\| null/.test(bodyOf55('bayesInputFingerprint')), 'fingerprint');
+  });
+
+  test('55.12 entry: "+ Add infusion" starts a row when the last one ends at the same amount and duration; an infusion of 6 h or more keeps its duration when its amount changes; the duration field accepts 24 h', () => {
+    const nid = fn55('nextInfusionDefault');
+    const n = nid([{ mg: '2000', tinf: '24', date: '2026-11-13', time: '18:00' }, { mg: '2000', tinf: '24', date: '2026-11-12', time: '18:00' }]);
+    assert(n.mg === '2000' && n.tinf === '24' && n.date === '2026-11-14' && n.time === '18:00', js55(n));
+    const m = nid([{ mg: '1000', tinf: '12', date: '2026-11-13', time: '06:30' }]);
+    assert(m.date === '2026-11-13' && m.time === '18:30' && m.tinf === '12', js55(m));
+    assert(js55(nid([])) === js55({ mg: '', tinf: '24', date: null, time: null }), 'none: 24 h from now');
+    assert(/data-onclick="k120">\+ Add infusion</.test(src55) && /k120: \(el, ev, arg\) => \{ addBayesInfusion\(\); focusNewRow\('b-dose-tbody'\); \}/.test(src55), 'the button and its action');
+    assert(/id="b-dose-tinf-\$\{id\}" inputmode="decimal" min="\$\{INPUT_LIMITS\.tinf\.min\}" max="\$\{INPUT_LIMITS\.tinf\.max\}"/.test(src55), 'the duration field reads INPUT_LIMITS.tinf (24 h)');
+    const env = bayesFormEnv({ 't1': '24', 't2': '1' });
+    const prev = sandbox.document; sandbox.document = env.document;
+    try { fn55('autoFillTinf')('3000', 't1'); fn55('autoFillTinf')('3000', 't2'); }
+    finally { sandbox.document = prev; }
+    assert(env.els.t1.value === '24' && String(env.els.t2.value) === '3', `${env.els.t1.value} ${env.els.t2.value}`);
+  });
+
+  test('55.13 sources and preferences: the band and the mg/kg range cite Rybak 2020 summary Rec 7 (Table 2 item 10), B-II; the aim, the detection and the steady-state fraction are PREFERENCE (rule 8); the switch is k118 with aria-pressed', () => {
+    const at = (n) => { const i = src55.indexOf(`\nconst ${n} `); assert(i > 0, n); return src55.slice(i - 600, i + 200); };
+    assert(/Rybak 2020 summary Rec 7 \(Table 2 item 10\), B-II/.test(at('CI_CSS_MIN_MGL')) && /Rybak 2020 summary Rec 7 \(Table 2 item 10\), B-II: "daily maintenance CI of 30 to 40 mg\/kg \(up to 60/.test(at('CI_MAINT_MIN_MG_KG')), 'the band and mg/kg sourced');
+    for (const n of ['CI_CSS_AIM_MGL', 'CI_MIN_INFUSION_H', 'CI_CONTIGUOUS_H', 'CI_SS_FRACTION']) assert(/PREFERENCE \(rule 8\)/.test(at(n)), `${n} is labelled a preference`);
+    assert(K55.CI_SS_FRACTION === 0.9, 'the fraction');
+    assert(/class="toggle-group ci-switch" role="group"/.test(src55) && /data-onclick="k118" data-arg="ci" aria-pressed="false">Continuous infusion</.test(src55), 'the switch markup');
+  });
+
+  test('55.14 the version', () => {
+    assert(/const APP_VERSION = '4\.1\.0';/.test(src55) && /Vancomycin TDM v4\.1\.0</.test(src55), 'v4.1.0');
   });
 }
 
@@ -12681,7 +12972,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 789;   // bump with every added or removed unit test (v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 803;   // bump with every added or removed unit test (v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

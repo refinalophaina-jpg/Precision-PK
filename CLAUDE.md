@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~21,380 lines / ~1.34 MB (2026-12-01, v4.0.0).
+~21,990 lines / ~1.39 MB (2026-12-01, v4.1.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,34 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v4.1.0 (D37): continuous infusion in AUC Precision (2026-12-01).** Not clinically validated. A new feature (minor).
+- **What:** a course entered as bags or rate periods (amount over hours, up to 24 h a row; "+ Add infusion", `k120`,
+  `nextInfusionDefault`, starts a row when the last ends) is fitted as entered, and the answer can be a rate: a switch beside
+  the target, "Intermittent | Continuous infusion" (`k118`, `bState.ciChoice`, `ciModeOf`, `syncCiSwitch`), defaults to
+  Continuous when the course ends in a CI (`detectContinuousInfusion`: the trailing run of rows of `CI_MIN_INFUSION_H` (6 h) or
+  more, each starting within `CI_CONTIGUOUS_H` (15 min) of the last one's end, a row of it started; presentation, rule 3). A
+  press re-runs the answer. The fit never changes with the switch.
+- **The band:** steady state 20–25 mg/L, AUC₂₄ 480–600 (`CI_CSS_MIN/MAX_MGL`; Rybak 2020 summary Rec 7, Table 2 item 10,
+  B-II; AUC₂₄ = 24 × Css). The AUC target box is not used and the hint says so; MIC alerts read as before.
+- **The decision (`ciDecision`, through `regimenDecisionOf` when `decisionArgs.ci` is set; `regimenDecision` untouched):**
+  `regimenDecision`'s rule on the CI band: continue an in-range, safe rate unless a rate puts `CONTINUE_MARGIN_DOTS` more
+  plausible AUCs in range; else the most dots, the smallest change, then the aim (`CI_CSS_AIM_MGL`, 22.5 mg/L). 250 mg daily
+  steps to the daily ceiling; AUC₂₄ 700 applies; **no per-dose ceiling** (a bag is not a bolus). Ruling 3, R12, D-a and the
+  cap-bound alarm carry over. With no CI running (the switch from intermittent) the answer is a start, no loading dose.
+- **Pause, not Hold (`ciPausePlan`):** the fitted concentration now above AUC₂₄ 700 / 24 (29.2 mg/L) leads with "Pause the
+  infusion until <time>, then restart at R", the time when the fit with the infusion stopped now falls to 25 mg/L
+  (`HOLD_SEARCH_STEP_H`, `HOLD_SEARCH_MAX_H`; past it "recheck a level before restarting"). The intermittent Hold, first dose and
+  projection row do not apply under CI.
+- **Next:** "A level at any time from <time>", 90% of steady state (`CI_SS_FRACTION`) from the fit's terminal half-life,
+  counted from the rate's start (`ciSteadyAt`). Notes: 30–60 mg/kg/day (`CI_MAINT_MIN/MAX_MG_KG`, Rec 7) and the dedicated line
+  (summary recommendation 9, A-III), once. Every surface reads it: verdict (`ciVerdictHTML`), Copy summary (`ciSummary`), the
+  announcement, print (`_prCiRecommendation`), Regimens (a list of rates, `ciRegimensHTML`), Current regimen, the Tinkerer's
+  rate row (`k119`). Refused on haemodialysis (`ciDialysisRefusalHTML`); the severe-renal hold is unchanged.
+- **Citations:** SUITE 46.94 refuses the abbreviation for summary item 9 anywhere (it was once a Table 2 number, R105), so
+  the line is cited in full, "summary recommendation 9 (Table 2 item 7), A-III"; the rest as "summary Rec N (Table 2 item M)".
+- SUITE 55 (55.1–55.14), mutants R12-1–R12-28 (and five older finds re-anchored), nine browser checks; engine parity 0 (the
+  corpus has no CI rows).
+
 **v4.0.0 (D36): clearance follows serial creatinine (2026-12-01).** Not clinically validated. The engine moves (major).
 - **What:** with two or more dated serial creatinine readings, Buelga's and Hughes's population clearance follows them over
   the course (`clScheduleFor`): each draw gives m = CLpop(reading) / CLpop(most recent) through the model's own rule
@@ -482,7 +510,7 @@ the live site reads 0 console problems. Parity against v3.16.0 (`be3c4dd`): 0 di
 
 **Not implemented — do not imply otherwise in the UI:** session-clearance HD modelling,
 intradialytic dosing recommendations, a Bayesian CRRT model, AUC in CRRT, a level-based hybrid answer,
-SLED / PIRRT dosing beyond the guideline reference, continuous infusion, intraperitoneal dosing, AUC or
+SLED / PIRRT dosing beyond the guideline reference, continuous infusion outside AUC Precision or on any dialysis path, intraperitoneal dosing, AUC or
 Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
 
 ## Rules that are not negotiable
@@ -519,7 +547,7 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
 8. **A preference weight is not a clinical constant, and must say so.** Rule 1 forbids
    shipping a clinical number without provenance. A number no paper sets is a preference: its
    source comment says "PREFERENCE (rule 8)", what it orders, and whether it can change a dose.
-   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v3.23.0) they are:
+   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v4.1.0) they are:
    - **Wording and display only (never a dose):** the unit display digits (v3.23.0: whole µmol/L, 0.1 lb and in; the
      read-back 0.01 mg/dL, 0.1 kg, 0.1 cm) and `UNIT_HOST_DP` (4, v3.23.0: a value typed in µmol/L, lb or in is stored
      in mg/dL, kg or cm to 4 places, below any assay's or scale's resolution; it orders nothing); `COURSE_DOSES_DEFAULT` (3, v3.20.0, U20's course length); `NEXT_LEVEL_MIN_GAIN` (0.15); the 1 and 2 sigma
@@ -554,7 +582,10 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
      that the dots and `regimenDecision` count (calibrated by simulation, R45, R47); and
      `FIRST_INTERVAL_CAUTION_H` (12 h, the user's ruling U7, D27): a measured level drawn within it of the first
      dose's start, and before the second dose, is a caution rather than a Hold (the hold-rate probe's window), so it
-     decides whether a dose is held.
+     decides whether a dose is held; and, v4.1.0 (D37): `CI_CSS_AIM_MGL` (22.5 mg/L, the CI band's middle: orders rates
+     after the dots and the smallest change, and picks a first rate, so it can change a dose); `CI_MIN_INFUSION_H` (6 h) and
+     `CI_CONTIGUOUS_H` (15 min), the CI detection, which sets the switch's default and the current rate (so it can change
+     which answer is given); and `CI_SS_FRACTION` (0.9), which times the Next line's "a level at any time from", never a rate.
 
    Everything they sit beside is sourced: sigma is each model's published residual error, the AUC
    band is Rybak 2020 Rec 1, the 250 mg step is the dispensing increment, the hold threshold is the
@@ -579,14 +610,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **789/789 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **803/803 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **224 of 224 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **252 of 252 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **301/301** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **310/310** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major
