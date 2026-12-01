@@ -3809,6 +3809,71 @@ async function enterCourse(page) {
     results.problems.push(...uAttr.kept);
     await us.uctx.close();
   }
+  // ── v4.0.0 (D36, R119): clearance follows serial creatinine, interpolated between draws (Buelga, Hughes; Goti keeps the
+  // most recent). Real keystrokes under the CSP. Fictional: 60 M, 80 kg, 178 cm; 1 g q12h x 4 from D1 08:00; one level of
+  // 15.2 at D2 19:30; creatinine recovering, 2.0 at D1 06:00 then 1.2 at D2 06:00. The probe (docs/audit/probe-tv-cl.cjs)
+  // shows the newest-creatinine fit reading clearance now low when creatinine has been falling, so the course with both
+  // readings should read clearance now higher, and a daily dose no lower, than the same course with the newest alone.
+  {
+    const tctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const t = await tctx.newPage();
+    const tProblems = watch(t, 'v4.0.0');
+    await t.goto(BASE + '?v=pw400-' + Date.now(), { waitUntil: 'networkidle' });
+    await t.locator('[data-onclick="k2"]').click();
+    await typeInto(t, '#b-age', '60'); await typeInto(t, '#b-tbw', '80'); await typeInto(t, '#b-height', '178'); await typeInto(t, '#b-scr', '1.2');
+    await t.locator('[data-onclick="k39"]').click();
+    const dt = [[D1, '08:00'], [D1, '20:00'], [D2, '08:00'], [D2, '20:00']];
+    for (let n = 1; n <= dt.length; n++) {
+      await t.locator('[data-onclick="k43"]').click();
+      await typeInto(t, `#b-dose-mg-${n}`, '1000'); await typeInto(t, `#b-dose-tinf-${n}`, '1');
+      await t.locator(`#b-dose-date-${n}`).fill(dt[n - 1][0]); await typeInto(t, `#b-dose-time-${n}`, dt[n - 1][1]);
+    }
+    await t.locator('[data-onclick="k46"]').click();
+    await typeInto(t, '#b-lvl-conc-1', '15.2'); await t.locator('#b-lvl-date-1').fill(D2); await typeInto(t, '#b-lvl-time-1', '19:30');
+    const addScr = async (val, date, time) => {
+      await t.locator('[data-onclick="k42"]').click();
+      const row = t.locator('#b-scr-tbody tr:last-child');
+      await row.locator('.b-scr-u').fill(val); await row.locator('.b-scr-date').fill(date);
+      await row.locator('.b-scr-time').fill(''); await row.locator('.b-scr-time').pressSequentially(time);
+    };
+    const run = async () => {
+      await t.locator('[data-onclick="k47"]').click();
+      await t.waitForSelector('#b-results .rec-dose', { timeout: 20000 }); await t.waitForTimeout(400);
+      return t.evaluate(() => { const r = bState.result, txt = (s) => ((document.querySelector(s) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+        return { CL: r.CL_ind, sched: !!r.clSched, daily: r.rec && r.rec.dose ? r.rec.dose * 24 / r.rec.tau : null, reg: txt('#b-results .rec-dose'),
+          all: txt('#b-results'), summary: (bState.summaryText || ''), math: txt('#ev-math'),
+          rows: document.querySelectorAll('#ev-math .vx-clsched tbody tr').length }; });
+    };
+    await addScr('1.2', D2, '06:00');
+    const one = await run();
+    ok('v4.0.0: with one serial creatinine there is no schedule and none of its words', !one.sched && !/interpolated between draws|Clearance over the course/.test(one.all + one.summary),
+       JSON.stringify({ sched: one.sched, math: one.math.slice(0, 200) }));
+    await addScr('2.0', D1, '06:00');
+    const two = await run();
+    ok('v4.0.0: with two different readings the note and Copy summary say clearance follows each creatinine, interpolated between draws, and name the reading the dose is sized at',
+       two.sched && /Clearance follows each creatinine, interpolated between draws; the dose is sized at the most recent, 1\.20 mg\/dL \(\d+ \w{3} 06:00\)\./.test(two.summary)
+       && /Clearance follows each creatinine, interpolated between draws/.test(two.all), two.summary.slice(0, 400));
+    ok('v4.0.0: Show the math gives clearance over the course, a row per draw', /Clearance over the course\. Clearance at each creatinine draw/.test(two.math) && two.rows === 2, `${two.rows} rows; ${two.math.slice(0, 300)}`);
+    ok('v4.0.0: as the probe predicts for a falling creatinine, clearance now reads higher and the daily dose no lower than with the newest reading alone',
+       two.CL > one.CL * 1.01 && two.daily >= one.daily, JSON.stringify({ one: [one.CL, one.reg, one.daily], two: [two.CL, two.reg, two.daily] }));
+    const paper = await t.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); return ((document.getElementById('print-report') || {}).textContent || '').replace(/\s+/g, ' '); });
+    ok('v4.0.0: print carries the line', /Clearance follows each creatinine, interpolated between draws; the dose is sized at the most recent, 1\.20 mg\/dL/.test(paper), paper.slice(0, 300));
+    await t.locator('[data-onclick="k34"]').click();
+    const goti = await run();
+    ok('v4.0.0: on Goti 2018 the fit keeps the most recent creatinine and Show the math says so in one line',
+       !goti.sched && /Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation\./.test(goti.math)
+       && goti.rows === 0 && !/Clearance follows each creatinine/.test(goti.summary), goti.math.slice(0, 400));
+    await t.locator('[data-onclick="k33"]').click(); await run();
+    await t.setViewportSize({ width: 375, height: 812 }); await t.waitForTimeout(300);
+    await t.evaluate(() => { const d = document.getElementById('ev-math'); if (d && 'open' in d) d.open = true; });
+    const fit = await t.evaluate(() => ({ page: document.scrollingElement.scrollWidth }));
+    ok('v4.0.0: at 375 px the clearance table does not make the page scroll sideways', fit.page <= 375, JSON.stringify(fit));
+    await t.screenshot({ path: path.join(OUT, 'v400-375.png') });
+    const tAttr = await attributeInjected(t, tProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + tAttr.injected;
+    results.problems.push(...tAttr.kept);
+    await tctx.close();
+  }
   await browser.close();
 
   results.checks = checks;
