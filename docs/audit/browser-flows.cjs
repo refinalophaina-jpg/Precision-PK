@@ -3629,7 +3629,7 @@ async function enterCourse(page) {
        JSON.stringify(card).slice(0, 600));
     ok('v3.21.0: the likely range says it is simulated, and under "A further level is recommended" the card names the sample and its window',
        /^The range is simulated from the model's published variability, not measured in patients/.test(card.band) && /^Next A further level is recommended\.$/.test(card.next)
-       && /^Best sample: a post-distribution level 1–2 h after the first dose's infusion ends \(\d+ \w{3} \d\d:\d\d–\d\d:\d\d\); the levels so far are late in the interval\.$/.test(card.when),
+       && /^Best sample: a post-distribution level 1–2 h after the first dose's infusion ends \(\d+ \w{3} \d\d:\d\d–(\d+ \w{3} )?\d\d:\d\d\); the levels so far are late in the interval\.$/.test(card.when),   // the second time carries its date when the window crosses midnight
        JSON.stringify(card).slice(0, 600));
     // Save, export, import.
     await typeInto(v, '#profile-label-input', 'Case A');
