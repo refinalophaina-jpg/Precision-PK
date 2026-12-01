@@ -4141,7 +4141,7 @@
         </table>
       </div>
       <button class="course-add-btn" data-onclick="k42">+ Add SCr</button>
-      <p class="field-hint" style="margin-top:6px"><span id="b-scr-help">When entries are present, clearance follows each SCr from its draw time and the dose is sized at the most recent; the result says so when it differs by 0.3 mg/dL or more from the one nearest the last dose.</span> Enables AKI/recovery trend detection.</p>
+      <p class="field-hint" style="margin-top:6px"><span id="b-scr-help">When entries are present, the dose is sized at the most recent SCr (on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws); the result says so when it differs by 0.3 mg/dL or more from the one nearest the last dose.</span> Enables AKI/recovery trend detection.</p>
       <div id="b-scr-trend-display" style="display:none;margin-top:8px"></div>
     </div>
 
@@ -7400,7 +7400,7 @@ function fmtBodyPrint(measure, hostText) {
 // The serial-SCr help text names KDIGO's absolute criterion, the one selectEffectiveScr flags, in the switch's unit.
 // The markup carries the mg/dL sentence for a page without script.
 function serialScrHelpText() {
-  return `When entries are present, clearance follows each SCr from its draw time and the dose is sized at the most recent; the result says so when it differs by ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} or more from the one nearest the last dose.`;
+  return `When entries are present, the dose is sized at the most recent SCr (on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws); the result says so when it differs by ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} or more from the one nearest the last dose.`;
 }
 function renderScrHelp() {
   const el = typeof document !== 'undefined' && document.getElementById ? document.getElementById('b-scr-help') : null;
@@ -13115,9 +13115,10 @@ function burtonObjective(etaCL, etaV, CL_pop, V_pop, doses, levels, sched) {
   // Prior penalty: pulls toward population (eta = 0)
   let obj = (etaCL*etaCL)/omega2_CL + (etaV*etaV)/omega2_V;
 
-  // Data fit: sum of squared weighted residuals
-  for (const lev of levels) {
-    const Cpred = predictConc1compSched(doses, lev.timeH, kel, V, sched);
+  // Data fit: sum of squared weighted residuals (every level in one walk on a schedule; null: the constant kernel)
+  const preds = predictConc1compSchedAt(doses, levels.map(l => l.timeH), kel, V, sched);
+  for (let i = 0; i < levels.length; i++) {
+    const lev = levels[i], Cpred = preds[i];
     const SEm2  = Math.pow(sigma_prop * Math.max(Cpred, 0.5), 2) + sigma_add*sigma_add;
     const diff  = Cpred - lev.conc;
     obj += (diff*diff) / SEm2;
@@ -13208,124 +13209,159 @@ function predictConc2comp(doses, t, k10, k12, k21, Vc) {
 // Before v4.0.0 one creatinine, the newest, set clearance for the whole course. In a patient whose creatinine
 // doubled on day 2, every level from day 1 was fitted as if the kidneys had always worked at day 2's level; the fit
 // blamed the mismatch on the individual's clearance or volume, and today's dose inherited the error.
-// Now, with two or more dated serial readings, each model's population clearance follows them as a STEP (the user's
-// ruling U25, 2026-12-01: "Step: last value holds"): each reading holds from its draw time until the next, and the
-// earliest holds back to the start of the course (D36 call). The schedule is a list of multipliers
+// Now, with two or more dated serial readings, the population clearance follows them. Each reading gives a multiplier
 //   m = CLpop(reading) / CLpop(most recent reading),
-// each computed through the model's OWN population function and covariate rules, reading by reading (rule 2: the
-// same getBayesCrCl / getGotiCrCl / getHughesCrCl and *PopPK the fit uses, so Buelga's floor and cap, Goti's SCr
-// truncation and 150 cap, and Hughes's FFM-based CrCl each apply per reading). The last segment has m = 1 and the
-// individual clearance at t is CL_ind · m(t), so CL_ind keeps its meaning, clearance now: the number every dosing
-// function, the exposure matrix, the uncertainty and the Next line already read. Nothing is interpolated and no
-// creatinine kinetics are modelled (U25 chose the step); no model here has creatinine on a volume.
-// null, the constant clearance of v3.23.0 byte for byte, when: fewer than two readings; every m within 1e-9 of 1
-// (floating-point identity, not a clinical threshold); on dialysis (Goti-HD chooses its creatinine by D19's rule;
-// D36 call: every model); or under the manual CrCl override (the clinician fixed the clearance; Hughes, which
-// ignores the override for its own covariate, is held constant too; D36 call). The undated creatinine field is
-// never placed on the timeline: with dated readings present it is not used, as before (D36 call: unchanged).
-// model 'buelga' | 'goti' | 'hughes'; readings [{ scr (mg/dL), timeH, label }]; ctx { tbw, ffm, dial }.
-// Each segment { fromH, m, scr, crcl, drawnH, label }: fromH is −Infinity for the first; scr, the model's own crcl,
-// drawnH and label are its reading's, for the words (the note, Show the math, Copy summary).
-function clScheduleFor(model, readings, ctx) {
+// computed through the model's OWN population function and covariate rules, reading by reading (rule 2: the same
+// getBayesCrCl / getHughesCrCl and *PopPK the fit uses, so Buelga's floor and cap and Hughes's FFM-based CrCl apply
+// per reading). Between consecutive draws the multiplier is INTERPOLATED in a straight line; before the first draw the
+// first holds back to the start of the course; from the most recent draw on, m = 1 holds forward, so every projection
+// is at clearance now (the user's ruling U25 asked for a step, "last value holds"; ruling R119, 2026-12-01, chose
+// interpolation between draws after docs/audit/probe-tv-cl.cjs showed the step over-predicting held-out levels in a
+// moving creatinine; D36). The individual clearance at t is CL_ind · m(t), so CL_ind keeps its meaning, clearance now:
+// the number every dosing function, the exposure matrix, the uncertainty and the Next line read. No creatinine
+// kinetics are modelled and no model here has creatinine on a volume.
+// Which models (R119, D36, from the probe): Buelga 2005 and Hughes 2024. Goti 2018 keeps the most recent creatinine
+// for the whole course, as v3.23.0: in simulation the interpolated schedule gave Goti no held-out gain and a heavier
+// clearance-now 90th percentile under every truth tried. This is an evidence decision recorded in D36, not a model
+// constant.
+const CL_SCHED_MODELS = ['buelga', 'hughes'];
+// NUMERICAL, not clinical (integration mechanics, like PD_K_FLOOR): the straight line between draws is carried as a
+// step schedule sub-stepped at no more than this many hours, each sub-step at its midpoint's multiplier, on the exact
+// piecewise-constant propagation below (one propagation, rule 2). The midpoint rule is exact for the decline's
+// exponent and second order overall; SUITE 54.2 measures it against RK4 of the linearly varying ODEs and its error
+// falls fourfold when the sub-step halves. It orders nothing and changes no dose beyond that numerical error.
+const CL_SCHED_SUBSTEP_H = 0.25;
+// The readings as multipliers: [{ drawnH, m, scr, crcl, label }] in time order, or null. null, the constant clearance
+// of v3.23.0 byte for byte, when: a model not in CL_SCHED_MODELS; fewer than two readings; every m within 1e-9 of 1
+// (floating-point identity, not a clinical threshold); on dialysis (D36 call: the HD path chooses its creatinine by
+// D19's rule); or under the manual CrCl override (the clinician fixed the clearance; Hughes, which ignores the override
+// for its own covariate, is held constant too; D36 call). The undated creatinine field is never placed on the
+// timeline: with dated readings present it is not used, as before (D36 call: unchanged).
+// model 'buelga' | 'hughes' | 'goti'; readings [{ scr (mg/dL), timeH, label }]; ctx { tbw, ffm, dial }.
+function clDrawsFor(model, readings, ctx) {
   ctx = ctx || {};
+  if (CL_SCHED_MODELS.indexOf(model) < 0) return null;
   if (ctx.dial || (crclOverride.on && crclOverride.value > 0)) return null;
   // Stable sort: two readings at the same minute keep their entered order, and the later one is the one
   // selectEffectiveScr takes as the most recent (its reduce keeps the last of equal times).
   const rs = (readings || []).filter(x => x && x.scr > 0 && Number.isFinite(x.timeH)).slice().sort((a, b) => a.timeH - b.timeH);
   if (rs.length < 2) return null;
   const popAt = (scr) => {
-    if (model === 'goti') { const c = getGotiCrCl(scr); return c > 0 && ctx.tbw > 0 ? { crcl: c, cl: gotiPopPK(c, ctx.tbw, false).TVCL } : null; }
     if (model === 'hughes') { const c = getHughesCrCl(scr); return c > 0 && ctx.ffm > 0 ? { crcl: c, cl: hughesPopPK(c, ctx.ffm).TVCL } : null; }
     const c = getBayesCrCl(scr); return c > 0 && ctx.tbw > 0 ? { crcl: c, cl: buelgaPopPK(c, ctx.tbw).CL_pop } : null;
   };
   const per = rs.map(x => ({ x, p: popAt(x.scr) }));
   if (per.some(q => !q.p || !(q.p.cl > 0) || !Number.isFinite(q.p.cl))) return null;
   const ref = per[per.length - 1].p.cl;
-  const segs = [];
-  per.forEach((q, i) => {
-    const seg = { fromH: i === 0 ? -Infinity : q.x.timeH, m: q.p.cl / ref, scr: q.x.scr, crcl: q.p.crcl,
-                  drawnH: q.x.timeH, label: q.x.label || null };
-    // A reading at the same minute as the one before replaces it (a segment of no length).
-    if (segs.length && segs[segs.length - 1].drawnH === q.x.timeH) { seg.fromH = segs[segs.length - 1].fromH; segs[segs.length - 1] = seg; }
-    else segs.push(seg);
+  const draws = [];
+  per.forEach(q => {
+    const d = { drawnH: q.x.timeH, m: q.p.cl / ref, scr: q.x.scr, crcl: q.p.crcl, label: q.x.label || null };
+    // A reading at the same minute as the one before replaces it.
+    if (draws.length && draws[draws.length - 1].drawnH === d.drawnH) draws[draws.length - 1] = d; else draws.push(d);
   });
-  if (segs.every(s => Math.abs(s.m - 1) <= 1e-9)) return null;
+  if (draws.length < 2 || draws.every(d => Math.abs(d.m - 1) <= 1e-9)) return null;
+  return draws;
+}
+// The draws as the schedule the kernels read: [{ fromH, m }] in time order, the first from −Infinity, the line between
+// consecutive draws sub-stepped at no more than stepH (default CL_SCHED_SUBSTEP_H), the most recent holding forward.
+function clInterpSegments(draws, stepH) {
+  const h0 = stepH > 0 ? stepH : CL_SCHED_SUBSTEP_H;
+  const segs = [{ fromH: -Infinity, m: draws[0].m }];
+  for (let i = 0; i + 1 < draws.length; i++) {
+    const a = draws[i].drawnH, b = draws[i + 1].drawnH, n = Math.max(1, Math.ceil((b - a) / h0 - 1e-9)), h = (b - a) / n;
+    for (let j = 0; j < n; j++) segs.push({ fromH: a + j * h, m: draws[i].m + (draws[i + 1].m - draws[i].m) * (j + 0.5) / n });
+  }
+  segs.push({ fromH: draws[draws.length - 1].drawnH, m: draws[draws.length - 1].m });
   return segs;
 }
-// The multiplier in force at t: the last segment whose fromH is at or before t (a reading holds from its draw time).
+// The clearance schedule of a model for these readings, or null. The segments carry their draws (sched.draws) for
+// the words: the note, Show the math and Copy summary.
+function clScheduleFor(model, readings, ctx) {
+  const draws = clDrawsFor(model, readings, ctx);
+  if (!draws) return null;
+  const segs = clInterpSegments(draws);
+  segs.draws = draws;
+  return segs;
+}
+// The multiplier in force at t: the last segment whose fromH is at or before t.
 function clSchedM(sched, t) {
   let m = sched[0].m;
   for (let i = 1; i < sched.length && sched[i].fromH <= t; i++) m = sched[i].m;
   return m;
 }
-// The course up to t as pieces on which nothing changes: cut at every dose start and end and every schedule change.
-// Each piece carries its length, the infusion rate running through it (mg/h) and the multiplier in force. A dose
-// counts once t is past its start, as the constant kernels count it. One walk for both structures (rule 2).
-function clSchedPieces(doses, t, sched) {
+// The one propagation (rule 2): walks the course in time order through every dose start and end, every schedule
+// change and every time asked for. On each piece nothing changes; advance(dt, R, m) carries the state across it with
+// the infusion rate running through it (mg/h) and the multiplier in force; record(k) reads times[k] (sorted by the
+// caller). Before the first dose the state is zero.
+function clSchedWalk(doses, times, sched, advance, record) {
   const ev = [];
-  for (const d of doses) {
-    if (!(t > d.timeH)) continue;
-    const r0 = d.mg / d.tinfH, end = d.timeH + d.tinfH;
-    ev.push({ t: d.timeH, dR: r0, dn: 1 });
-    if (end < t) ev.push({ t: end, dR: -r0, dn: -1 });
+  for (const d of doses) { const r0 = d.mg / d.tinfH; ev.push([d.timeH, r0, 1], [d.timeH + d.tinfH, -r0, -1]); }
+  ev.sort((a, b) => a[0] - b[0]);
+  let j = 0;
+  if (!ev.length) { for (; j < times.length; j++) record(j); return; }
+  let a = ev[0][0], i = 0, s = 1, m = sched[0].m, R = 0, n = 0;
+  for (; j < times.length && times[j] <= a; j++) record(j);
+  while (s < sched.length && sched[s].fromH <= a) m = sched[s++].m;
+  while (j < times.length) {
+    const next = Math.min(i < ev.length ? ev[i][0] : Infinity, s < sched.length ? sched[s].fromH : Infinity, times[j]);
+    if (next > a) { advance(next - a, n > 0 ? R : 0, m); a = next; }
+    while (i < ev.length && ev[i][0] <= a) { R += ev[i][1]; n += ev[i][2]; i++; }
+    while (s < sched.length && sched[s].fromH <= a) m = sched[s++].m;
+    for (; j < times.length && times[j] <= a; j++) record(j);
   }
-  if (!ev.length) return [];
-  let start = Infinity;
-  for (const e of ev) if (e.t < start) start = e.t;
-  for (let i = 1; i < sched.length; i++) if (sched[i].fromH > start && sched[i].fromH < t) ev.push({ t: sched[i].fromH, dR: 0, dn: 0 });
-  ev.push({ t, dR: 0, dn: 0 });
-  ev.sort((a, b) => a.t - b.t);
-  const pieces = [];
-  let R = 0, n = 0, a = ev[0].t;
-  for (const e of ev) {
-    if (e.t > a) { pieces.push({ dt: e.t - a, R: n > 0 ? R : 0, m: clSchedM(sched, a) }); a = e.t; }
-    R += e.dR; n += e.dn;
-  }
-  return pieces;
 }
-// One compartment with a clearance schedule. null: predictConc1comp's own result, untouched. Otherwise the
+// times in any order → their indices in time order.
+function clSchedOrder(times) { return times.map((t, k) => k).sort((p, q) => times[p] - times[q]); }
+// One compartment at several times. null schedule: predictConc1comp's own result at each time, untouched. Otherwise the
 // concentration is carried exactly across each piece with that piece's rate constant kel·m:
 //   C(b) = C(a)·e^(−k Δ) + R/(k V)·(1 − e^(−k Δ)).
-function predictConc1compSched(doses, t, kel, vd, sched) {
-  if (!sched) return predictConc1comp(doses, t, kel, vd);
+function predictConc1compSchedAt(doses, times, kel, vd, sched) {
+  if (!sched) return times.map(t => predictConc1comp(doses, t, kel, vd));
+  const ord = clSchedOrder(times), ts = ord.map(k => times[k]), out = new Array(times.length).fill(0);
   let C = 0;
-  for (const p of clSchedPieces(doses, t, sched)) {
-    const k = kel * p.m, e = Math.exp(-k * p.dt);
-    C = C * e + (p.R / (k * vd)) * (1 - e);
-  }
-  return Math.max(0, C);
+  clSchedWalk(doses, ts, sched, (dt, R, m) => { const k = kel * m, e = Math.exp(-k * dt); C = C * e + (R / (k * vd)) * (1 - e); },
+    (q) => { out[ord[q]] = Math.max(0, C); });
+  return out;
 }
-// Two compartments with a clearance schedule (k10·m on each piece; k12 and k21 unchanged: no model here puts
-// creatinine on Q or a volume). null: predictConc2comp's own result, untouched. Otherwise the amounts in the central
-// and peripheral compartments (a1, a2, mg) are carried exactly across each piece by the closed-form 2 × 2 matrix
+// Two compartments at several times (k10·m on each piece; k12 and k21 unchanged: no model here puts creatinine on Q or
+// a volume). null schedule: predictConc2comp's own result, untouched. Otherwise the amounts in the central and
+// peripheral compartments (a1, a2, mg) are carried exactly across each piece by the closed-form 2 × 2 matrix
 // exponential (Sylvester's formula on the eigenvalues −α, −β) about the piece's steady state for its infusion rate,
 // x1 = R / k10', x2 = x1 · k12 / k21. β is written as k10'·k21 / α (αβ = k10'·k21) so it never loses digits to
 // cancellation at a low clearance. The constant kernel's degenerate fallback is kept, read on the same parameters.
-function predictConc2compSched(doses, t, k10, k12, k21, Vc, sched) {
-  if (!sched) return predictConc2comp(doses, t, k10, k12, k21, Vc);
+function predictConc2compSchedAt(doses, times, k10, k12, k21, Vc, sched) {
+  if (!sched) return times.map(t => predictConc2comp(doses, t, k10, k12, k21, Vc));
   const s0 = k10 + k12 + k21;
-  if (Math.sqrt(Math.max(0, s0 * s0 - 4 * k10 * k21)) < 1e-10) return predictConc1compSched(doses, t, k10, Vc, sched);
+  if (Math.sqrt(Math.max(0, s0 * s0 - 4 * k10 * k21)) < 1e-10) return predictConc1compSchedAt(doses, times, k10, Vc, sched);
+  const ord = clSchedOrder(times), ts = ord.map(k => times[k]), out = new Array(times.length).fill(0);
   let a1 = 0, a2 = 0;
-  for (const p of clSchedPieces(doses, t, sched)) {
-    const q = k10 * p.m;
+  clSchedWalk(doses, ts, sched, (dt, R, m) => {
+    const q = k10 * m;
     const s = q + k12 + k21, disc = Math.sqrt((q + k12 - k21) * (q + k12 - k21) + 4 * k12 * k21);
     const al = 0.5 * (s + disc), be = q * k21 / al;
-    const e1 = Math.exp(-al * p.dt), e2 = Math.exp(-be * p.dt), den = be - al, g = (e1 - e2) / den;
-    const x1 = p.R > 0 ? p.R / q : 0, x2 = x1 * k12 / k21;
+    const e1 = Math.exp(-al * dt), e2 = Math.exp(-be * dt), den = be - al, g = (e1 - e2) / den;
+    const x1 = R > 0 ? R / q : 0, x2 = x1 * k12 / k21;
     const y1 = a1 - x1, y2 = a2 - x2;
     a1 = x1 + ((e1 * (be - q - k12) - e2 * (al - q - k12)) / den) * y1 + k21 * g * y2;
     a2 = x2 + k12 * g * y1 + ((e1 * (be - k21) - e2 * (al - k21)) / den) * y2;
-  }
-  return Math.max(0, a1 / Vc);
+  }, (q) => { out[ord[q]] = Math.max(0, a1 / Vc); });
+  return out;
+}
+// One time. null schedule: the constant kernel's own result, untouched.
+function predictConc1compSched(doses, t, kel, vd, sched) {
+  return sched ? predictConc1compSchedAt(doses, [t], kel, vd, sched)[0] : predictConc1comp(doses, t, kel, vd);
+}
+function predictConc2compSched(doses, t, k10, k12, k21, Vc, sched) {
+  return sched ? predictConc2compSchedAt(doses, [t], k10, k12, k21, Vc, sched)[0] : predictConc2comp(doses, t, k10, k12, k21, Vc);
 }
 // ∫ rate(m(s)) ds from t0 to t1 over a schedule: the exponent of a decline whose rate follows the schedule
 // (the measured Hold level carried down the fitted terminal slope, D26 U1). rateAt(m) is the rate at multiplier m.
 function clSchedIntegral(sched, rateAt, t0, t1) {
   if (!(t1 > t0)) return t1 === t0 ? 0 : -clSchedIntegral(sched, rateAt, t1, t0);
-  let sum = 0, a = t0;
-  for (let i = 1; i <= sched.length; i++) {
-    const b = i < sched.length ? Math.min(Math.max(sched[i].fromH, t0), t1) : t1;
-    if (b > a) { sum += rateAt(clSchedM(sched, a)) * (b - a); a = b; }
+  let sum = 0;
+  for (let i = 0; i < sched.length; i++) {
+    const lo = Math.max(sched[i].fromH, t0), hi = Math.min(i + 1 < sched.length ? sched[i + 1].fromH : Infinity, t1);
+    if (hi > lo) sum += rateAt(sched[i].m) * (hi - lo);
   }
   return sum;
 }
@@ -13446,8 +13482,9 @@ function burtonObj3D(etaCL, etaVc, etaVp, TVCL, TVVc, TVVp, doses, levels, sched
   const k10 = CL/Vc, k12 = Q_GOTI/Vc, k21 = Q_GOTI/Vp;
   const prior = etaCL**2/OMEGA2_CL_GOTI + etaVc**2/OMEGA2_VC_GOTI + etaVp**2/OMEGA2_VP_GOTI;
   let lik = 0;
-  for (const lev of levels) {
-    const Cpred = predictConc2compSched(doses, lev.timeH, k10, k12, k21, Vc, sched);
+  const preds = predictConc2compSchedAt(doses, levels.map(l => l.timeH), k10, k12, k21, Vc, sched);
+  for (let i = 0; i < levels.length; i++) {
+    const lev = levels[i], Cpred = preds[i];
     const se2   = (SIGMA_PROP_GOTI*Cpred)**2 + SIGMA_ADD_GOTI**2;
     // No ln(se2) term, deliberately (decision D10). -2 log L of the combined
     // error model does carry ln V, and Goti estimated with FOCEI — but in a
@@ -13658,8 +13695,9 @@ function burtonObj3D_hughes(etaCL, etaVc, etaVp, TVCL, TVVc, TVVp, TVQ, doses, l
   const k10 = CL/Vc, k12 = TVQ/Vc, k21 = TVQ/Vp;
   const prior = etaCL**2/OMEGA2_CL_HUGHES + etaVc**2/OMEGA2_VC_HUGHES + etaVp**2/OMEGA2_VP_HUGHES;
   let lik = 0;
-  for (const lev of levels) {
-    const Cpred = predictConc2compSched(doses, lev.timeH, k10, k12, k21, Vc, sched);
+  const preds = predictConc2compSchedAt(doses, levels.map(l => l.timeH), k10, k12, k21, Vc, sched);
+  for (let i = 0; i < levels.length; i++) {
+    const lev = levels[i], Cpred = preds[i];
     const se2   = (SIGMA_PROP_HUGHES*Cpred)**2 + SIGMA_ADD_HUGHES**2;
     lik += (Cpred - lev.conc)**2 / se2;   // no ln(se2): tested and rejected, see burtonObj3D (D10)
   }
@@ -16013,8 +16051,9 @@ function runBayesian() {
     crclHughes: (function(){ try { return getHughesCrCl(effScr); } catch (e) { return null; } })(),
     ffm:        (function(){ try { return computeFFM(tbw, htCm, bState.sex); } catch (e) { return null; } })(),
   };
-  // v4.0.0 (D36): with two or more dated serial readings each model's population clearance follows them as a step
-  // (U25), by its own covariate rule (clScheduleFor); null keeps one clearance for the course, v3.23.0's path. The
+  // v4.0.0 (D36): with two or more dated serial readings, Buelga's and Hughes's population clearance follows them,
+  // interpolated between draws (R119), each by its own covariate rule (clScheduleFor); Goti keeps the most recent; null
+  // keeps one clearance for the course, v3.23.0's path. The
   // active model's schedule is computed unguarded (a failure there is a failure of the fit); the others only feed the
   // Models comparison, where a model whose covariates cannot be read is not fitted at all.
   {
@@ -16023,6 +16062,7 @@ function runBayesian() {
     const other = (m) => { try { return own(m); } catch (e) { return null; } };
     agCtx.clScheds = {};
     ['buelga', 'goti', 'hughes'].forEach(m => { agCtx.clScheds[m] = m === bState.model ? own(m) : other(m); });
+    agCtx.serialN = serialScr.length;   // Show the math's Goti line (clSchedGotiNoted)
   }
   const clSched = agCtx.clScheds[bState.model] || null;
 
@@ -17179,39 +17219,47 @@ function drawCourseStrip(el, doses, nProj, levels, scr, kelInd, sessions, arrive
 // (C1), a kept regimen's "Draw a level." (ruling 3; R26). An over-ceiling continue's caution
 // follows the regimen (I6).
 // ── Clearance over the course, in words (v4.0.0, D36) ──
-// The most recent reading of the fit's schedule (r.clSched): what the dose is sized at. null without a schedule.
-function clSchedNewest(r) {
-  const sc = r && r.clSched;
-  return sc && sc.length ? sc[sc.length - 1] : null;
+// The fit's draws (r.clSched.draws; null without a schedule) and the most recent: what the dose is sized at.
+function clSchedDraws(r) {
+  const d = r && r.clSched && r.clSched.draws;
+  return d && d.length ? d : null;
 }
-// The one line the serial-SCr note, Copy summary and print read: "Clearance follows each creatinine from its draw time
-// (step); the dose is sized at the most recent, 2.10 mg/dL (12 Nov 06:00)." Creatinine through fmtScr (D35). '' without.
+function clSchedNewest(r) {
+  const d = clSchedDraws(r);
+  return d ? d[d.length - 1] : null;
+}
+// The one line the serial-SCr note, Copy summary and print read: "Clearance follows each creatinine, interpolated between
+// draws; the dose is sized at the most recent, 2.10 mg/dL (12 Nov 06:00)." Creatinine through fmtScr (D35). '' without.
 function clSchedSentence(r) {
   const n = clSchedNewest(r);
-  return n ? `Clearance follows each creatinine from its draw time (step); the dose is sized at the most recent, ${fmtScr(n.scr, 2)} (${fmtClock(n.drawnH)}).` : '';
+  return n ? `Clearance follows each creatinine, interpolated between draws; the dose is sized at the most recent, ${fmtScr(n.scr, 2)} (${fmtClock(n.drawnH)}).` : '';
 }
-// Show the math's "Clearance over the course": each reading's segment (from its draw time to the next; the first from
-// the start of the course), its creatinine, the model's own CrCl from it, and the population and individual clearance
-// on it (CL_pop · m, CL_ind · m). The last row is clearance now. Every creatinine through fmtScr (D35).
+// Show the math's "Clearance over the course": each draw, its creatinine, the model's own CrCl from it, and the
+// population and individual clearance there (CL_pop · m, CL_ind · m). The last row is clearance now. Every creatinine
+// through fmtScr (D35).
 function clSchedRows(r) {
-  const sc = r && r.clSched;
-  if (!sc || !sc.length) return [];
-  return sc.map((x, i) => ({ fromH: x.fromH, toH: i + 1 < sc.length ? sc[i + 1].fromH : Infinity, scr: x.scr, crcl: x.crcl,
-    drawnH: x.drawnH, m: x.m, clPop: r.CL_pop * x.m, clInd: r.CL_ind * x.m }));
+  const d = clSchedDraws(r);
+  return d ? d.map(x => ({ drawnH: x.drawnH, scr: x.scr, crcl: x.crcl, m: x.m, clPop: r.CL_pop * x.m, clInd: r.CL_ind * x.m })) : [];
+}
+// Goti 2018 keeps the most recent creatinine for the whole course (R119, D36): with two or more serial readings, off
+// dialysis and with no manual CrCl, Show the math says so in one line.
+function clSchedGotiNoted(r) {
+  const c = r && r.agCtx;
+  return !!(r && r.model === 'goti' && !r.dial && c && c.serialN >= 2 && c.crclSource !== 'manual override');
 }
 function clSchedMathHTML(r) {
+  if (clSchedGotiNoted(r)) return `<li><strong>Clearance over the course.</strong> Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation (D36).</li>`;
   const rows = clSchedRows(r);
   if (!rows.length) return '';
-  const crclHead = r.model === 'hughes' ? 'CrCl on fat-free mass' : r.model === 'goti' ? 'CrCl, Goti\'s rule' : 'CrCl';
+  const crclHead = r.model === 'hughes' ? 'CrCl on fat-free mass' : 'CrCl';
   const body = rows.map((x, i) => `<tr${i === rows.length - 1 ? ' class="is-active"' : ''}>`
-    + `<th scope="row">${i === 0 ? 'start of course' : fmtClock(x.fromH)}</th><td>${Number.isFinite(x.toH) ? fmtClock(x.toH) : 'now'}</td>`
-    + `<td>${fmtScr(x.scr, 2)} · ${fmtClock(x.drawnH)}</td><td>${x.crcl.toFixed(0)} mL/min</td>`
+    + `<th scope="row">${fmtClock(x.drawnH)}${i === rows.length - 1 ? ' (now)' : ''}</th><td>${fmtScr(x.scr, 2)}</td><td>${x.crcl.toFixed(0)} mL/min</td>`
     + `<td>${x.clPop.toFixed(2)} L/h</td><td>${x.clInd.toFixed(2)} L/h</td></tr>`).join('');
-  return `<li><strong>Clearance over the course.</strong> Each creatinine holds from its draw time until the next (a step;
-      the first holds back to the start of the course), through this model's own rule for clearance. The fit, the curve, the
-      residuals and the drug on board follow it; the dose is sized at the most recent reading, clearance now.
+  return `<li><strong>Clearance over the course.</strong> Clearance at each creatinine draw, through this model's own rule; between
+      draws it is interpolated in a straight line, before the first draw it is the first, and from the most recent draw on it is
+      clearance now, where the dose is sized. The fit, the curve, the residuals and the drug on board follow it.
       <div class="tx-scroll"><table class="ev-table vx-clsched">
-        <thead><tr><th scope="col">From</th><th scope="col">To</th><th scope="col">SCr · drawn</th><th scope="col">${crclHead}</th><th scope="col">Population CL</th><th scope="col">Individual CL</th></tr></thead>
+        <thead><tr><th scope="col">Drawn</th><th scope="col">SCr</th><th scope="col">${crclHead}</th><th scope="col">Population CL</th><th scope="col">Individual CL</th></tr></thead>
         <tbody>${body}</tbody></table></div></li>`;
 }
 function resultSummary(r, rec, cur, row, conf, plan) {
@@ -17547,9 +17595,9 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       // clearance) the fit still assumes one clearance, and says so, as before.
       notes.push({ tier: 'caution', word: 'Renal function changed across the fit', html: r.clSched ? `
         SCr was ${fmtScr(sel.nearestScr, 2)}${sel.nearestLabel ? ' at ' + escHtml(sel.nearestLabel) : ''}, nearest the last dose, and is now ${scrShown(sel.scr, 2)}.
-        The fit follows each creatinine from its draw time, but creatinine trails filtration in acute kidney injury, so clearance now may
-        already differ from what the latest creatinine implies. Rybak 2020 Rec 4 (B-II) recommends monitoring in unstable renal function:
-        recheck with a level before relying on the projection.` : `
+        The fit follows each creatinine, interpolated between draws, but creatinine trails filtration in acute kidney injury, so clearance
+        now may already differ from what the latest creatinine implies. Rybak 2020 (Table 2, recommendation 4, B-II) recommends monitoring
+        in unstable (deteriorating or significantly improving) renal function: recheck with a level before relying on the projection.` : `
         SCr was ${fmtScr(sel.nearestScr, 2)}${sel.nearestLabel ? ' at ' + escHtml(sel.nearestLabel) : ''}, nearest the last dose, and is now ${scrShown(sel.scr, 2)}.
         The fit assumes one clearance for the whole course, so levels drawn before the change describe the earlier kidney function.
         Recheck with a level drawn after the change before relying on the projection.` });
@@ -19729,7 +19777,7 @@ function _buildPrintGraph(r) {
       <div class="pr-graph"><img src="${url}" alt="Vancomycin concentration-time profile"></div>
       <div class="pr-caption">Solid line: individual (Bayesian) fit. Long dashes: population prediction.
         Filled points: measured levels; open rings: the fit at each level, joined by a hairline (the residual).
-        Marks on the axis: doses.${r.clSched ? ' The fit and the population prediction follow each creatinine from its draw time (step), so the curves bend at each draw.' : ''}${heldN ? ` The ${heldN === 1 ? 'planned dose' : `${heldN} planned doses`} held by the answer ${heldN === 1 ? 'is' : 'are'} not drawn.` : ''}${(r.hdSessions || []).length ? ' Shaded columns: haemodialysis sessions.' : ''}</div></div>`;
+        Marks on the axis: doses.${r.clSched ? ' The fit and the population prediction follow each creatinine, interpolated between draws, so the curves bend between draws.' : ''}${heldN ? ` The ${heldN === 1 ? 'planned dose' : `${heldN} planned doses`} held by the answer ${heldN === 1 ? 'is' : 'are'} not drawn.` : ''}${(r.hdSessions || []).length ? ' Shaded columns: haemodialysis sessions.' : ''}</div></div>`;
   } catch (e) {
     return '';
   } finally {

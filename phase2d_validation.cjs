@@ -11986,10 +11986,10 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/bayesAnnouncement\(r, rec, conf, holdPlan, alertList\)/.test(src52), 'the render passes them');
   });
 
-  // v4.0.0 (D36) rewrote the help's first clause: clearance now follows each serial reading as a step, and the dose is
-  // sized at the most recent. Its pin moved with it, word for word; the KDIGO tail it shares with SUITE 53 is unchanged.
-  test('52.4 wording: the serial-SCr help says the dose is sized at the most recent SCr (v4.0.0: clearance follows each); the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
-    assert(/clearance follows each SCr from its draw time and the dose is sized at the most recent; the result says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52) && !/the fit uses the most recent SCr/.test(src52), 'serial SCr');
+  // v4.0.0 (D36, R119) rewrote the help's first clause: the dose is sized at the most recent reading, and on Buelga and
+  // Hughes clearance also follows the earlier ones, interpolated between draws. Its pin moved with it, word for word; the KDIGO tail it shares with SUITE 53 is unchanged.
+  test('52.4 wording: the serial-SCr help says the dose is sized at the most recent SCr (v4.0.0: Buelga and Hughes follow each, interpolated); the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
+    assert(/the dose is sized at the most recent SCr \(on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws\); the result says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52) && !/the fit uses the most recent SCr/.test(src52), 'serial SCr');
     assert(/to \$\{\(rec\.auc24 \* \(1 \+ row\.hi\)\)\.toFixed\(0\)\} \(simulated\)\./.test(src52), 'summary');
     assert(/const when = panel\.querySelector\('\.vx-when'\)/.test(src52), 'print');
     // The UX review (2026-12-01): a guide link on both empty results panels, "more levels" qualified, placeholders legible.
@@ -12282,15 +12282,16 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 }
 
 // ════════════════════════════════════════════════════════════════════
-// SUITE 54 — v4.0.0: clearance that follows serial creatinine (D36). With two or more dated serial readings each
-// model's population clearance follows them as a step (the user's ruling U25, "Step: last value holds"): each reading
-// holds from its draw time until the next, through the model's own covariate rule, m = CLpop(reading) / CLpop(most
-// recent). The kernels carry the compartments across every dose and schedule change; a null schedule is the old
-// kernel's own result. Fictional values only.
+// SUITE 54 — v4.0.0: clearance that follows serial creatinine (D36). With two or more dated serial readings, Buelga's
+// and Hughes's population clearance follows them through each model's own covariate rule, m = CLpop(reading) /
+// CLpop(most recent), interpolated in a straight line between draws (ruling R119, replacing U25's step after
+// docs/audit/probe-tv-cl.cjs); the first holds back, the most recent holds forward. Goti keeps the most recent creatinine
+// (R119). The line is carried as a step schedule sub-stepped at CL_SCHED_SUBSTEP_H on the exact piecewise-constant
+// propagation; a null schedule is the old kernel's own result. Fictional values only.
 // ════════════════════════════════════════════════════════════════════
 {
   console.log(`\n${'─'.repeat(60)}`);
-  console.log('  SUITE 54 — v4.0.0: clearance follows serial creatinine (step)');
+  console.log('  SUITE 54 — v4.0.0: clearance follows serial creatinine (interpolated between draws)');
   console.log(`${'─'.repeat(60)}`);
   const fn54 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
   const src54 = fs.readFileSync(htmlPath, 'utf8');
@@ -12331,7 +12332,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   const sched54 = [{ fromH: -Infinity, m: 1.9 }, { fromH: 13, m: 0.7 }, { fromH: 30, m: 0.45 }, { fromH: 36, m: 1 }];
   const at54 = [0.5, 2, 12.5, 13, 13.4, 14, 20, 29.9, 30, 30.6, 36, 36.01, 37.5, 47.9, 49.2, 60, 84];
 
-  test('54.1 the one-compartment kernel matches an independent RK4 of the same ODE (schedule changes inside an infusion, between doses and at a dose start): relative error < 1e-6', () => {
+  test('54.1 the exact propagation (a piecewise-constant schedule) matches an independent RK4 of the same ODEs, one and two compartments, with changes inside an infusion, between doses and at a dose start: relative error < 1e-6', () => {
     let worst = 0;
     for (const [kel, V] of [[0.08, 60], [0.25, 45], [0.012, 70]]) {
       for (const t of at54) {
@@ -12340,13 +12341,6 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
         worst = Math.max(worst, Math.abs(a - b) / b);
       }
     }
-    assert(worst < 1e-6, `worst relative error ${worst}`);
-    // And it is not the constant kernel: the schedule moves the curve.
-    assert(Math.abs(k1(doses54, 47.9, 0.08, 60, sched54) - fn54('predictConc1comp')(doses54, 47.9, 0.08, 60)) > 1, 'the schedule changes the prediction');
-  });
-
-  test('54.2 the two-compartment kernel matches an independent RK4 of the same ODEs (Goti-like, Hughes-like, and anuric-low clearance): relative error < 1e-6', () => {
-    let worst = 0;
     for (const [CL, Vc, Vp, Q] of [[3.2, 50, 38.4, 6.5], [5.1, 92, 94, 6.36], [0.35, 58, 38.4, 6.5]]) {
       const k10 = CL / Vc, k12 = Q / Vc, k21 = Q / Vp;
       for (const t of at54) {
@@ -12356,6 +12350,53 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       }
     }
     assert(worst < 1e-6, `worst relative error ${worst}`);
+    // The several-times form gives each time its own one-time value, in any order.
+    const ts = [47.9, 13, 84, 0.5], many = fn54('predictConc2compSchedAt')(doses54, ts, 0.06, 0.13, 0.17, 50, sched54);
+    ts.forEach((t, i) => assert(Math.abs(many[i] - k2(doses54, t, 0.06, 0.13, 0.17, 50, sched54)) < 1e-12, `at ${t}`));
+    assert(Math.abs(k1(doses54, 47.9, 0.08, 60, sched54) - fn54('predictConc1comp')(doses54, 47.9, 0.08, 60)) > 1, 'the schedule changes the prediction');
+  });
+
+  test('54.2 the interpolated schedule matches RK4 of the linearly varying ODEs to the sub-step\'s second-order error: < 1e-4 relative at 0.25 h (measured about 4e-5, far below assay precision), falling about fourfold when the sub-step halves', () => {
+    assert(Number((src54.match(/^const CL_SCHED_SUBSTEP_H = ([0-9.]+);/m) || [])[1]) === 0.25 && /NUMERICAL, not clinical \(integration mechanics, like PD_K_FLOOR\)/.test(src54), 'the sub-step is a named numerical constant');
+    const draws = [{ drawnH: -2, m: 1.9 }, { drawnH: 22, m: 1.3 }, { drawnH: 46, m: 0.55 }, { drawnH: 70, m: 0.8 }, { drawnH: 94, m: 1 }];
+    const mLin = (t) => { if (t <= draws[0].drawnH) return draws[0].m;
+      for (let i = 1; i < draws.length; i++) if (t < draws[i].drawnH) { const a = draws[i - 1], b = draws[i]; return a.m + (b.m - a.m) * (t - a.drawnH) / (b.drawnH - a.drawnH); }
+      return draws[draws.length - 1].m; };
+    // RK4 of the ODEs with k10·m(t) varying in a straight line between draws (m read at every stage, not stepped).
+    const rk4Lin = (doses, t, k10, k12, k21, V) => {
+      const cuts = new Set([0, t]); doses.forEach(d => { cuts.add(d.timeH); cuts.add(d.timeH + d.tinfH); }); draws.forEach(d => cuts.add(d.drawnH));
+      const pts = [...cuts].filter(u => u >= 0 && u <= t).sort((a, b) => a - b);
+      let a1 = 0, a2 = 0;
+      for (let i = 0; i + 1 < pts.length; i++) {
+        const lo = pts[i], hi = pts[i + 1], mid = (lo + hi) / 2, R = doses.reduce((a, d) => a + (d.timeH < mid && mid < d.timeH + d.tinfH ? d.mg / d.tinfH : 0), 0);
+        const f = (u, x1, x2) => { const k = k10 * mLin(u); return [R - (k + k12) * x1 + k21 * x2, k12 * x1 - k21 * x2]; };
+        const n = Math.max(1, Math.ceil((hi - lo) / 0.002)), h = (hi - lo) / n;
+        for (let j = 0; j < n; j++) {
+          const u = lo + j * h, [p1, p2] = f(u, a1, a2), [q1, q2] = f(u + h / 2, a1 + h / 2 * p1, a2 + h / 2 * p2);
+          const [r1, r2] = f(u + h / 2, a1 + h / 2 * q1, a2 + h / 2 * q2), [s1, s2] = f(u + h, a1 + h * r1, a2 + h * r2);
+          a1 += h / 6 * (p1 + 2 * q1 + 2 * r1 + s1); a2 += h / 6 * (p2 + 2 * q2 + 2 * r2 + s2);
+        }
+      }
+      return a1 / V;
+    };
+    const doses = [0, 12, 24, 36, 48, 60, 72, 84].map(h => ({ mg: 1250, tinfH: 1.5, timeH: h }));
+    const errAt = (stepH) => {
+      const sc = fn54('clInterpSegments')(draws, stepH);
+      let w = 0;
+      for (const [k10, k12, k21, V] of [[0.08, 0, 0, 60], [0.25, 0, 0, 45], [0.06, 0.13, 0.17, 50], [0.055, 0.07, 0.068, 92], [0.006, 0.11, 0.17, 58]]) {
+        for (const t of [5, 13, 23.5, 30, 47, 51, 60.7, 71.5, 82, 95.5]) {
+          const a = k12 ? k2(doses, t, k10, k12, k21, V, sc) : k1(doses, t, k10, V, sc), b = rk4Lin(doses, t, k10, k12, k21, V);
+          w = Math.max(w, Math.abs(a - b) / b);
+        }
+      }
+      return w;
+    };
+    const e1 = errAt(0.25), e2 = errAt(0.125);
+    assert(e1 < 1e-4 && e1 / e2 > 3.5 && e1 / e2 < 4.5, `0.25 h: ${e1}; 0.125 h: ${e2}; ratio ${e1 / e2}`);
+    // The segments: the first held back, sub-steps of at most 0.25 h at their midpoints' values, the newest held forward.
+    const sc = fn54('clInterpSegments')(draws);
+    assert(sc[0].fromH === -Infinity && sc[0].m === 1.9 && sc[sc.length - 1].fromH === 94 && sc[sc.length - 1].m === 1, 'the ends');
+    assert(sc.slice(1, -1).every((x, i, a) => (i + 1 < a.length ? a[i + 1].fromH : 94) - x.fromH <= 0.25 + 1e-12 && Math.abs(x.m - mLin(x.fromH + ((i + 1 < a.length ? a[i + 1].fromH : 94) - x.fromH) / 2)) < 1e-12), 'each sub-step at its midpoint');
   });
 
   test('54.3 a null schedule is the old kernel\'s own result, bit for bit, over a random sweep; the objectives too', () => {
@@ -12369,6 +12410,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       for (const none of [null, undefined]) {
         assert(Object.is(k1(doses, t, kel, V, none), fn54('predictConc1comp')(doses, t, kel, V)), `1-comp #${i}`);
         assert(Object.is(k2(doses, t, k10, k12, k21, V, none), fn54('predictConc2comp')(doses, t, k10, k12, k21, V)), `2-comp #${i}`);
+        assert(Object.is(fn54('predictConc1compSchedAt')(doses, [t, t + 1], kel, V, none)[1], fn54('predictConc1comp')(doses, t + 1, kel, V)), `1-comp, several times #${i}`);
       }
       const lev = [{ timeH: t, conc: 5 + rnd() * 30 }], a = rnd() - 0.5, b = rnd() - 0.5, c = rnd() - 0.5;
       assert(Object.is(fn54('burtonObjective')(a, b, kel * V, V, doses, lev), fn54('burtonObjective')(a, b, kel * V, V, doses, lev, null)), `Buelga objective #${i}`);
@@ -12424,50 +12466,37 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       // Two readings at the same creatinine: one clearance, so no schedule and the same numbers.
       const two = run54(model, Object.assign({}, extra, { scrRows: [['1.0', '2026-11-10', '06:00'], ['1.0', '2026-11-12', '06:00']] }));
       assert(two.r.clSched === null && JSON.stringify(numbersOf(two)) === JSON.stringify(numbersOf(one)), `${model}: ${JSON.stringify(numbersOf(two)).slice(0, 300)}`);
-      assert(!/Clearance follows each creatinine/.test(two.html + two.summary) && !/Clearance over the course/.test(two.html), `${model}: no schedule wording`);
+      assert(!/Clearance follows each creatinine/.test(two.html + two.summary) && (model === 'goti' || !/Clearance over the course/.test(two.html)), `${model}: no schedule wording`);
     }
-    // Goti: two different creatinines that both reach Goti's 150 mL/min cap give one clearance (30 y, SCr 0.4 and 0.5).
-    const capped = (rows) => run54('goti', { 'b-age': '30', scrRows: rows });
-    const a = capped([['0.5', '2026-11-12', '06:00']]), b = capped([['0.4', '2026-11-10', '06:00'], ['0.5', '2026-11-12', '06:00']]);
-    assert(b.r.clSched === null && JSON.stringify(numbersOf(a)) === JSON.stringify(numbersOf(b)), 'Goti: both readings at the cap');
+    // Goti (R119): two DIFFERENT creatinines still give no schedule, and every number is the most recent's alone, as v3.23.0.
+    const g1 = run54('goti', { scrRows: [['1.9', '2026-11-12', '06:00']] }), g2 = run54('goti', { scrRows: [['0.8', '2026-11-10', '06:00'], ['1.9', '2026-11-12', '06:00']] });
+    // The Goti fit and its answer are the most recent creatinine's alone. The summary may differ only where the Models
+    // comparison speaks (its alert, and the confidence label its spread feeds), since the Buelga row beside Goti follows
+    // Buelga's own schedule.
+    const fitOnly = (o) => { const x = numbersOf(o); delete x.summary; return JSON.stringify(x); };
+    const noAlert = (t) => t.replace(/ Models cross a threshold:.*$/, '').replace(/(Very low|Low|Moderate|High) confidence/, 'X confidence');
+    assert(g2.r.clSched === null && g2.r.agCtx.clScheds.goti === null && fitOnly(g1) === fitOnly(g2) && noAlert(g1.summary) === noAlert(g2.summary),
+      `Goti: ${fitOnly(g2).slice(0, 200)} | ${g1.summary} | ${g2.summary}`);
   });
 
-  test('54.5 the multipliers are each model\'s own covariate rule, applied reading by reading: Buelga linear in CrCl with its floor and cap; Goti to the power its paper gives, its SCr truncation and 150 cap; Hughes on fat-free-mass CrCl, uncapped', () => {
+  test('54.5 the multipliers are each model\'s own covariate rule, reading by reading: Buelga linear in CrCl with its floor and cap; Hughes on fat-free-mass CrCl, uncapped; Goti keeps the most recent creatinine (R119); null with one reading, one clearance, on dialysis and under the override', () => {
     const cg = (age, wt, scr) => (140 - age) * wt / (72 * scr);
     const at = (h) => ({ timeH: 1000 + h });
-    const ms = (s) => s.map(x => x.m);
+    const ms = (s) => s.draws.map(x => x.m);
     const close = (a, b, label) => assert(a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= 1e-12 * Math.max(1, Math.abs(b[i]))), `${label}: ${a} vs ${b}`);
-    // Goti's exponent and cap, read from gotiPopPK (rule 6: never hand-copied).
-    const gp = bodyOf54('gotiPopPK'), gExp = Number((gp.match(/Math\.pow\(crclC \/ 120, ([0-9.]+)\)/) || [])[1]), gCap = Number((gp.match(/Math\.min\(crcl, (\d+)\)/) || [])[1]);
-    assert(gExp > 0 && gCap > 0, `Goti's rule read: ${gExp}, ${gCap}`);
     const clamp = (c) => Math.max(K54.CRCL_MODEL_FLOOR, Math.min(K54.CRCL_MODEL_CAP, c));
     // Buelga, 60 y, 80 kg, 178 cm (TBW within 120% of IBW, so CrCl on TBW): SCr 0.3 (CG 296, capped), 20 (CG 4.4, floored), 1.0.
     withBayesForm({ 'b-age': '60', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.0' }, () => {
       const rs = [Object.assign({ scr: 0.3 }, at(0)), Object.assign({ scr: 20 }, at(24)), Object.assign({ scr: 1.0 }, at(48))];
       const s = schedFor('buelga', rs, { tbw: 80 }), n = clamp(cg(60, 80, 1.0));
       close(ms(s), [K54.CRCL_MODEL_CAP / n, K54.CRCL_MODEL_FLOOR / n, 1], 'Buelga');
-      assert(s[0].fromH === -Infinity && s[1].fromH === 1024 && s[2].fromH === 1048 && s[2].m === 1, 'from each draw; the first back to the start');
-      assert(s[0].crcl === K54.CRCL_MODEL_CAP && s[1].crcl === K54.CRCL_MODEL_FLOOR && s[0].scr === 0.3, 'each reading carries its own CrCl and creatinine, as measured');
+      assert(s.draws.map(d => d.drawnH).join() === '1000,1024,1048' && s[0].fromH === -Infinity && s[0].m === s.draws[0].m && s[s.length - 1].fromH === 1048 && s[s.length - 1].m === 1, 'the draws; the first held back, the newest held forward');
+      assert(s.length === 2 + 2 * 24 / 0.25, `sub-steps of 0.25 h between the draws: ${s.length}`);
+      assert(s.draws[0].crcl === K54.CRCL_MODEL_CAP && s.draws[1].crcl === K54.CRCL_MODEL_FLOOR && s.draws[0].scr === 0.3, 'each draw carries its own CrCl and creatinine, as measured');
       // Readings in any order are read in time order; a later reading at the same minute replaces the earlier one.
-      const shuffled = schedFor('buelga', [rs[2], rs[0], rs[1]], { tbw: 80 });
-      close(ms(shuffled), ms(s), 'order');
+      close(ms(schedFor('buelga', [rs[2], rs[0], rs[1]], { tbw: 80 })), ms(s), 'order');
       const tie = schedFor('buelga', [rs[0], Object.assign({ scr: 2.0 }, at(24)), rs[1], rs[2]], { tbw: 80 });
-      assert(tie.length === 3 && tie[1].scr === 20, 'same minute: the later entry holds');
-    });
-    // Goti, 70 y (above GOTI_SCR_FLOOR_AGE): SCr 0.7 is read as GOTI_SCR_FLOOR on the Goti path only; 2.0; 1.4.
-    withBayesForm({ 'b-age': '70', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.0' }, () => {
-      assert(70 > K54.GOTI_SCR_FLOOR_AGE && 0.7 < K54.GOTI_SCR_FLOOR, 'the fixture sits in the truncation');
-      const s = schedFor('goti', [Object.assign({ scr: 0.7 }, at(0)), Object.assign({ scr: 2.0 }, at(24)), Object.assign({ scr: 1.4 }, at(48))], { tbw: 80 });
-      const c = [cg(70, 80, K54.GOTI_SCR_FLOOR), cg(70, 80, 2.0), cg(70, 80, 1.4)].map(x => Math.min(clamp(x), gCap));
-      close(ms(s), c.map(x => Math.pow(x / c[2], gExp)), 'Goti');
-      assert(s[0].scr === 0.7, 'the creatinine shown is as measured (rule 4)');
-      const b = schedFor('buelga', [Object.assign({ scr: 0.7 }, at(0)), Object.assign({ scr: 1.4 }, at(48))], { tbw: 80 });
-      assert(Math.abs(b[0].m - 2) < 1e-12, 'Goti\'s truncation never reaches Buelga: 1.4 / 0.7');
-    });
-    // Goti, 30 y: SCr 0.35 is CG 349, held at the 150 cap; 1.2.
-    withBayesForm({ 'b-age': '30', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.0' }, () => {
-      const s = schedFor('goti', [Object.assign({ scr: 0.35 }, at(0)), Object.assign({ scr: 1.2 }, at(24))], { tbw: 80 });
-      close(ms(s), [Math.pow(Math.min(clamp(cg(30, 80, 0.35)), gCap) / clamp(cg(30, 80, 1.2)), gExp), 1], 'Goti cap');
+      assert(tie.draws.length === 3 && tie.draws[1].scr === 20, 'same minute: the later entry holds');
     });
     // Hughes, 40 y, 140 kg, 170 cm: CrCl on fat-free mass with HUGHES_CRCL_EXP, no 150 cap (SCr 0.4: CG on FFM above 150).
     withBayesForm({ 'b-age': '40', 'b-tbw': '140', 'b-height': '170', 'b-scr': '1.0' }, () => {
@@ -12476,20 +12505,20 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       const c0 = cg(40, ffm, 0.4), c1 = cg(40, ffm, 1.6);
       assert(c0 > K54.CRCL_MODEL_CAP, `the fixture is above 150 on FFM: ${c0}`);
       close(ms(s), [Math.pow(c0 / c1, K54.HUGHES_CRCL_EXP), 1], 'Hughes');
-      // Without fat-free mass there is no Hughes schedule (its covariate cannot be read).
-      assert(schedFor('hughes', [Object.assign({ scr: 0.4 }, at(0)), Object.assign({ scr: 1.6 }, at(24))], { tbw: 140 }) === null, 'no FFM');
+      assert(schedFor('hughes', [Object.assign({ scr: 0.4 }, at(0)), Object.assign({ scr: 1.6 }, at(24))], { tbw: 140 }) === null, 'no FFM, no Hughes schedule');
     });
-    // null: fewer than two readings, one clearance, dialysis, the manual CrCl override (Hughes too).
+    // null: Goti always (R119); fewer than two readings, one clearance, dialysis, the manual CrCl override (Hughes too).
     withBayesForm({ 'b-age': '60', 'b-tbw': '140', 'b-height': '170', 'b-scr': '1.0' }, () => {
       const ffm = fn54('computeFFM')(140, 170, 'M'), two = [Object.assign({ scr: 0.8 }, at(0)), Object.assign({ scr: 1.9 }, at(24))];
-      for (const m of ['buelga', 'goti', 'hughes']) {
+      assert(schedFor('goti', two, { tbw: 140, ffm }) === null, 'Goti keeps the most recent creatinine');
+      for (const m of ['buelga', 'hughes']) {
         assert(schedFor(m, two, { tbw: 140, ffm }) !== null, `${m}: a schedule`);
         assert(schedFor(m, two.slice(1), { tbw: 140, ffm }) === null && schedFor(m, [], { tbw: 140, ffm }) === null, `${m}: one reading`);
         assert(schedFor(m, two, { tbw: 140, ffm, dial: true }) === null, `${m}: on dialysis`);
         assert(schedFor(m, [two[1], Object.assign({ scr: 1.9 }, at(30))], { tbw: 140, ffm }) === null, `${m}: one clearance`);
       }
       vm.runInContext('crclOverride.on = true; crclOverride.value = 60;', sandbox);
-      try { for (const m of ['buelga', 'goti', 'hughes']) assert(schedFor(m, two, { tbw: 140, ffm }) === null, `${m}: the override holds clearance`); }
+      try { for (const m of ['buelga', 'hughes']) assert(schedFor(m, two, { tbw: 140, ffm }) === null, `${m}: the override holds clearance`); }
       finally { vm.runInContext('crclOverride.on = false; crclOverride.value = null;', sandbox); }
     });
   });
@@ -12517,13 +12546,18 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       `the course figure reads the schedule: ${e.trough}`);
   });
 
-  test('54.7 runBayesian with two different readings: each model fits on its own schedule, clearance now is the most recent reading\'s, and the Models comparison gives every model its own', () => {
+  test('54.7 runBayesian with serial readings: Buelga and Hughes fit on their own schedules, Goti on the most recent creatinine; clearance now is the most recent reading\'s; the Models comparison gives every model its own', () => {
     const rows = [['0.9', '2026-11-10', '06:00'], ['1.6', '2026-11-11', '06:00'], ['2.2', '2026-11-12', '06:00'], ['1.8', '2026-11-13', '06:00']];
     for (const model of ['buelga', 'goti', 'hughes']) {
       const extra = model === 'hughes' ? HUGHES54 : {};
       const tv = run54(model, Object.assign({}, extra, { scrRows: rows })), newest = run54(model, Object.assign({}, extra, { scrRows: [rows[3]] }));
       const r = tv.r, s = r.clSched;
-      assert(s && s.length === 4 && s[3].m === 1 && s[0].fromH === -Infinity && s[0].m > s[3].m && s[2].m < 1, `${model}: ${JSON.stringify(s && s.map(x => x.m))}`);
+      if (model === 'goti') {
+        assert(s === null && JSON.stringify(numbersOf(tv)) === JSON.stringify(numbersOf(newest)), 'Goti: the most recent creatinine, as v3.23.0 (R119)');
+        continue;
+      }
+      const dm = s && s.draws.map(x => x.m);
+      assert(s && dm.length === 4 && dm[3] === 1 && s[0].fromH === -Infinity && dm[0] > 1 && dm[2] < 1, `${model}: ${JSON.stringify(dm)}`);
       // Clearance now is the most recent reading's population value: the same CL_pop as v3.23.0 at that creatinine.
       assert(r.CL_pop === newest.r.CL_pop, `${model}: CL_pop ${r.CL_pop} vs ${newest.r.CL_pop}`);
       // The fit is the schedule's: its objective, minimised by mapFit, with the schedule; and it is not the constant fit.
@@ -12539,7 +12573,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       fd.rows.forEach(x => assert(Object.is(x.pred, fn54('predictFittedAt')(r, x.timeH)), `${model}: residual at ${x.timeH}`));
       // Every model in the Models comparison follows its own schedule.
       const sc = r.agCtx.clScheds;
-      assert(sc.buelga && sc.goti && sc.hughes && sc.buelga !== sc.goti && Math.abs(sc.buelga[0].m - sc.goti[0].m) > 1e-3, `${model}: three schedules`);
+      assert(sc.buelga && sc.goti === null && sc.hughes && sc.buelga !== sc.hughes && Math.abs(sc.buelga.draws[0].m - sc.hughes.draws[0].m) > 1e-3, `${model}: Buelga's and Hughes's own; none for Goti`);
       const ag = fn54('modelAgreement')(r.agCtx, r.doses, r.levels, 2500);
       const bp = fn54('buelgaPopPK')(r.agCtx.crcl, r.agCtx.tbw), gp = fn54('gotiPopPK')(r.agCtx.crclGoti, r.agCtx.tbw, false);
       const bRow = ag.rows.find(x => x.key === 'buelga'), gRow = ag.rows.find(x => x.key === 'goti');
@@ -12559,7 +12593,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       const b = bodyOf54(name);
       assert(!/predictConc[12]comp\(/.test(b), `${name} calls a constant kernel directly`);
     }
-    assert(/predictConc1compSched\(doses, lev\.timeH, kel, V, sched\)/.test(bodyOf54('burtonObjective')), 'Buelga objective');
+    assert(/predictConc1compSchedAt\(doses, levels\.map\(l => l\.timeH\), kel, V, sched\)/.test(bodyOf54('burtonObjective'))
+      && /predictConc2compSchedAt\(doses, levels\.map\(l => l\.timeH\), k10, k12, k21, Vc, sched\)/.test(bodyOf54('burtonObj3D') + bodyOf54('burtonObj3D_hughes')), 'the objectives: every level in one walk');
     assert((bodyOf54('drawProfileGraph').match(/Sched\([^)]*, sched\)/g) || []).length === 6, 'the chart: fit, band and prior');
     assert(/clSched: r\.clSched \|\| null, sessions/.test(bodyOf54('refreshProfileGraph')), 'the screen chart is handed the schedule');
     assert(/held: course\.held, clSched: r\.clSched \|\| null \}/.test(src54), 'the print chart is handed the schedule');
@@ -12592,35 +12627,42 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(Math.abs(fn54('fittedTerminalRate')(g, 1.6) - beta(0.048 * 1.6)) < 1e-15 && Object.is(fn54('fittedTerminalRate')(g), beta(0.048)), 'the terminal rate at a multiplier');
   });
 
-  test('54.10 the words: the serial-SCr note names the step and the reading the dose is sized at; Show the math gives clearance over the course; the AKI caution cites Rybak 2020 Rec 4; Copy summary carries the line; the creatinine follows the unit switch; one reading says none of it', () => {
+  test('54.10 the words: the serial-SCr note says interpolated between draws and the reading the dose is sized at; Show the math gives clearance at each draw; Goti says it keeps the most recent; the AKI caution cites Rybak 2020 Table 2 recommendation 4; Copy summary carries the line; the creatinine follows the unit switch; one reading says none of it', () => {
     const rows = [['1.0', '2026-11-12', '06:00'], ['1.9', '2026-11-13', '06:00']];
     const tv = run54('buelga', { scrRows: rows });
-    const line = 'Clearance follows each creatinine from its draw time (step); the dose is sized at the most recent, 1.90 mg/dL (13 Nov 06:00).';
+    const line = 'Clearance follows each creatinine, interpolated between draws; the dose is sized at the most recent, 1.90 mg/dL (13 Nov 06:00).';
     assert(tv.text.indexOf(line) >= 0 && tv.summary.indexOf(line) >= 0, `note and summary: ${tv.summary}`);
+    assert(!/\(step\)|from its draw time/.test(tv.html + tv.summary), 'no step wording');
     const math = tv.html.slice(tv.html.indexOf('Clearance over the course'));
-    assert(/<table class="ev-table vx-clsched">/.test(math) && (math.slice(0, math.indexOf('</table>')).match(/<tr/g) || []).length === 3, 'a row per reading under one head');
-    assert(/start of course<\/th><td>13 Nov 06:00<\/td><td>1\.00 mg\/dL · 12 Nov 06:00<\/td>/.test(math) && /<tr class="is-active"><th scope="row">13 Nov 06:00<\/th><td>now<\/td><td>1\.90 mg\/dL · 13 Nov 06:00<\/td>/.test(math), math.slice(0, 900));
-    const s = tv.r.clSched, popCells = (math.match(/<td>([\d.]+) L\/h<\/td><td>([\d.]+) L\/h<\/td><\/tr>/g) || []);
-    assert(popCells.length === 2 && popCells[0].indexOf(`${(tv.r.CL_pop * s[0].m).toFixed(2)} L/h</td><td>${(tv.r.CL_ind * s[0].m).toFixed(2)} L/h`) >= 0, `population and individual CL on each segment: ${popCells}`);
+    assert(/interpolated in a straight line/.test(math) && /<table class="ev-table vx-clsched">/.test(math) && (math.slice(0, math.indexOf('</table>')).match(/<tr/g) || []).length === 3, 'a row per draw under one head');
+    assert(/<th scope="row">12 Nov 06:00<\/th><td>1\.00 mg\/dL<\/td>/.test(math) && /<tr class="is-active"><th scope="row">13 Nov 06:00 \(now\)<\/th><td>1\.90 mg\/dL<\/td>/.test(math), math.slice(0, 900));
+    const d = tv.r.clSched.draws, cells = (math.match(/<td>([\d.]+) L\/h<\/td><td>([\d.]+) L\/h<\/td><\/tr>/g) || []);
+    assert(cells.length === 2 && cells[0].indexOf(`${(tv.r.CL_pop * d[0].m).toFixed(2)} L/h</td><td>${(tv.r.CL_ind * d[0].m).toFixed(2)} L/h`) >= 0, `population and individual CL at each draw: ${cells}`);
+    // Goti: one plain line, no table.
+    const g = run54('goti', { scrRows: rows });
+    assert(/Clearance over the course\. Goti 2018: clearance from the most recent creatinine; a clearance interpolated between draws did not improve its predictions in simulation \(D36\)\./.test(g.text) && !/vx-clsched/.test(g.html)
+      && !/Clearance follows each creatinine/.test(g.html + g.summary), 'Goti line');
     // The AKI caution: the reading nearest the last dose (13 Nov 08:00) differs from the newest by 0.3 or more.
     const aki = run54('buelga', { scrRows: [['1.0', '2026-11-13', '07:00'], ['1.9', '2026-11-14', '06:00']] });
-    assert(/creatinine trails filtration in acute kidney injury, so clearance now may already differ from what the latest creatinine implies\. Rybak 2020 Rec 4 \(B-II\) recommends monitoring in unstable renal function/.test(aki.text)
+    assert(/The fit follows each creatinine, interpolated between draws, but creatinine trails filtration in acute kidney injury, so clearance now may already differ from what the latest creatinine implies\. Rybak 2020 \(Table 2, recommendation 4, B-II\) recommends monitoring in unstable \(deteriorating or significantly improving\) renal function/.test(aki.text)
       && !/The fit assumes one clearance for the whole course/.test(aki.text), aki.text.slice(aki.text.indexOf('Renal function changed'), aki.text.indexOf('Renal function changed') + 500));
-    // Without a schedule (the override) the old caution stands, and the note is the old one.
-    let held;
-    try { held = run54('buelga', { scrRows: [['1.0', '2026-11-13', '07:00'], ['1.9', '2026-11-14', '06:00']] }, () => vm.runInContext('crclOverride.on = true; crclOverride.value = 70;', sandbox)); }
-    finally { vm.runInContext('crclOverride.on = false; crclOverride.value = null;', sandbox); }
-    assert(held.r.clSched === null && /The fit assumes one clearance for the whole course/.test(held.text) && /Most recent reading \( 1\.90 mg\/dL /.test(held.text) && !/Clearance follows each creatinine/.test(held.text + held.summary), held.text.slice(0, 200));
+    // Goti, the override: the fit assumes one clearance, and the old caution and note stand.
+    for (const [model, pre] of [['goti', null], ['buelga', () => vm.runInContext('crclOverride.on = true; crclOverride.value = 70;', sandbox)]]) {
+      let held;
+      try { held = run54(model, { scrRows: [['1.0', '2026-11-13', '07:00'], ['1.9', '2026-11-14', '06:00']] }, pre); }
+      finally { vm.runInContext('crclOverride.on = false; crclOverride.value = null;', sandbox); }
+      assert(held.r.clSched === null && /The fit assumes one clearance for the whole course/.test(held.text) && /Most recent reading \( 1\.90 mg\/dL at 2026-11-14 06:00\) used/.test(held.text) && !/Clearance follows each creatinine/.test(held.text + held.summary), `${model}: ${held.text.slice(0, 200)}`);
+    }
     // Under µmol/L every creatinine in the new words is in µmol/L (D35's fmtScr).
     const setPref = fn54('setUnitPref');
     let um;
     try { setPref('scr', 'umol'); um = run54('buelga', { scrRows: rows }); } finally { setPref('scr', 'mgdl'); }
-    assert(um.summary.indexOf('the dose is sized at the most recent, 168 µmol/L (13 Nov 06:00).') >= 0 && /88 µmol\/L · 12 Nov 06:00/.test(um.html) && !/mg\/dL · /.test(um.html), um.summary);
+    assert(um.summary.indexOf('the dose is sized at the most recent, 168 µmol/L (13 Nov 06:00).') >= 0 && /<td>88 µmol\/L<\/td>/.test(um.html) && !/<td>[\d.]+ mg\/dL<\/td>/.test(um.html), um.summary);
     // One reading: the old note, nothing new.
     const one = run54('buelga', { scrRows: [rows[1]] });
     assert(/Most recent reading \( 1\.90 mg\/dL at 2026-11-13 06:00\) used for CrCl and population PK\./.test(one.text) && !/Clearance follows each creatinine|Clearance over the course/.test(one.html + one.summary), one.text.slice(0, 200));
-    // The help names the step, in the switch's unit.
-    assert(/^When entries are present, clearance follows each SCr from its draw time and the dose is sized at the most recent; the result says so when it differs by 0\.3 mg\/dL or more/.test(fn54('serialScrHelpText')()), 'help');
+    // The help says what the fit does, in the switch's unit.
+    assert(/^When entries are present, the dose is sized at the most recent SCr \(on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws\); the result says so when it differs by 0\.3 mg\/dL or more/.test(fn54('serialScrHelpText')()), 'help');
   });
 
   test('54.11 the version', () => {
