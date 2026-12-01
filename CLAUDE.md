@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~21,990 lines / ~1.39 MB (2026-12-01, v4.1.0).
+~22,190 lines / ~1.40 MB (2026-12-01, v4.2.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,35 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v4.2.0 (D38): a starting regimen with no dose given (2026-12-01).** Not clinically validated. A new feature (minor).
+- **What:** with no dose and no level, Run gives a starting regimen (`zeroStart`, `r.start`, `isStartResult`) instead of the
+  refusal; a level with no dose is still refused. The answer is the no-level path reused (rule 2): no level, so nothing is
+  fitted (every η 0), and `regimenDecisionOf`, the matrix, the dots, the alerts and the Models panel (`modelAgreement` now
+  compares with no dose when there is no level; `priorComparisonHTML`) read as for a course with doses and no level.
+- **Loading dose** (`startLoadingDose`, `START_LOAD_KINDS`), a line above the regimen or rate (`startHeadHTML`), never folded
+  in: a continuous infusion, Rybak 2020 summary Rec 7 (Table 2 item 10), 15–20 mg/kg (it outranks ICU: Rec 10 is for
+  intermittent-infusion administration); else ICU ticked (`b-icu`), summary Rec 10 (Table 2 item 12), 20–35; else BMI of 30
+  or more (`START_LOAD_OBESE_MIN_BMI`, weight and height), summary Rec 12 (Table 2 item 13), 20–25; else none. All B-II. The
+  middle (`START_LOAD_RANGE_POINT`, a PREFERENCE) × actual body weight, `roundDose250`, at most `HD_LOADING_MAX_MG` (summary
+  Rec 11), over `autoTinf`.
+- **When** (`startDosePlan`, entered from `firstDosePlan`): the first dose now or at a chosen time (`k82`, never before now);
+  maintenance timed by `firstDosePlan` on the loading dose, one interval after it starts (the guideline's Loading Doses
+  text), so a maintenance dose due at a fitted level of 20 or more is held as any first dose is; under a continuous infusion
+  the rate starts when the loading dose ends (`ciPlanOf`, `ciSteadyAt`; k82 moves `#b-ci-from`, `#b-ci-ss` and Next).
+  `firstDosePlan` reads `startAtH` only with no dose (a start with no loading dose). Next is `nextLevelTiming` as for a
+  one-dose course (a pre-dose level before the second dose; the spec's "third or fourth" is recorded in D38 for review).
+- **Words:** "Starting regimen (population estimate): no dose given yet"; Copy summary, the announcement and print lead
+  "Starting regimen (population estimate), no dose given yet: loading dose … then …" (`startSentence`). Confidence stays
+  "Population estimate" ("No dose and no level yet …"); nothing reads as fitted (Show the math, Parameters, Explore, the
+  guideline line, the chart's key).
+- **The chart:** the loading dose and `START_PLANNED_DOSES_DRAWN` (4) maintenance doses, or two days of the rate, as a
+  projection from the first dose (`startPlannedDoses`); `drawProfileGraph`'s `opts.start` draws no fit and no prior; the
+  band's key wears the projection's hue (`.lg-band-proj`).
+- **Unchanged:** Goti-HD with no dose gives D16's Rec 13 table; PD, CRRT and hybrid refusals; the severe-renal hold.
+- **Stale answer:** with no dose, the ICU box is in the input fingerprint (it sets the loading dose); with a dose it is not.
+- SUITE 56 (56.1–56.13), mutants R13-1–R13-29, eight browser checks; engine parity 0 (the corpus never runs with zero doses),
+  and eleven courses with doses render identically to v4.1.0 (D38).
+
 **v4.1.0 (D37): continuous infusion in AUC Precision (2026-12-01).** Not clinically validated. A new feature (minor).
 - **What:** a course entered as bags or rate periods (amount over hours, up to 24 h a row; "+ Add infusion", `k120`,
   `nextInfusionDefault`, starts a row when the last ends) is fitted as entered, and the answer can be a rate: a switch beside
@@ -547,7 +576,7 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
 8. **A preference weight is not a clinical constant, and must say so.** Rule 1 forbids
    shipping a clinical number without provenance. A number no paper sets is a preference: its
    source comment says "PREFERENCE (rule 8)", what it orders, and whether it can change a dose.
-   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v4.1.0) they are:
+   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v4.2.0) they are:
    - **Wording and display only (never a dose):** the unit display digits (v3.23.0: whole µmol/L, 0.1 lb and in; the
      read-back 0.01 mg/dL, 0.1 kg, 0.1 cm) and `UNIT_HOST_DP` (4, v3.23.0: a value typed in µmol/L, lb or in is stored
      in mg/dL, kg or cm to 4 places, below any assay's or scale's resolution; it orders nothing); `COURSE_DOSES_DEFAULT` (3, v3.20.0, U20's course length); `NEXT_LEVEL_MIN_GAIN` (0.15); the 1 and 2 sigma
@@ -558,7 +587,8 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
      weight-based guideline comparison line's `GUIDELINE_DOSE_CAP_MG` (2,500) and
      `GUIDELINE_INTERVAL_BY_CRCL` (CrCl 90 / 50 / 30 / 15), which no source states (Task 21); and
      `HUGHES_COMPARATOR_MIN_BMI` (39, v3.17.0, the user's ruling): from it to 40 Hughes is a Models comparator,
-     shown and never counted in the spread, so no confidence label or dose moves.
+     shown and never counted in the spread, so no confidence label or dose moves; and `START_PLANNED_DOSES_DRAWN` (4,
+     v4.2.0): the maintenance doses the curve draws after a start's loading dose.
    - **Labels and windows that gate an answer:** `HD_PRE_LABEL_H` (24 h since v3.19.0, the user's ruling U16; 12 before;
      the Trough haemodialysis reading refuses a level drawn earlier) and
      `HD_POSTSESSION_HALF_LIVES` (3, the redistribution window, `hdRedistributionWindowH`, which
@@ -585,7 +615,9 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
      decides whether a dose is held; and, v4.1.0 (D37): `CI_CSS_AIM_MGL` (22.5 mg/L, the CI band's middle: orders rates
      after the dots and the smallest change, and picks a first rate, so it can change a dose); `CI_MIN_INFUSION_H` (6 h) and
      `CI_CONTIGUOUS_H` (15 min), the CI detection, which sets the switch's default and the current rate (so it can change
-     which answer is given); and `CI_SS_FRACTION` (0.9), which times the Next line's "a level at any time from", never a rate.
+     which answer is given); and `CI_SS_FRACTION` (0.9), which times the Next line's "a level at any time from", never a rate;
+     and, v4.2.0 (D38): `START_LOAD_RANGE_POINT` (0.5, the middle of each sourced loading-dose range: 27.5, 22.5 and 17.5
+     mg/kg), which sets a start's loading dose, so it can change a dose.
 
    Everything they sit beside is sourced: sigma is each model's published residual error, the AUC
    band is Rybak 2020 Rec 1, the 250 mg step is the dispensing increment, the hold threshold is the
@@ -610,14 +642,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **803/803 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **816/816 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **252 of 252 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **281 of 281 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **310/310** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **318/318** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major

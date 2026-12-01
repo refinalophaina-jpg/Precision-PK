@@ -1579,7 +1579,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const refresh = sandbox.refreshProfileGraph.toString();
     assert(/const arrive = r !== _profileArrivedFor && profileMotionOK\(\);/.test(refresh) && /_profileArrivedFor = r;/.test(refresh), 'gated on a new result');
     // v3.11.0: both also take the same clock (nowH) after the gate — SUITE 40.8.
-    assert(/drawCourseStrip\([\s\S]*arrive, nowH, course\.held\)/.test(refresh) && /sessions: r\.hdSessions \|\| \[\], arrive, nowH, held: course\.held \}/.test(refresh), 'the strip and the curve share the gate');   // Task 21b: and the held rows
+    assert(/drawCourseStrip\([\s\S]*arrive, nowH, course\.held\)/.test(refresh) && /sessions: r\.hdSessions \|\| \[\], arrive, nowH, held: course\.held, start: startR \}/.test(refresh), 'the strip and the curve share the gate');   // Task 21b: and the held rows
     assert(/prefers-reduced-motion: reduce/.test(sandbox.profileMotionOK.toString()), 'reduced motion is honoured');
     const pr = src.slice(src.indexOf('drawProfileGraph(off'), src.indexOf('const url = off.toDataURL'));   // Task 21b: its dose list is computed above it
     assert(pr.length > 0 && !/arrive/.test(pr), 'print draws without the arrival');
@@ -5363,7 +5363,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(near.tStart === base.tStart && near.tEnd > base.tEnd + 20, `reached with a margin: ${JSON.stringify(near)}`);
     assert(sandbox.profileDomain(doses, 0.1, [], [], base.tEnd + 200).tEnd === base.tEnd, 'a profile opened days later is not flattened to reach it');
     assert(/const nowH = Date\.now\(\) \/ 3600000;/.test(bodyOf40('refreshProfileGraph')), 'one clock read per redraw');
-    assert(/arrive, nowH, held: course\.held \}\)/.test(bodyOf40('refreshProfileGraph')) && /r\.hdSessions \|\| \[\], arrive, nowH, course\.held\);/.test(bodyOf40('refreshProfileGraph')), 'handed to both');   // Task 21b: with the held rows
+    assert(/arrive, nowH, held: course\.held, start: startR \}\)/.test(bodyOf40('refreshProfileGraph')) && /r\.hdSessions \|\| \[\], arrive, nowH, course\.held\);/.test(bodyOf40('refreshProfileGraph')), 'handed to both');   // Task 21b: with the held rows
     assert(/profileDomain\(doses, kelInd, opts\.sessions, levels, tNow, opts\.held\)/.test(bodyOf40('drawProfileGraph')), 'the curve');   // Task 21b: the held rows stay on the axis
     assert(/profileDomain\(doses, kelInd, sessions, levels, tNow, held\)/.test(bodyOf40('drawCourseStrip')), 'the strip');
   });
@@ -5856,7 +5856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[01])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-2])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6071,7 +6071,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[01])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-2])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9442,7 +9442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-2])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11304,7 +11304,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-2])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11513,7 +11513,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[01])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-2])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11649,7 +11649,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[01])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-2])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11739,7 +11739,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[01])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-2])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11840,7 +11840,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[01])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-2])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11912,7 +11912,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[01])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-2])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11944,7 +11944,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[01])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-2])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12005,7 +12005,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[01])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-2])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12278,7 +12278,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[01])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-2])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12674,7 +12674,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[01]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-2]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12964,7 +12964,258 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.1\.0';/.test(src55) && /Vancomycin TDM v4\.1\.0</.test(src55), 'v4.1.0');
+    assert(/const APP_VERSION = '4\.[12]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[12]\.\d+</.test(src55), 'v4.1.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 56 — v4.2.0: a starting regimen with no dose given (D38). With no dose and no level, Run gives the chosen
+// model's population estimate through the decision a course with doses and no level reads, with a loading dose from
+// Rybak 2020 (summary Rec 10, Table 2 item 12; Rec 12, item 13; Rec 7, item 10; all B-II), capped at Rec 11's 3,000 mg.
+// Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 56 — v4.2.0: a starting regimen with no dose given');
+  console.log(`${'─'.repeat(60)}`);
+  const fn56 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src56 = fs.readFileSync(htmlPath, 'utf8');
+  const K56 = __extractConsts();
+  const NOW56 = new Date('2026-11-14T12:00').getTime(), NOWH56 = NOW56 / 3600000;
+  const strip56 = (h) => String(h || '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
+  const form56 = (extra) => Object.assign({ 'b-age': '62', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.0', 'b-auc-target': '450', 'b-mic': '1',
+    doses: [], levels: [] }, extra || {});
+  // runBayesian and the render on a small form; setup(env) before the run (a ticked box, the switch, a model), post(env, out)
+  // after it, inside the same form.
+  const run56 = (model, extra, setup, post) => withBayesForm(form56(extra), (env) => {
+    const keep = { setTimeout: sandbox.setTimeout, announceResult: sandbox.announceResult }, realNow = Date.now;
+    let said = '';
+    sandbox.setTimeout = () => 0; sandbox.announceResult = (t) => { said = String(t); }; Date.now = () => NOW56;
+    env.document.body = env.el('body');
+    vm.runInContext(`bState.model = ${JSON.stringify(model)}; bState.tile = ${JSON.stringify(model)}; bState.rrt = 'none'; bState.dial = false; bState.sex = 'M';`, sandbox);
+    try {
+      if (setup) setup(env);
+      fn56('runBayesian')();
+      const r = vm.runInContext('bState.result', sandbox);
+      const html = (env.els['b-results'] || {}).innerHTML || '';
+      let paper = '';
+      if (r) { try { paper = fn56('_prRecommendation')(r, {}); } catch (e) { paper = 'THREW ' + e.message; } }
+      const out = { r, html, text: strip56(html), summary: vm.runInContext('bState.summaryText', sandbox) || '', said, paper: strip56(paper), env };
+      if (post) out.post = post(env, out);
+      return out;
+    } finally { Date.now = realNow; Object.assign(sandbox, keep); }
+  });
+  const icu56 = (env) => { env.el('b-icu').checked = true; };
+  const ci56 = () => vm.runInContext(`bState.ciChoice = 'ci';`, sandbox);
+  const section56 = (html, id) => { const i = html.indexOf(`id="${id}"`); if (i < 0) return ''; const j = html.indexOf('<details', i); return html.slice(i, j < 0 ? undefined : j); };
+  // One compartment, closed form: an infusion of mg over tinf from t0, read at t (CL in L/h, V in L).
+  const c1 = (doses, t, CL, V) => doses.reduce((s, d) => {
+    const k = CL / V, dt = t - d.timeH;
+    if (dt <= 0) return s;
+    const R = d.mg / d.tinfH;
+    return s + (dt <= d.tinfH ? R / CL * (1 - Math.exp(-k * dt)) : R / CL * (1 - Math.exp(-k * d.tinfH)) * Math.exp(-k * (dt - d.tinfH)));
+  }, 0);
+  const mid56 = (lo, hi) => lo + K56.START_LOAD_RANGE_POINT * (hi - lo);
+  const load56 = (mgKg, kg) => Math.min(K56.HD_LOADING_MAX_MG, Math.max(K56.MATRIX_DOSE_STEP, Math.round(mgKg * kg / K56.MATRIX_DOSE_STEP) * K56.MATRIX_DOSE_STEP));
+
+  test('56.1 no dose and no level run: the population regimen equals the no-level answer for a one-dose course with the same inputs (same model, same target), every η is 0, and the Models panel compares the same population estimates', () => {
+    for (const [model, extra] of [['buelga', {}], ['goti', {}], ['hughes', { 'b-tbw': '140', 'b-height': '170' }]]) {
+      const zero = run56(model, extra), one = run56(model, Object.assign({}, extra, { doses: [[1000, 1, '2026-11-14', '10:00']] }));
+      assert(zero.r && zero.r.start && zero.r.doses.length === 0 && one.r && one.r.start === null, `${model}: a start, and a one-dose course is not one`);
+      assert(zero.r.etaCL === 0 && zero.r.CL_ind === zero.r.CL_pop && zero.r.CL_ind === one.r.CL_ind && zero.r.V_ind === one.r.V_ind, `${model}: the population estimate`);
+      const k = (x) => [x.r.rec.dose, x.r.rec.tau, x.r.rec.tinfH, x.r.rec.auc24, x.r.rec.Ctrough, x.r.rec.action].join('|');
+      assert(k(zero) === k(one) && zero.r.rec.action === 'start', `${model}: ${k(zero)} vs ${k(one)}`);
+      const mz = section56(zero.html, 'ev-models'), mo = section56(one.html, 'ev-models');
+      assert(mz && mz === mo && /Before a level/.test(mz), `${model}: Models ${strip56(mz).slice(0, 200)} | ${strip56(mo).slice(0, 200)}`);
+      assert(section56(zero.html, 'ev-regimens') === section56(one.html, 'ev-regimens'), `${model}: Regimens`);
+    }
+  });
+
+  test('56.2 the loading dose: ICU ticked, Rec 10\'s middle (27.5 mg/kg); otherwise BMI 30 or more, Rec 12\'s (22.5); a continuous infusion, Rec 7\'s (17.5) whatever else is ticked; rounded to 250 mg and capped at 3,000 mg (Rec 11); none otherwise', () => {
+    const L = fn56('startLoadingDose');
+    const icu = mid56(K56.START_LOAD_ICU_MIN_MG_KG, K56.START_LOAD_ICU_MAX_MG_KG), obese = mid56(K56.START_LOAD_OBESE_MIN_MG_KG, K56.START_LOAD_OBESE_MAX_MG_KG), ci = mid56(K56.START_LOAD_CI_MIN_MG_KG, K56.START_LOAD_CI_MAX_MG_KG);
+    assert(icu === 27.5 && obese === 22.5 && ci === 17.5, `the middles: ${icu} ${obese} ${ci}`);
+    const a = L({ tbw: 80, htCm: 178, icu: true });
+    assert(a.kind === 'icu' && a.mgKg === icu && a.mg === load56(icu, 80) && a.mg === 2250 && !a.capped && a.tinfH === fn56('autoTinf')(2250), JSON.stringify(a));
+    const b = L({ tbw: 100, htCm: 180 });
+    assert(b.kind === 'obese' && b.mg === load56(obese, 100) && b.mg === 2250, JSON.stringify(b));
+    // BMI 30 exactly is obese (Rybak 2020: "a body mass index (BMI) of ≥30"); just under it is not.
+    assert(L({ tbw: 120, htCm: 200 }).kind === 'obese' && L({ tbw: 119.9, htCm: 200 }) === null, 'the BMI 30 boundary');
+    // Under a continuous infusion Rec 7, even ICU and obese (Rec 10 is for intermittent-infusion administration).
+    const c = L({ tbw: 140, htCm: 170, icu: true, ci: true });
+    assert(c.kind === 'ci' && c.mgKg === ci && c.mg === load56(ci, 140) && c.mg === 2500, JSON.stringify(c));
+    // The cap: 27.5 × 125 = 3,437.5 mg rounds to 3,500 and is capped at 3,000, infused as 3,000 is.
+    const d = L({ tbw: 125, htCm: 180, icu: true });
+    assert(d.mg === K56.HD_LOADING_MAX_MG && d.capped && d.raw === 3437.5 && d.tinfH === fn56('autoTinf')(K56.HD_LOADING_MAX_MG), JSON.stringify(d));
+    // Rounding to the nearest 250 mg: 22.5 × 70 = 1,575 → 1,500; 22.5 × 74 = 1,665 → 1,750.
+    assert(L({ tbw: 70, htCm: 150 }).mg === 1500 && L({ tbw: 74, htCm: 150 }).mg === 1750, 'rounding');
+    // None: not ICU, BMI under 30, intermittent; no height and no ICU; no weight.
+    assert(L({ tbw: 80, htCm: 178 }) === null && L({ tbw: 140 }) === null && L({ tbw: 0, icu: true }) === null && L(null) === null, 'none');
+  });
+
+  test('56.3 ICU ticked, through runBayesian: the start and its loading dose lead, above the regimen and never folded into it; maintenance starts one interval after the loading dose starts; the level by then and the first 24 h AUC include the loading dose; a chosen time moves both, never before now', () => {
+    const o = run56('buelga', {}, icu56);
+    const r = o.r, rec = r.rec, load = r.start.load;
+    assert(load && load.kind === 'icu' && load.mg === 2250, JSON.stringify(load));
+    const iS = o.html.indexOf('Starting regimen (population estimate): no dose given yet'), iL = o.html.indexOf('Loading dose 2.25 g IV over 2.5 h'), iR = o.html.indexOf('id="vx-regimen"');
+    assert(iS > 0 && iL > iS && iR > iL, `order ${iS} ${iL} ${iR}`);
+    assert(/<span class="rec-dose">1\.25 g<\/span> IV <span class="vx-freq">q12h/.test(o.html), 'the regimen is the maintenance regimen alone');
+    assert(/27\.5 mg\/kg actual body weight \(80 kg\): the middle of the 20–35 mg\/kg that Rybak 2020 summary Rec 10 \(Table 2 item 12\), B-II, gives for a critically ill patient \(ICU ticked\); the point in the range is this calculator's choice\. Rounded to 250 mg, at most 3 g \(summary Rec 11\)\. The maintenance dose starts one interval after the loading dose starts/.test(o.text), o.text.slice(0, 800));
+    const fp = fn56('firstDosePlan'), plan = fp(r, rec, NOWH56, null, null);
+    assert(plan.start.atH === NOWH56 && plan.firstH === NOWH56 + rec.tau && !plan.hold, `${plan.start.atH} ${plan.firstH}`);
+    const loadDose = [{ mg: load.mg, tinfH: load.tinfH, timeH: NOWH56 }];
+    assert(Math.abs(plan.pre - c1(loadDose, NOWH56 + rec.tau, r.CL_ind, r.V_ind)) < 1e-6, `level by then ${plan.pre}`);
+    // The first 24 h from the loading dose, by its own integration of the closed form.
+    const all = loadDose.concat([0, 1].map(i => ({ mg: rec.dose, tinfH: rec.tinfH, timeH: NOWH56 + rec.tau * (1 + i) })).filter(d => d.timeH < NOWH56 + 24));
+    let auc = 0; for (let t = 0; t < 24; t += 0.001) auc += c1(all, NOWH56 + t + 0.0005, r.CL_ind, r.V_ind) * 0.001;
+    assert(Math.abs(plan.auc24First - auc) / auc < 0.002, `first 24 h ${plan.auc24First} vs ${auc}`);
+    const clock = fn56('fmtClock');
+    assert(o.text.includes(`First dose Loading dose ${clock(NOWH56)} · maintenance ${clock(NOWH56 + rec.tau)} · then`), o.text.slice(o.text.indexOf('First dose'), o.text.indexOf('First dose') + 200));
+    // The time field edits the first dose, the loading dose.
+    assert(o.html.includes(`id="b-first-time" class="hd-give-time" data-time24 inputmode="numeric" maxlength="5" pattern="[0-2][0-9]:[0-5][0-9]" value="${fn56('localTimeStr')(new Date(NOW56))}"`), 'the editable time is the loading dose\'s');
+    const later = fp(r, rec, NOWH56, NOWH56 + 3, null), early = fp(r, rec, NOWH56, NOWH56 - 5, null);
+    assert(later.start.atH === NOWH56 + 3 && later.firstH === NOWH56 + 3 + rec.tau && later.start.chosen && !later.start.clamped, 'a chosen time');
+    assert(early.start.atH === NOWH56 && early.firstH === NOWH56 + rec.tau && early.start.clamped && /not before .*as of the calculation/.test(fn56('firstDoseReadoutHTML')(early, rec, false)), 'never before now');
+  });
+
+  test('56.4 neither ICU nor BMI 30, intermittent: no loading dose line; the first dose is now and the times follow it', () => {
+    const o = run56('buelga');
+    assert(o.r.start && o.r.start.load === null && !/Loading dose/.test(o.text + o.summary + o.paper + o.said), 'no loading dose anywhere');
+    assert(/Starting regimen \(population estimate\): no dose given yet/.test(o.text), 'the start is said');
+    const plan = fn56('firstDosePlan')(o.r, o.r.rec, NOWH56, null, null), clock = fn56('fmtClock');
+    assert(plan.firstH === NOWH56 && plan.pre === 0 && !plan.hold && o.text.includes(`First dose ${clock(NOWH56)} · then 12:00 and 00:00 daily`), o.text.slice(o.text.indexOf('First dose'), o.text.indexOf('First dose') + 120));
+  });
+
+  test('56.5 a continuous infusion chosen: Rec 7\'s loading dose, and the infusion starts when it ends; steady state and the Next line count from there; a chosen time (k82) moves them together', () => {
+    const o = run56('buelga', {}, (env) => { icu56(env); ci56(); });
+    const r = o.r, rec = r.rec, load = r.start.load, clock = fn56('fmtClock');
+    assert(rec.ci && load.kind === 'ci' && load.mg === load56(17.5, 80) && load.tinfH === 1.5, JSON.stringify(load));
+    const fromH = NOWH56 + load.tinfH, ssH = fromH + fn56('ciSteadyHours')(r.t12_ind);
+    assert(o.text.includes(`from ${clock(fromH)}`) && o.text.includes(`First dose Loading dose ${clock(NOWH56)} · infusion from ${clock(fromH)}`), o.text.slice(0, 900));
+    assert(o.text.includes(`A level at any time from ${clock(ssH)}`) && o.summary.includes(`A level at any time from ${clock(ssH)}`), 'steady state from the infusion\'s start');
+    assert(/The infusion starts when the loading dose ends\./.test(o.text) && /No dose has been given, so the loading dose is above\./.test(o.text) && !/drug on board/.test(o.text), 'the why');
+    assert(o.summary.startsWith('Starting regimen (population estimate), no dose given yet: loading dose 1.5 g IV over 1.5 h (17.5 mg/kg; Rybak 2020, summary Rec 7), then start the infusion at'), o.summary);
+    // k82: a later first dose moves the rate's start, its steady state and the Next line (refreshHoldSlots).
+    const later = fn56('firstDosePlan')(r, rec, NOWH56, NOWH56 + 4, null);
+    const els = {}, el = (id) => els[id] || (els[id] = { id, textContent: '', innerHTML: '', style: {} });
+    const prevDoc = sandbox.document; sandbox.document = { getElementById: el };
+    vm.runInContext('globalThis.__k56 = bState.nextCtx; bState.nextCtx = { r: bState.result }; bState.summaryArgs = null;', sandbox);
+    const ctxNow = { r };
+    try {
+      vm.runInContext('bState.nextCtx = globalThis.__k56n;', Object.assign(sandbox, { __k56n: ctxNow }));
+      fn56('refreshHoldSlots')(r, later);
+    } finally { sandbox.document = prevDoc; vm.runInContext('bState.nextCtx = globalThis.__k56; delete globalThis.__k56;', sandbox); }
+    const ss2 = NOWH56 + 4 + load.tinfH + fn56('ciSteadyHours')(r.t12_ind);
+    assert(els['b-ci-from'].textContent === clock(NOWH56 + 4 + load.tinfH) && els['b-ci-ss'].textContent.startsWith(clock(ss2)) && ctxNow.fixed.includes(`from ${clock(ss2)}`), JSON.stringify([els['b-ci-from'], els['b-ci-ss'], ctxNow.fixed]));
+  });
+
+  test('56.6 a level with no dose before it is still refused: nothing can explain it, and no result stands', () => {
+    const o = run56('buelga', { levels: [[12, '2026-11-14', '08:00']] });
+    assert(!o.r && /A level is entered but no dose: add the doses given before it, or delete the level for a starting regimen\./.test(o.said), o.said);
+    // modelAgreement never compares a level with no dose.
+    assert(fn56('modelAgreement')({ activeModel: 'buelga', crcl: 80, tbw: 80 }, [], [{ timeH: 10, conc: 12 }], 2500) === null, 'no comparison');
+  });
+
+  test('56.7 on Goti-HD no dose gives D16\'s empiric table (Rybak 2020 Rec 13), never a start; PD, CRRT and hybrid keep their refusals', () => {
+    const hd = run56('goti', { 'b-scr': '6.2' }, () => vm.runInContext(`bState.tile = 'gotihd'; bState.rrt = 'ihd'; bState.dial = true;`, sandbox));
+    assert(hd.r && hd.r.start === null && /Empiric haemodialysis dosing/.test(hd.text) && /Rybak 2020, Rec 13/.test(hd.text) && !/Starting regimen|Loading dose \d/.test(hd.text + hd.summary), hd.text.slice(0, 500));
+    assert(hd.summary === `Empiric haemodialysis dosing for 80 kg (Rybak 2020, Rec 13); no level yet.`, hd.summary);
+    for (const rrt of ['pd', 'crrt', 'hybrid']) {
+      const o = run56('goti', {}, () => vm.runInContext(`bState.rrt = ${JSON.stringify(rrt)};`, sandbox));
+      assert(!o.r && /data-rrt-refusal/.test(o.html) && !/Starting regimen/.test(o.html), `${rrt}: ${o.text.slice(0, 200)}`);
+    }
+  });
+
+  test('56.8 a start never looks fitted: Population estimate (the no-level tier) with "no dose and no level yet"; no fit diagnostics, no prior or posterior on the chart\'s key, no "individual" wording; Next asks for the first level through nextLevelTiming', () => {
+    const o = run56('buelga', {}, icu56);
+    assert(/Population estimate — No dose and no level yet — the model's population estimate for this patient; nothing is fitted\./.test(o.text), 'the confidence line');
+    const conf = fn56('confidenceAssessment')(o.r, null, null);
+    assert(conf.level === 'Population estimate' && conf.rank === -1, 'the same tier as no level');
+    assert(/Fit vs measured needs a measured level/.test(o.text) && !/Posterior prediction|Population prior|individual|Posterior<\/div>|MAP fit/.test(o.html), 'nothing fitted');
+    assert(/<strong>Fit\.<\/strong> None: no dose has been given and no level drawn/.test(o.html) && /Dose Tinkerer — population estimate/.test(o.html), 'Show the math and Explore');
+    const plan = fn56('firstDosePlan')(o.r, o.r.rec, NOWH56, null, null), t = fn56('nextLevelTiming')(o.r, o.r.rec, plan);
+    assert(t && t.kind === 'trough' && t.toH === plan.firstH + o.r.rec.tau && o.text.includes(t.text) && /A first level may substantially change the regimen/.test(o.text), t && t.text);
+    // A one-dose course keeps its own words.
+    const one = run56('buelga', { doses: [[1000, 1, '2026-11-14', '10:00']] });
+    assert(/No measured levels — this is the population prior, not an individual fit\./.test(one.text) && /Posterior prediction/.test(one.html) && !/Starting regimen|No dose and no level/.test(one.html), 'unchanged with a dose');
+  });
+
+  test('56.9 Copy summary, the announcement and print say "starting regimen (population estimate)" and give the loading dose with its source; a capped dose says the cap', () => {
+    const o = run56('buelga', {}, icu56);
+    const lead = 'Starting regimen (population estimate), no dose given yet: loading dose 2.25 g IV over 2.5 h (27.5 mg/kg; Rybak 2020, summary Rec 10), then 1.25 g IV q12h';
+    assert(o.summary.startsWith(`${lead} is predicted to give 445 mg·h/L`) && /Population estimate confidence, 0 measured levels\./.test(o.summary), o.summary);
+    assert(o.said.startsWith(`Result: ${lead}, AUC24 445, Population estimate confidence.`), o.said);
+    assert(/Starting regimen \(population estimate\): no dose given yet Loading dose 2\.25 g IV over 2\.5 h/.test(o.paper) && /First dose Loading dose/.test(o.paper) && /AUC₂₄ over the first 24 h from the first dose \d+/.test(o.paper), o.paper.slice(0, 600));
+    const big = run56('hughes', { 'b-tbw': '140', 'b-height': '170' });
+    assert(/that is 3,150 mg, capped at 3 g \(summary Rec 11\)/i.test(big.text) && /\(22\.5 mg\/kg; Rybak 2020, summary Rec 12; capped at 3 g\)/.test(big.summary) && /for an obese adult \(BMI 48\.4\)/.test(big.text), big.summary);
+  });
+
+  test('56.10 the chart: the plan is drawn as a projection from the first dose, the loading dose included, in the projection\'s style only (no fitted curve, no prior); a continuous infusion draws the loading dose and the rate', () => {
+    const capture = (env) => {
+      const keep = { rAF: sandbox.requestAnimationFrame, dpg: sandbox.drawProfileGraph, dcs: sandbox.drawCourseStrip };
+      let got = null;
+      sandbox.requestAnimationFrame = (f) => f(); sandbox.drawProfileGraph = (...a) => { got = a; }; sandbox.drawCourseStrip = () => {};
+      try { fn56('refreshProfileGraph')(); } finally { sandbox.requestAnimationFrame = keep.rAF; sandbox.drawProfileGraph = keep.dpg; sandbox.drawCourseStrip = keep.dcs; }
+      return { args: got, legend: env.el('b-proj-legend').style.display };
+    };
+    const o = run56('buelga', {}, icu56, capture), rec = o.r.rec, [, doses, , , , , , , , nProj, opts] = o.post.args;
+    const want = [[2250, 2.5, NOWH56]].concat([0, 1, 2, 3].map(i => [rec.dose, rec.tinfH, NOWH56 + rec.tau * (1 + i)]));
+    assert(JSON.stringify(doses.map(d => [d.mg, d.tinfH, d.timeH])) === JSON.stringify(want) && nProj === doses.length && nProj === 1 + K56.START_PLANNED_DOSES_DRAWN && opts.start === true && o.post.legend === '', JSON.stringify(doses));
+    const c = run56('buelga', {}, (env) => { icu56(env); ci56(); }, capture), cd = c.post.args[1];
+    assert(JSON.stringify(cd.map(d => [d.mg, d.tinfH, d.timeH])) === JSON.stringify([[1500, 1.5, NOWH56], [c.r.rec.tdd, 24, NOWH56 + 1.5], [c.r.rec.tdd, 24, NOWH56 + 25.5]]) && c.post.args[10].start === true, JSON.stringify(cd));
+    const one = run56('buelga', { doses: [[1000, 1, '2026-11-14', '10:00']] }, null, capture);
+    assert(one.post.args[9] === 0 && one.post.args[10].start === false && one.post.legend === 'none', 'a course with a dose: as before');
+    // The style: under opts.start no stroke in the prior's colour (--ink-soft) or the fit's (--series-fit); without it, both.
+    const PAL = __themePalette('light');
+    const draw = (start) => {
+      const strokes = [];
+      let cur = null, stroke = '';
+      const ctx = { set fillStyle(v) {}, get fillStyle() { return ''; }, set strokeStyle(v) { stroke = String(v); }, get strokeStyle() { return stroke; },
+        lineWidth: 1, globalAlpha: 1, font: '', textAlign: '', textBaseline: '', lineJoin: '', lineCap: '',
+        scale() {}, setTransform() {}, clearRect() {}, save() {}, restore() {}, translate() {}, rotate() {}, setLineDash() {}, roundRect() {}, rect() {}, fill() {}, arc() {},
+        beginPath() { cur = []; }, moveTo(x, y) { cur && cur.push([x, y]); }, lineTo(x, y) { cur && cur.push([x, y]); }, closePath() {},
+        stroke() { if (cur && cur.length > 8) strokes.push(stroke); }, strokeText() {}, fillRect() {}, fillText() {}, measureText(t) { return { width: String(t).length * 5 }; },
+        createLinearGradient() { return { addColorStop() {} }; }, getImageData() { return {}; }, putImageData() {} };
+      const canvas = { width: 0, height: 0, style: {}, clientWidth: 900, offsetWidth: 900, getContext: () => ctx, getBoundingClientRect: () => ({ width: 900, height: 284 }), addEventListener() {}, removeEventListener() {} };
+      const keep = { gcs: sandbox.getComputedStyle, dpr: sandbox.devicePixelRatio, de: sandbox.document.documentElement };
+      sandbox.document.documentElement = {}; sandbox.getComputedStyle = () => ({ getPropertyValue: (n) => PAL[n] || '' }); sandbox.devicePixelRatio = 1;
+      try { fn56('drawProfileGraph')(canvas, doses, [], o.r.CL_ind, o.r.V_ind, o.r.CL_pop, o.r.V_pop, null, null, doses.length, { band: { lo: 0.3, hi: 0.46 }, nowH: NOWH56 - 1, start }); }
+      finally { sandbox.getComputedStyle = keep.gcs; sandbox.devicePixelRatio = keep.dpr; sandbox.document.documentElement = keep.de; }
+      return strokes;
+    };
+    const hex = (n) => String(PAL[n]).toLowerCase();
+    const s1 = draw(true).map(x => x.toLowerCase()), s0 = draw(false).map(x => x.toLowerCase());
+    assert(!s1.includes(hex('--ink-soft')) && !s1.includes(hex('--series-fit')) && s1.includes(hex('--series-projection')), `start: ${s1}`);
+    assert(s0.includes(hex('--ink-soft')), `otherwise the prior is drawn: ${s0}`);
+  });
+
+  test('56.11 sources and preferences: each range cites its Rybak 2020 summary Rec and Table 2 item with its grade, and the cap Rec 11; the point in the range and the doses drawn are PREFERENCE (rule 8); the placeholder no longer asks for a dose', () => {
+    const at = (n) => { const i = src56.indexOf(`\nconst ${n} `); assert(i > 0, n); return src56.slice(Math.max(0, i - 1000), i + 120); };
+    assert(/Summary Rec 10 \(Table 2 item 12\), B-II: "In order to achieve rapid attainment[\s\S]*a loading dose of 20 to 35 mg\/kg can be considered\s*\n?\/\/ for intermittent-infusion administration/.test(at('START_LOAD_ICU_MIN_MG_KG')), 'Rec 10');
+    assert(/Summary Rec 12 \(Table 2 item 13\), B-II: "A vancomycin loading dose of 20 to 25 mg\/kg using actual body weight/.test(at('START_LOAD_OBESE_MIN_MG_KG')), 'Rec 12');
+    assert(/"Obesity is defined as a body mass index \(BMI\) of ≥30 kg\/m2"/.test(at('START_LOAD_OBESE_MIN_BMI')) && K56.START_LOAD_OBESE_MIN_BMI === 30, 'obesity');
+    assert(/Summary Rec 7 \(Table 2 item 10\), B-II: continuous infusion, "a loading dose of 15 to 20 mg\/kg/.test(at('START_LOAD_CI_MIN_MG_KG')), 'Rec 7');
+    assert(/summary Rec 11 \(Table 2 item 12\), B-II: "Loading doses should be based on actual body weight and not exceed\s*\n?\/\/ 3,000 mg"/.test(at('START_LOAD_RANGE_POINT')) && /should occur at the next dosing (\n\/\/ )?interval/.test(at('START_LOAD_RANGE_POINT')), 'Rec 11 and the maintenance start');
+    assert(/PREFERENCE \(rule 8\)[\s\S]*so it\s*\n?\/\/ can change a dose\./.test(at('START_LOAD_RANGE_POINT')) && K56.START_LOAD_RANGE_POINT === 0.5, 'the point is a preference that can change a dose');
+    assert(/PREFERENCE \(rule 8\), display only[\s\S]*never changes a dose/.test(at('START_PLANNED_DOSES_DRAWN')), 'the doses drawn');
+    assert(/With no dose entered yet, Run gives a starting regimen, with a loading dose where the guideline recommends one\./.test(src56) && !/Enter at least one dose given/.test(src56), 'the placeholder');
+  });
+
+  test('56.12 with a dose entered nothing changes: no start, firstDosePlan never reads a start time, no start wording; ICU is in the fingerprint only with no dose, where it sets the loading dose', () => {
+    const one = run56('buelga', { doses: [[1000, 1, '2026-11-14', '10:00']] });
+    assert(one.r.start === null && !fn56('isStartResult')(one.r), 'no start');
+    const fp = fn56('firstDosePlan'), a = fp(one.r, one.r.rec, NOWH56, null, null), b = fp(Object.assign({}, one.r, { startAtH: NOWH56 + 30 }), one.r.rec, NOWH56, null, null);
+    assert(JSON.stringify(a) === JSON.stringify(b) && !a.start, 'startAtH is read only with no dose');
+    assert(!/Starting regimen|Loading dose \d/.test(one.html + one.summary + one.said + one.paper), 'no start wording');
+    // ICU sets a start's loading dose, so with no dose it is in the input fingerprint (a changed box stales the answer); with
+    // a dose the fingerprint is v4.1.0's, without it.
+    const fpOf = (extra, icu) => withBayesForm(form56(extra), (env) => { env.el('b-icu').checked = icu; return JSON.parse(fn56('bayesInputFingerprint')()); });
+    const z0 = fpOf({}, false), z1 = fpOf({}, true), d0 = fpOf({ doses: [[1000, 1, '2026-11-14', '10:00']] }, false), d1 = fpOf({ doses: [[1000, 1, '2026-11-14', '10:00']] }, true);
+    assert(z0.icu === false && z1.icu === true && !('icu' in d0) && JSON.stringify(d0) === JSON.stringify(d1), JSON.stringify([z0, z1, d0]));
+  });
+
+  test('56.13 the version', () => {
+    assert(/const APP_VERSION = '4\.2\.0';/.test(src56) && /Vancomycin TDM v4\.2\.0</.test(src56) && /Clinical Pharmacist Tool · v4\.2\.0</.test(src56), 'v4.2.0');
   });
 }
 
@@ -12972,7 +13223,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 803;   // bump with every added or removed unit test (v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 816;   // bump with every added or removed unit test (v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);
