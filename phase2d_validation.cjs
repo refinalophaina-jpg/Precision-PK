@@ -5531,14 +5531,16 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const h4 = ask(fict({ schedule: sched95({ hours: 4 }) }));
     assert(JSON.stringify(h4.rows) === JSON.stringify(a.rows), 'the cycler hours change the context, never the rows');
   });
-  test('41.13 the PD mode: a fifth button and section, its handlers, its own goal (never the trough fields), local settings read safely, no demographics demanded', () => {
+  test('41.13 the PD mode: its section, reached through the Renal replacement selector (a fifth mode button until v4.3.0, D39), its handlers, its own goal (never the trough fields), local settings read safely, no demographics demanded', () => {
     const src = fs.readFileSync(htmlPath, 'utf8');
     const script = src.match(/<script>([\s\S]*?)<\/script>/)[1];
     const body = (n) => { const c = script.slice(script.indexOf('function ' + n + '(')); return c.slice(0, c.indexOf('\nfunction ')); };
-    assert(/<button class="calc-mode-btn" id="mode-btn-pd" data-onclick="k84" aria-pressed="false">Peritoneal dialysis<\/button>/.test(src) && /<div id="section-pd" style="display:none">/.test(src), 'button and section');
-    assert(/mode-btn-pd'\)\.classList\.toggle\('active',\s*mode === 'pd'\)/.test(body('setCalcMode')) && /section-pd'\)\.style\.display\s*=\s*mode === 'pd'/.test(body('setCalcMode'))
+    // v4.3.0 (D39): no mode button; the selector's option is the way in (setCalcMode('pd') runs through setRrt), and SUITE 57.1
+    // pins the four-method row.
+    assert(!/id="mode-btn-pd"/.test(src) && /<select id="t-rrt" data-onchange="k102">[\s\S]*?<option value="pd">Peritoneal dialysis<\/option>/.test(src) && /<div id="section-pd" style="display:none">/.test(src), 'the selector option and the section');
+    assert(/section-pd'\)\.style\.display\s*=\s*mode === 'pd'/.test(body('setCalcMode'))
       && /section-trough-shared'\)\.style\.display\s*=\s*mode === 'pd'\s*\?\s*'none'/.test(body('setCalcMode')), 'setCalcMode switches it, and hides the PK model and trough target');
-    for (const k of ['k84', 'k85', 'k86', 'k87', 'k88', 'k89', 'k90', 'k91', 'k92', 'k94']) assert(new RegExp('\\n  ' + k + ': ').test(script), k);
+    for (const k of ['k85', 'k86', 'k87', 'k88', 'k89', 'k90', 'k91', 'k92', 'k94']) assert(new RegExp('\\n  ' + k + ': ').test(script), k);
     // D28 (Task 27, ruling P2): the goal fields are built by the one goal control, goalControlHTML('pd'), into the PD slot.
     const pdGoal = sandbox.goalControlHTML('pd');
     assert(/<div data-goal-control="pd"><\/div>/.test(src) && /id="pd-goal-min"[^>]*>/.test(pdGoal) && !/id="pd-goal-min"[^>]*value="\d/.test(pdGoal) && !/id="pd-goal-max"[^>]*value="\d/.test(pdGoal), 'its own goal fields, empty');
@@ -5856,7 +5858,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-2])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-3])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6071,7 +6073,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-2])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-3])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9442,7 +9444,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-2])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11304,7 +11306,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-2])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11513,7 +11515,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-2])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-3])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11649,7 +11651,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-2])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-3])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11739,7 +11741,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-2])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-3])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11840,7 +11842,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-2])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-3])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11912,7 +11914,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-2])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-3])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11944,7 +11946,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-2])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-3])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12005,7 +12007,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-2])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-3])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12278,7 +12280,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-2])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-3])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12674,7 +12676,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-2]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-3]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12964,7 +12966,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[12]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[12]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-3]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-3]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13214,8 +13216,225 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(z0.icu === false && z1.icu === true && !('icu' in d0) && JSON.stringify(d0) === JSON.stringify(d1), JSON.stringify([z0, z1, d0]));
   });
 
-  test('56.13 the version', () => {
-    assert(/const APP_VERSION = '4\.2\.0';/.test(src56) && /Vancomycin TDM v4\.2\.0</.test(src56) && /Clinical Pharmacist Tool · v4\.2\.0</.test(src56), 'v4.2.0');
+  test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
+    assert(/const APP_VERSION = '4\.[23]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[23]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[23]\.\d+</.test(src56), 'v4.2.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 57 — v4.3.0: the input forms (D39). The Trough mode row carries the four methods; peritoneal dialysis is set by
+// the Renal replacement selector. Optional settings fold into closed disclosures whose gist names every value inside that
+// differs from its default; a refusal inside a closed fold opens it. Presentation only: no default and no id a harness, a
+// saved profile or a case file reads changes (docs/audit/v4.2.0-form-snapshot.json, from d216a88). Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 57 — v4.3.0: the input forms (methods apart from dialysis, optional settings folded)');
+  console.log(`${'─'.repeat(60)}`);
+  const fn57 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src57 = fs.readFileSync(htmlPath, 'utf8');
+  const markup57 = src57.slice(src57.indexOf('<body'), src57.indexOf('<script>'));
+  const script57 = src57.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const body57 = (n) => { const c = script57.slice(script57.indexOf('function ' + n + '(')); return c.slice(0, c.indexOf('\n}\n') + 2); };
+  const FOLDS57 = vm.runInContext('FORM_FOLDS', sandbox);
+  // The markup of one <details id="…">, nested <details> included.
+  const foldMarkup57 = (id) => {
+    const at = markup57.indexOf(`id="${id}"`);
+    assert(at > 0, `fold ${id} in the markup`);
+    const start = markup57.lastIndexOf('<details', at);
+    const re = /<\/?details\b/g; re.lastIndex = start; let depth = 0, m;
+    while ((m = re.exec(markup57))) { depth += m[0] === '<details' ? 1 : -1; if (!depth) return markup57.slice(start, m.index + 10); }
+    throw new Error(`fold ${id} is not closed`);
+  };
+
+  test('57.1 the Trough mode row carries the four methods only; peritoneal dialysis is set by the Renal replacement selector, as CRRT, haemodialysis and hybrid are', () => {
+    const bar = markup57.slice(markup57.indexOf('<div class="calc-mode-bar"'), markup57.indexOf('</div>', markup57.indexOf('<div class="calc-mode-bar"')));
+    const ids = [...bar.matchAll(/<button class="calc-mode-btn[^"]*" id="mode-btn-(\w+)"/g)].map(m => m[1]);
+    assert(JSON.stringify(ids) === JSON.stringify(['initial', 'level', 'twolevels', 'randomlevel']), JSON.stringify(ids));
+    assert(!/mode-btn-pd|>Peritoneal dialysis<\/button>/.test(src57) && !/\n  k84: /.test(script57), 'no PD button and no k84');
+    for (const sel of ['t-rrt', 'b-rrt']) assert(new RegExp(`<select id="${sel}" data-onchange="k102">[\\s\\S]*?<option value="pd">Peritoneal dialysis</option>`).test(markup57), sel);
+    // setCalcMode('pd') goes through the selector's one writer; the four tabs keep their off-None behaviour and the way back.
+    assert(/if \(RRT_KINDS\.indexOf\(mode\) > 0 && currentRrt\(\) !== mode\) return setRrt\(mode\);/.test(body57('setCalcMode')), 'setCalcMode → setRrt');
+    assert(/\n  k113: \(el, ev, arg\) => \{ if \(CREATININE_MODES\.indexOf\(arg\) < 0\) return; setRrt\('none'\); setCalcMode\(arg\);/.test(script57), 'k113 kept');
+    assert(/aria-disabled/.test(body57('syncRrtModeButtons')) || /aria-disabled/.test(script57.slice(script57.indexOf('function syncRrtModeButtons('), script57.indexOf('function syncRrtModeButtons(') + 3000)), 'off None the tabs are aria-disabled');
+  });
+
+  test('57.2 every fold is in FORM_FOLDS and every input inside a fold has a gist entry (a list that fails when an input is added without one); every fold opens closed', () => {
+    const inMarkup = [...markup57.matchAll(/<details class="form-fold[^"]*" id="([^"]+)"[^>]*>/g)].map(m => m[1]).sort();
+    assert(JSON.stringify(inMarkup) === JSON.stringify(FOLDS57.map(f => f.id).sort()), `${inMarkup} vs ${FOLDS57.map(f => f.id)}`);
+    assert(!/<details class="form-fold[^>]*\bopen\b/.test(markup57), 'closed by default');
+    for (const f of FOLDS57) {
+      const html = foldMarkup57(f.id);
+      assert(new RegExp(`id="${f.id}-gist"`).test(html), `${f.id}: its gist`);
+      assert(typeof vm.runInContext(`FOLD_GISTS[${JSON.stringify(f.gist)}]`, sandbox) === 'function', `${f.id}: ${f.gist}`);
+      const found = [];
+      for (const m of html.matchAll(/<(input|select|textarea)\b([^>]*)>/g)) {
+        const id = (m[2].match(/\bid="([^"]+)"/) || [])[1], cls = ((m[2].match(/\bclass="([^"]+)"/) || [])[1] || '').split(/\s+/);
+        const host = id && /-u$/.test(id) ? id.slice(0, -2) : null;
+        const ok57 = (id && f.inputs.indexOf(id) >= 0) || (host && f.inputs.indexOf(host) >= 0 && new RegExp(`id="${host}"`).test(html)) || cls.some(c => f.other.indexOf(c) >= 0);
+        assert(ok57, `${f.id}: <${m[1]} ${id ? 'id=' + id : 'class=' + cls.join('.')}> has no gist entry`);
+        if (id) found.push(id);
+      }
+      f.inputs.forEach(id => assert(found.indexOf(id) >= 0, `${f.id}: listed ${id} is not inside it`));
+    }
+    // The serial creatinine rows are built by addScrRow: every field a row carries is listed for its fold.
+    const rowCls = [...body57('addScrRow').matchAll(/<input[^>]*class="([^"]+)"/g)].map(m => m[1].split(/\s+/).find(c => /^b-scr-/.test(c))).sort();
+    const fold = FOLDS57.find(f => f.id === 'b-fold-scr');
+    assert(JSON.stringify(rowCls) === JSON.stringify(fold.rows.slice().sort()), `${rowCls} vs ${fold.rows}`);
+    assert(/id="b-tbody|id="b-scr-tbody"/.test(foldMarkup57('b-fold-scr')), 'the serial table is in its fold');
+  });
+
+  test('57.3 presentation only: every input and select default is v4.2.0\'s, every v4.2.0 id is kept but the PD mode tab, and the gists\' defaults read the markup', () => {
+    const { formSnapshot } = require('./docs/audit/form-snapshot.cjs');
+    const was = JSON.parse(fs.readFileSync(path.join(__dirname, 'docs/audit/v4.2.0-form-snapshot.json'), 'utf8'));
+    const now = formSnapshot(src57);
+    assert(was.ref === 'd216a88' && Object.keys(was.defaults).length > 100, 'the snapshot');
+    const diff = Object.keys(was.defaults).filter(k => was.defaults[k] !== now.defaults[k]).concat(Object.keys(now.defaults).filter(k => !(k in was.defaults)));
+    assert(!diff.length, `defaults changed or added: ${diff.join(', ')}`);
+    const lost = was.ids.filter(i => now.ids.indexOf(i) < 0);
+    assert(JSON.stringify(lost) === JSON.stringify(['mode-btn-pd']), `ids lost: ${lost}`);
+    assert(now.defaults['cl-model'] === 'select:' + vm.runInContext('TROUGH_MODEL_DEFAULT', sandbox) && now.defaults['vd-model'] === 'select:' + vm.runInContext('TROUGH_MODEL_DEFAULT', sandbox), 'the PK model defaults');
+    assert(now.defaults['b-mic'] === vm.runInContext('MIC_DEFAULT_TEXT', sandbox) && now.defaults['b-regimen-override'] === 'select:auto' && now.defaults['dosing-wt'] === 'auto', 'MIC, override and weight basis defaults');
+    // The scope flags kept their boxes and moved with MIC into the target's fold.
+    const t = foldMarkup57('b-fold-target');
+    ['pregnancy', 'ecmo', 'burns', 'cf', 'fluid'].forEach(k => assert(new RegExp(`id="b-scope-${k}"`).test(t), k));
+    assert(/id="b-mic"/.test(t) && !/id="b-auc-target"/.test(t) && !/data-onclick="k118"/.test(t), 'the target and the dosing switch stay open');
+  });
+
+  test('57.4 Creatinine options: each value set is named, in the unit shown; nothing set reads "none set"', () => {
+    const g = fn57('renalFoldGist');
+    const none = g({ cysc: '', dosingWt: 'auto', overrideOn: false, overrideVal: '', overrideApplied: false, baseline: '', baselineUnit: 'mg/dL', aki: false });
+    assert(none.text === 'none set' && none.set === false, JSON.stringify(none));
+    const one = (o) => g(Object.assign({ cysc: '', dosingWt: 'auto', overrideOn: false, overrideVal: '', overrideApplied: false, baseline: '', baselineUnit: 'mg/dL', aki: false }, o));
+    assert(one({ cysc: '1.10' }).text === 'Cystatin C 1.10 mg/L' && one({ cysc: '1.10' }).set, 'cystatin C');
+    assert(one({ dosingWt: 'IBW' }).text === 'CrCl weight IBW' && one({ dosingWt: 'AdjBW' }).set, 'weight basis');
+    assert(one({ overrideOn: true, overrideVal: '60', overrideApplied: true }).text === 'CrCl override 60 mL/min', 'override');
+    assert(one({ overrideOn: true, overrideVal: '3000', overrideApplied: false }).text === 'CrCl override ticked, not applied', 'an override not applied');
+    assert(one({ overrideOn: false, overrideVal: '60', overrideApplied: false }).text === 'none set', 'a value behind an unticked box is not set');
+    assert(one({ baseline: '62', baselineUnit: 'µmol/L' }).text === 'Baseline SCr 62 µmol/L', 'baseline in the unit shown');
+    assert(one({ aki: true }).text === 'Known AKI', 'known AKI');
+    const all = one({ cysc: '1.1', dosingWt: 'TBW', overrideOn: true, overrideVal: '45', overrideApplied: true, baseline: '0.8', aki: true });
+    assert(all.text === 'Cystatin C 1.1 mg/L · CrCl weight TBW · CrCl override 45 mL/min · Baseline SCr 0.8 mg/dL · Known AKI' && all.set, all.text);
+  });
+
+  test('57.5 PK model: the clearance and volume models in use are named, "the defaults" only when both are; every option has a name', () => {
+    const g = fn57('modelFoldGist');
+    const d = g({ cl: 'vancopk', vd: 'vancopk' });
+    assert(d.text === 'Clearance VancoPK · volume VancoPK · the defaults' && d.set === false, d.text);
+    const m = g({ cl: 'matzke', vd: 'vancopk' });
+    assert(m.text === 'Clearance Matzke · volume VancoPK' && m.set === true, m.text);
+    assert(g({ cl: 'vancopk', vd: 'matzke_pooled' }).text === 'Clearance VancoPK · volume Matzke (pooled)' && g({ cl: 'vancopk', vd: 'matzke' }).set, 'volume');
+    assert(g({ cl: 'zzz', vd: 'vancopk' }).text === 'Clearance zzz · volume VancoPK', 'an unknown value is named as it is');
+    const opts = (id) => [...markup57.slice(markup57.indexOf(`<select id="${id}"`), markup57.indexOf('</select>', markup57.indexOf(`<select id="${id}"`))).matchAll(/<option value="([^"]+)"/g)].map(x => x[1]);
+    const CLN = vm.runInContext('TROUGH_CL_MODEL_NAMES', sandbox), VDN = vm.runInContext('TROUGH_VD_MODEL_NAMES', sandbox);
+    opts('cl-model').forEach(v => assert(CLN[v], `clearance ${v}`)); opts('vd-model').forEach(v => assert(VDN[v], `volume ${v}`));
+    assert(opts('cl-model').length === 4 && opts('vd-model').length === 5, 'the options');
+  });
+
+  test('57.6 More about the target: the MIC always, and every scope flag ticked by its label; MIC 1 with no flag is the default', () => {
+    const g = fn57('targetFoldGist');
+    const d = g({ mic: '1', flags: [] });
+    assert(d.text === 'MIC 1 mg/L · no scope flags' && d.set === false, d.text);
+    const m = g({ mic: '2', flags: [] });
+    assert(m.text === 'MIC 2 mg/L · no scope flags' && m.set === true, m.text);
+    const f = g({ mic: '1', flags: ['ecmo', 'burns'] });
+    assert(f.text === 'MIC 1 mg/L · ECMO or other extracorporeal circulation, Major burns' && f.set === true, f.text);
+    const e = g({ mic: '', flags: [] });
+    assert(e.text === 'MIC not entered, read as 1 mg/L · no scope flags' && e.set === true, e.text);
+  });
+
+  test('57.7 Amputation, serial SCr, how the course is read, saved profiles: each gist names what is set or says none', () => {
+    const a = fn57('ampFoldGist');
+    assert(a({ chosen: [] }).text === 'none' && !a({ chosen: [] }).set, 'amputation none');
+    const a2 = a({ chosen: ['Right leg: Below knee', 'Left arm: Hand'] });
+    assert(a2.text === 'Right leg: Below knee · Left arm: Hand' && a2.set, a2.text);
+    const s = fn57('scrFoldGist');
+    assert(s({ rows: 0, latest: null }).text === 'none entered' && !s({ rows: 0 }).set, 'serial none');
+    const s2 = s({ rows: 3, latest: { value: '1.4', unit: 'mg/dL', when: '2026-11-14 06:00' } });
+    assert(s2.text === '3 rows · latest 1.4 mg/dL (2026-11-14 06:00)' && s2.set, s2.text);
+    assert(s({ rows: 1, latest: null }).text === '1 row · no complete reading' && s({ rows: 1, latest: null }).set, 'a row with no reading');
+    const c = fn57('courseFoldGist');
+    assert(c({ override: 'auto' }).text === 'current regimen detected from the doses' && !c({ override: 'auto' }).set, 'auto');
+    assert(c({ override: '8' }).text === 'current regimen set to q8h' && c({ override: '8' }).set, 'q8h');
+    assert(c({ override: 'custom', custom: '10' }).text === 'current regimen set to every 10 h' && c({ override: 'custom', custom: '' }).text === 'current regimen set to custom, no interval entered', 'custom');
+    const p = fn57('profilesFoldGist');
+    assert(p({ count: 0 }).text === 'none saved' && p({ count: 1 }).text === '1 saved' && p({ count: 4 }).text === '4 saved', 'profiles');
+  });
+
+  test('57.8 syncFormFolds reads the form into every gist (full ink when a value is set); the profiles\' gists are written by renderProfileList with the count it read', () => {
+    withBayesForm({ cysc: '1.2', 'dosing-wt': 'IBW', 'aki-manual': '', 'cl-model': 'buelga', 'vd-model': 'vancopk', 'b-mic': '1', 'b-regimen-override': '12',
+      scrRows: [] }, (env) => {
+      env.el('aki-manual').checked = true;
+      const marks = {};
+      FOLDS57.forEach(f => { const o = env.el(f.id + '-gist'); o.classList = { toggle: (c, on) => { if (c === 'is-set') marks[f.id] = on; } }; });
+      env.document.querySelector = (sel) => sel === '#t-fold-renal [data-unit-badge]' ? { textContent: 'mg/dL' } : null;
+      fn57('syncFormFolds')();
+      const t = (id) => env.el(id + '-gist').textContent;
+      assert(t('t-fold-renal') === 'Cystatin C 1.2 mg/L · CrCl weight IBW · Known AKI' && marks['t-fold-renal'] === true, t('t-fold-renal'));
+      assert(t('t-fold-model') === 'Clearance Buelga · volume VancoPK' && marks['t-fold-model'] === true, t('t-fold-model'));
+      assert(t('b-fold-target') === 'MIC 1 mg/L · no scope flags' && marks['b-fold-target'] === false, t('b-fold-target'));
+      assert(t('b-fold-course') === 'current regimen set to q12h' && t('b-fold-scr') === 'none entered' && t('t-fold-amp') === 'none', 'course, serial, amputation');
+      assert(t('t-fold-profiles') === '' && t('b-fold-profiles') === '', 'the profiles are not written here');
+      fn57('syncProfileFolds')(2);
+      assert(t('t-fold-profiles') === '2 saved' && t('b-fold-profiles') === '2 saved', 'the count');
+    });
+    assert(/syncProfileFolds\(profiles\.length\)/.test(body57('renderProfileList')) && body57('renderProfileList').indexOf('syncProfileFolds(') < body57('renderProfileList').indexOf('if (!profiles.length)'), 'renderProfileList counts first, the empty store included');
+  });
+
+  test('57.9 every summary refreshes after typing, a press or a choice, and by name after a profile load, Clear, Undo, a copy across, a case import and a unit switch; open or closed is never stored', () => {
+    assert(/__dispatchAction\(type, ev\);\s*\n[^\n]*\n\s*if \(type !== 'focusout'\) \{ try \{ syncFormFolds\(\); \}/.test(body57('__bindActions')), 'after every delegated click, input, change and key');
+    assert(/syncFormFolds\(\);[^\n]*\n\}$/.test(body57('loadProfileIntoForm').trim()), 'at the end of a profile load');
+    assert(/loadProfileIntoForm\(res\.entry\.id\)/.test(body57('importCaseFile')), 'an import loads through it');
+    const cw = body57('clearWithUndo');
+    assert((cw.match(/syncFormFolds\(\);/g) || []).length === 3 && /syncFormFolds\(\);[^\n]*\n\}$/.test(cw.trim()), 'Clear, and both Undos');
+    assert(/clearFormErrors\('profile'\);\s*\n\s*syncFormFolds\(\);/.test(body57('copyProfileConflicts')), 'a copy across');
+    assert(/syncUnitSwitches\(\);\s*\n\s*syncFormFolds\(\);/.test(body57('setUnitPref')), 'a unit switch');
+    const foldCode = script57.slice(script57.indexOf('const FORM_FOLDS = ['), script57.indexOf('function renderProfileList('));
+    assert(!/localStorage|sessionStorage|\.open\s*=\s*(true|false|d\.)/.test(foldCode.replace(/function openFoldsAround[\s\S]*$/, '')), 'the gist code stores nothing and sets no open state');
+  });
+
+  test('57.10 a refusal whose field is inside a closed fold opens it, innermost to outermost, and the error link opens it again before focusing', () => {
+    const open57 = fn57('openFoldsAround');
+    const mk = (open, parent) => { const d = { open, parentElement: null }; d.closest = (s) => (s === 'details' ? d : null); if (parent) d.parentElement = { closest: (s) => (s === 'details' ? parent : null) }; return d; };
+    const outer = mk(false, null), inner = mk(false, outer);
+    const field = { tagName: 'INPUT', type: 'number', id: 'cysc', closest: (s) => (s === 'details' ? inner : null) };
+    const got = open57(field);
+    assert(inner.open && outer.open && got.length === 2 && got[0] === inner && got[1] === outer, 'both opened');
+    const again = open57(field);
+    assert(again.length === 0 && inner.open && outer.open, 'an open fold is left open, and not counted');
+    assert(open57(null).length === 0 && open57({}).length === 0 && open57({ closest: () => null }).length === 0, 'nothing around it');
+    // formTargets opens the fold around the field it points at (and around each control it marks).
+    const d2 = mk(false, null);
+    const f2 = { tagName: 'INPUT', type: 'number', id: 'b-mic', closest: (s) => (s === 'details' ? d2 : null) };
+    const out = fn57('formTargets')(f2);
+    assert(out.focus === f2 && d2.open === true && out.opened.length === 1, JSON.stringify({ open: d2.open, n: (out.opened || []).length }));
+    assert(/openFoldsAround\(el\);/.test(body57('focusFormTarget')) && body57('focusFormTarget').indexOf('openFoldsAround(el)') < body57('focusFormTarget').indexOf('el.focus('), 'the link opens before it focuses');
+    assert(/openFoldsAround\(field\);/.test(body57('showProfileError')), 'the profiles\' fold, for a save refusal');
+  });
+
+  test('57.11 a starting regimen that leads with a hold is announced "… Then starting regimen …", never "Then Starting"; other answers read as before', () => {
+    const keep = { holdSentence: sandbox.holdSentence };
+    sandbox.holdSentence = (plan) => (plan && plan.hold ? 'Hold: next dose not before 10:00; the fitted level is 21.0 mg/L, at or above 20 mg/L.' : '');
+    try {
+      const rec = { dose: 1000, tau: 24, auc24: 452, action: 'start' };
+      const conf = { level: 'Population estimate' };
+      const start = { start: { load: null }, doses: [], levels: [] }, dosed = { start: null, doses: [{ mg: 1000 }], levels: [] };
+      const said = fn57('bayesAnnouncement')(start, rec, conf, { hold: true, resumeH: 1 }, []);
+      assert(/\. Then starting regimen \(population estimate\), no dose given yet: 1 g IV q24h, AUC24 452/.test(said) && !/Then Starting/.test(said), said);
+      const plain = fn57('bayesAnnouncement')(start, rec, conf, { hold: false }, []);
+      assert(/^Result: Starting regimen \(population estimate\), no dose given yet: 1 g IV q24h, AUC24 452/.test(plain), plain);
+      const course = fn57('bayesAnnouncement')(dosed, rec, conf, { hold: true, resumeH: 1 }, []);
+      assert(/\. Then 1 g IV q24h, AUC24 452/.test(course), course);
+      assert(fn57('thenJoined')('Starting regimen') === 'starting regimen' && fn57('thenJoined')('1 g IV q24h') === '1 g IV q24h' && fn57('thenJoined')('') === '', 'thenJoined');
+    } finally { Object.assign(sandbox, keep); }
+  });
+
+  test('57.12 the layout: folds reuse the input column\'s disclosure (no new component), the desktop column is laid out as before, and the version', () => {
+    assert(/details\.form-fold > summary \{[\s\S]*?min-height: 44px;/.test(src57) && /details\.form-fold\[open\] > summary::before \{ transform: rotate\(45deg\); \}/.test(src57), 'a 44 px summary with the evidence chevron');
+    assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
+    assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
+    assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
+    assert(/const APP_VERSION = '4\.3\.0';/.test(src57) && /Vancomycin TDM v4\.3\.0</.test(src57) && /Clinical Pharmacist Tool · v4\.3\.0</.test(src57), 'v4.3.0');
   });
 }
 
@@ -13223,7 +13442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 816;   // bump with every added or removed unit test (v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 828;   // bump with every added or removed unit test (v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

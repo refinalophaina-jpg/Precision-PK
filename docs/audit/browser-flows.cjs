@@ -156,6 +156,45 @@ async function enterCourse(page) {
     proto.goto = async function (url, opts) { const r = await goto.call(this, url, opts); await toTrough(this, url); return r; };
     proto.reload = async function (opts) { const r = await reload.call(this, opts); await toTrough(this); return r; };
   }
+  // v4.3.0 (D39): optional settings sit in closed folds (details.form-fold). Before a flow presses, types into or chooses in
+  // a control inside a closed fold, it opens the fold with a real click on its summary, outermost first, as a pharmacist
+  // does. Nothing else changes: what a flow then checks is checked as before. The v4.3.0 block reads the folds' own state
+  // (closed by default, opened by a refusal) through evaluate, which this does not touch.
+  {
+    const lproto = Object.getPrototypeOf(page.locator('body'));
+    const closedFolds = (loc) => loc.first().evaluate((el) => {
+      const out = [];
+      let d = el.closest('details.form-fold');
+      while (d) {
+        const sum = d.querySelector(':scope > summary');
+        if (!d.open && !(sum && sum.contains(el))) out.unshift('#' + d.id + ' > summary');
+        d = d.parentElement ? d.parentElement.closest('details.form-fold') : null;
+      }
+      return out;
+    }, null, { timeout: 5000 }).catch(() => []);
+    // A flow that picks "the one on screen" (a ':visible' selector, e.g. the shown module's profile Save) finds nothing while
+    // that control sits in a closed fold: the folds of the module on screen that hold a match are opened first.
+    const foldsHolding = (loc) => {
+      const css = String(loc._selector || '').split(' >> ')[0].replace(/:visible/g, '');
+      if (!/:visible/.test(String(loc._selector || '')) || !css) return Promise.resolve([]);
+      return loc.page().evaluate((css) => {
+        const shell = [...document.querySelectorAll('.app-shell')].find(s => s.getClientRects().length);
+        if (!shell) return [];
+        return [...shell.querySelectorAll('details.form-fold:not([open])')].filter(d => { try { return !!d.querySelector(css); } catch (e) { return false; } })
+          .filter(d => d.getClientRects().length).map(d => '#' + d.id + ' > summary');
+      }, css).catch(() => []);
+    };
+    const origClick = lproto.click, origCount = lproto.count;
+    for (const m of ['click', 'dblclick', 'check', 'uncheck', 'setChecked', 'fill', 'selectOption', 'pressSequentially', 'type', 'press', 'focus', 'setInputFiles', 'textContent', 'count']) {
+      const orig = lproto[m];
+      if (typeof orig !== 'function') continue;
+      lproto[m] = async function (...args) {
+        if (!(await origCount.call(this))) for (const sel of await foldsHolding(this)) await origClick.call(this.page().locator(sel));
+        if (m !== 'count' && m !== 'textContent') for (const sel of await closedFolds(this)) await origClick.call(this.page().locator(sel));
+        return orig.apply(this, args);
+      };
+    }
+  }
   results.problems.push(...[]);
   const dProblems = watch(page, 'desktop');
   page.on('dialog', d => d.accept());
@@ -1140,7 +1179,7 @@ async function enterCourse(page) {
        JSON.stringify({ stored: pf && { hd: pf.snapshot.core.hd, dial: pf.snapshot.demographics.dial, model: pf.snapshot.model }, r21 }));
 
     // R22: patient A's PD form; Trough "Clear all fields" empties all of it.
-    await s.locator('#mode-btn-pd').click();
+    await s.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     const pdFill = async () => {
       await s.selectOption('#pd-modality', 'ccpd'); await typeInto(s, '#pd-start', '2100'); await typeInto(s, '#pd-hours', '9.5');
       await s.selectOption('#pd-vd', { index: 1 });
@@ -1154,7 +1193,7 @@ async function enterCourse(page) {
     await s.locator('[data-onclick="k32"]:visible').first().click();
     const pdAfter = await pdForm();
     // And an AUC save of another patient leaves out a PD form whose Trough patient fields are empty.
-    await s.locator('#mode-btn-pd').click();
+    await s.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await pdFill();
     await s.locator('[data-onclick="k2"]').click();
     await s.locator('[data-onclick="k48"]:visible').first().click();
@@ -1171,20 +1210,20 @@ async function enterCourse(page) {
     // R23: Clear all fields leaves the PD local settings alone, and a later change to another
     // setting does not write a blank over the stored maximum dose or target peak.
     await s.locator('[data-onclick="k1"]').click();
-    await s.locator('#mode-btn-pd').click();
+    await s.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await s.evaluate(() => { document.querySelector('details.pd-settings').open = true; });
     await s.locator('#pd-set-max').fill('1500'); await s.locator('#pd-set-max').blur();
     await s.locator('#pd-set-peak').fill('30'); await s.locator('#pd-set-peak').blur();
     await s.locator('[data-onclick="k32"]:visible').first().click();
     // Read straight after Clear, before re-entering PD mode refills the fields from storage.
     const setAfterClear = await s.evaluate(() => ({ max: document.getElementById('pd-set-max').value, peak: document.getElementById('pd-set-peak').value }));
-    await s.locator('#mode-btn-pd').click();
+    await s.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await s.evaluate(() => { document.querySelector('details.pd-settings').open = true; });
     const setShown = await s.evaluate(() => ({ max: document.getElementById('pd-set-max').value, peak: document.getElementById('pd-set-peak').value }));
     await s.locator('#pd-set-amlabs').fill('05:30'); await s.locator('#pd-set-amlabs').blur();
     await s.reload({ waitUntil: 'networkidle' });
     const setStored = await s.evaluate(() => JSON.parse(localStorage.getItem('vanco.pd.local') || '{}'));
-    await s.locator('#mode-btn-pd').click();
+    await s.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await s.evaluate(() => { document.querySelector('details.pd-settings').open = true; });
     const setReload = await s.evaluate(() => ({ max: document.getElementById('pd-set-max').value, peak: document.getElementById('pd-set-peak').value }));
     ok('D26: Clear keeps the PD local settings (the maximum dose and target peak survive Clear, a later setting change and a reload)',
@@ -1747,7 +1786,7 @@ async function enterCourse(page) {
     await pd.clock.setFixedTime(new Date(`${day(0)}T10:00`));
     await pd.goto(BASE + '?v=pwpd-' + Date.now(), { waitUntil: 'networkidle' });
     await pd.locator('.module-tab', { hasText: 'Trough' }).first().click();
-    await pd.locator('#mode-btn-pd').click();
+    await pd.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await typeInto(pd, '#tbw', '63');
     await pd.selectOption('#pd-modality', 'ccpd');
     await typeInto(pd, '#pd-start', '2100'); await typeInto(pd, '#pd-hours', '9.5'); await typeInto(pd, '#pd-exchanges', '5'); await typeInto(pd, '#pd-fill', '2');
@@ -1784,7 +1823,7 @@ async function enterCourse(page) {
       ok('D26: print says not clinically validated (empty AUC)', /not clinically validated/.test(empty2), empty2.slice(-300));
       await pd.goto(BASE + '?v=pwpd-back-' + Date.now(), { waitUntil: 'networkidle' });
       await pd.locator('.module-tab', { hasText: 'Trough' }).first().click();
-      await pd.locator('#mode-btn-pd').click();
+      await pd.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
       await typeInto(pd, '#tbw', '63');
       await pd.selectOption('#pd-modality', 'ccpd');
       await typeInto(pd, '#pd-start', '2100'); await typeInto(pd, '#pd-hours', '9.5'); await typeInto(pd, '#pd-exchanges', '5'); await typeInto(pd, '#pd-fill', '2');
@@ -1862,7 +1901,7 @@ async function enterCourse(page) {
     await pd.locator('[data-onclick="k47"]').click(); await pd.waitForTimeout(300);
     const refusal = await pd.evaluate(() => ((document.getElementById('b-results') || {}).textContent || '').replace(/\s+/g, ' '));
     await pd.locator('#b-results [data-onclick="k93"]').click(); await pd.waitForTimeout(200);
-    const opened = await pd.evaluate(() => ({ on: document.getElementById('mode-btn-pd').classList.contains('active'), shown: !!document.getElementById('section-pd').offsetParent }));
+    const opened = await pd.evaluate(() => ({ on: document.querySelector('.app-shell:not(#app-shell-bayesian) > .panel-left').dataset.mode === 'pd' && document.getElementById('t-rrt').value === 'pd', shown: !!document.getElementById('section-pd').offsetParent }));
     ok('AUC Precision refuses a PD patient; its link opens the PD mode', /On peritoneal dialysis/.test(refusal) && opened.on && opened.shown, refusal.slice(0, 160) + ' ' + JSON.stringify(opened));
     const pAttr = await attributeInjected(pd, pdProblems);
     results.cloudflareInjected = (results.cloudflareInjected || 0) + pAttr.injected;
@@ -2098,7 +2137,7 @@ async function enterCourse(page) {
     const yProblems = watch(y, 'pd-way-back');
     await y.goto(BASE + '?v=pwpb-' + Date.now(), { waitUntil: 'networkidle' });
     await y.locator('[data-onclick="k1"]').click();
-    await y.locator('#mode-btn-pd').click();
+    await y.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     // Playwright reads aria-disabled as not enabled; a forced click is the user's pointer press.
     await y.locator('#mode-btn-level').click({ force: true }); await y.waitForTimeout(150);
     const offered = await y.evaluate(() => { const n = document.getElementById('rrt-mode-note'), b = n.querySelector('button');
@@ -2407,7 +2446,9 @@ async function enterCourse(page) {
     const offenders = [];
     await m.locator('.module-tab', { hasText: 'Trough' }).first().tap();
     for (const mode of ['initial', 'level', 'twolevels', 'randomlevel', 'pd']) {
-      await m.locator(`#mode-btn-${mode}`).tap(); await m.waitForTimeout(150);
+      if (mode === 'pd') await m.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the tab is gone
+      else await m.locator(`#mode-btn-${mode}`).tap();
+      await m.waitForTimeout(150);
       if (mode === 'level') await m.evaluate(() => { const h = document.getElementById('has-level'); if (h && !h.checked) h.click(); });
       offenders.push(...await small('Trough ' + mode));
     }
@@ -2535,7 +2576,7 @@ async function enterCourse(page) {
     await pd.clock.setFixedTime(new Date(`${day(0)}T10:00`));
     await pd.goto(BASE + '?v=pwpdg-' + Date.now(), { waitUntil: 'networkidle' });
     await pd.locator('.module-tab', { hasText: 'Trough' }).first().click();
-    await pd.locator('#mode-btn-pd').click();
+    await pd.locator('#t-rrt').selectOption('pd');   // v4.3.0 (D39): PD through the selector; the mode tab is gone
     await typeInto(pd, '#tbw', '63');
     await pd.selectOption('#pd-modality', 'ccpd');
     await typeInto(pd, '#pd-start', '2100'); await typeInto(pd, '#pd-hours', '9.5'); await typeInto(pd, '#pd-exchanges', '5'); await typeInto(pd, '#pd-fill', '2');
@@ -3620,7 +3661,7 @@ async function enterCourse(page) {
     }
     await v.locator('[data-onclick="k46"]').click();
     await typeInto(v, '#b-lvl-conc-1', '6'); await v.locator('#b-lvl-date-1').fill(D2); await typeInto(v, '#b-lvl-time-1', '19:30');
-    await v.locator('#b-scope > summary').click();
+    await v.locator('#b-fold-target > summary').click();   // v4.3.0 (D39): the scope flags are in "More about the target"
     await v.locator('#b-scope-ecmo').check();
     await v.locator('[data-onclick="k47"]').click();
     await v.waitForSelector('#b-results .vx-conf', { timeout: 20000 }); await v.waitForTimeout(300);
@@ -4024,6 +4065,127 @@ async function enterCourse(page) {
     results.cloudflareInjected = (results.cloudflareInjected || 0) + sAttr.injected;
     results.problems.push(...sAttr.kept);
     await sctx.close();
+  }
+  // ── v4.3.0 (D39): the input forms. The Trough mode row carries the four methods (peritoneal dialysis is set by the
+  // Renal replacement selector); optional settings fold into closed disclosures whose gist names every value set; a refusal
+  // inside a closed fold opens it. Real clicks and keystrokes under the CSP. Fictional: 60 M, 80 kg, 175 cm, SCr 1.0.
+  // Every fold's state is read through evaluate, which the harness's open-before-typing wrapper does not touch; a fold
+  // this block wants closed is closed by a real click on its summary.
+  {
+    const fctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const f = await fctx.newPage();
+    const fProblems = watch(f, 'v4.3.0');
+    await f.goto(BASE + '?v=pw430-' + Date.now(), { waitUntil: 'networkidle' });   // returns to Trough-Based
+    const folds = () => f.evaluate(() => Object.fromEntries([...document.querySelectorAll('details.form-fold')].map(d => [d.id,
+      { open: d.open, gist: ((document.getElementById(d.id + '-gist') || {}).textContent || '').trim(), set: !!(document.getElementById(d.id + '-gist') || { classList: { contains: () => false } }).classList.contains('is-set') }])));
+    const close = async (id) => { if (await f.evaluate((id) => document.getElementById(id).open, id)) await f.locator(`#${id} > summary`).click(); };
+    const f0 = await folds();
+    const tabs = await f.evaluate(() => [...document.querySelectorAll('.calc-mode-bar[aria-label="Calculation mode"] .calc-mode-btn')].map(b => b.id));
+    ok('v4.3.0: the Trough mode row carries the four methods only, no peritoneal dialysis tab',
+       JSON.stringify(tabs) === JSON.stringify(['mode-btn-initial', 'mode-btn-level', 'mode-btn-twolevels', 'mode-btn-randomlevel']), JSON.stringify(tabs));
+    ok('v4.3.0: every fold opens closed, its gist saying what is set or that nothing is',
+       Object.keys(f0).length === 8 && Object.values(f0).every(x => !x.open && !x.set)
+       && f0['t-fold-renal'].gist === 'none set' && f0['t-fold-amp'].gist === 'none' && f0['t-fold-model'].gist === 'Clearance VancoPK · volume VancoPK · the defaults'
+       && f0['b-fold-target'].gist === 'MIC 1 mg/L · no scope flags' && f0['b-fold-scr'].gist === 'none entered' && f0['b-fold-course'].gist === 'current regimen detected from the doses'
+       && f0['t-fold-profiles'].gist === 'none saved' && f0['b-fold-profiles'].gist === 'none saved', JSON.stringify(f0));
+    // Peritoneal dialysis through the selector, as CRRT, haemodialysis and hybrid are; the four tabs keep their off-None line
+    // and its one-press way back (k113).
+    await f.locator('#t-rrt').selectOption('pd'); await f.waitForTimeout(200);
+    const pdOn = await f.evaluate(() => ({ mode: document.querySelector('.app-shell:not(#app-shell-bayesian) > .panel-left').dataset.mode, shown: !!document.getElementById('section-pd').offsetParent,
+      locked: [...document.querySelectorAll('.calc-mode-bar[aria-label="Calculation mode"] .calc-mode-btn')].every(b => b.getAttribute('aria-disabled') === 'true') }));
+    await f.locator('#mode-btn-level').click({ force: true }); await f.waitForTimeout(150);
+    await f.locator('#rrt-mode-note [data-onclick="k113"]').click(); await f.waitForTimeout(200);
+    const back = await f.evaluate(() => ({ rrt: document.getElementById('t-rrt').value, mode: document.querySelector('.app-shell:not(#app-shell-bayesian) > .panel-left').dataset.mode }));
+    ok('v4.3.0: Renal replacement set to Peritoneal dialysis opens the PD form; the four tabs are locked with the way back, which returns to None and the tab pressed',
+       pdOn.mode === 'pd' && pdOn.shown && pdOn.locked && back.rrt === 'none' && back.mode === 'level', JSON.stringify({ pdOn, back }));
+    await f.locator('#mode-btn-initial').click();
+    // Typing and pressing update the gist; closed again, the fold still says what is set.
+    await typeInto(f, '#age', '60'); await f.locator('[data-onclick="k9"]').first().click();
+    await typeInto(f, '#tbw', '80'); await typeInto(f, '#height', '175'); await typeInto(f, '#scr', '1.0');
+    await typeInto(f, '#cysc', '1.1');
+    const typed = (await folds())['t-fold-renal'];
+    await f.locator('[data-onclick="k15"]').click();
+    await close('t-fold-renal');
+    const pressed = (await folds())['t-fold-renal'];
+    ok('v4.3.0: typing and pressing inside a fold update its gist, which stays in sight, in full ink, once the fold is closed',
+       typed.open && typed.gist === 'Cystatin C 1.1 mg/L' && typed.set && !pressed.open && pressed.gist === 'Cystatin C 1.1 mg/L · CrCl weight IBW' && pressed.set,
+       JSON.stringify({ typed, pressed }));
+    // Saved, cleared, restored by Undo, cleared again and loaded: every gist follows.
+    await typeInto(f, '.app-shell:not(#app-shell-bayesian) .profile-label-input', 'D39 fold'); await f.locator('[data-onclick="k37"]:visible').first().click(); await f.waitForTimeout(300);
+    const saved = await folds();
+    await f.locator('[data-onclick="k32"]:visible').first().click(); await f.waitForTimeout(200);
+    const cleared = await folds();
+    await f.locator('#undo-trough [data-onclick="k97"]').click(); await f.waitForTimeout(250);
+    const undone = await folds();
+    await f.locator('[data-onclick="k32"]:visible').first().click(); await f.waitForTimeout(200);
+    await f.locator('.profile-item-btn.load:visible').first().click(); await f.waitForTimeout(300);
+    const loaded = await folds();
+    ok('v4.3.0: the gists follow a profile save (the count), Clear ("none set"), Undo and a profile load (the patient\'s values)',
+       saved['t-fold-profiles'].gist === '1 saved' && saved['b-fold-profiles'].gist === '1 saved'
+       && cleared['t-fold-renal'].gist === 'none set' && !cleared['t-fold-renal'].set
+       && undone['t-fold-renal'].gist === 'Cystatin C 1.1 mg/L · CrCl weight IBW' && loaded['t-fold-renal'].gist === 'Cystatin C 1.1 mg/L · CrCl weight IBW' && loaded['t-fold-renal'].set,
+       JSON.stringify({ saved: saved['t-fold-profiles'], cleared: cleared['t-fold-renal'], undone: undone['t-fold-renal'], loaded: loaded['t-fold-renal'] }));
+    // AUC Precision: a serial creatinine row with no time, its fold closed, refuses on Run; the refusal opens the fold and its
+    // link focuses the field.
+    await f.locator('[data-onclick="k2"]').click(); await f.waitForTimeout(200);
+    await typeInto(f, '#b-mic', '2'); await f.locator('#b-scope-ecmo').check(); await close('b-fold-target');
+    await f.locator('#b-fold-scr > summary').click();
+    await f.locator('[data-onclick="k42"]').click();
+    await f.locator('.b-scr-u').first().fill('1.2'); await f.locator('.b-scr-u').first().dispatchEvent('input');
+    await f.locator('.b-scr-time').first().fill(''); await f.locator('.b-scr-time').first().dispatchEvent('input');
+    await close('b-fold-scr');
+    const before = await folds();
+    await f.locator('[data-onclick="k47"]').click(); await f.waitForTimeout(400);
+    const after = await folds();
+    const errText = await f.evaluate(() => ((document.getElementById('fe-auc') || {}).textContent || '').replace(/\s+/g, ' ').trim());
+    const link = f.locator('#fe-auc .fe-link', { hasText: 'Serial SCr row 1' }).first();
+    await close('b-fold-scr');
+    await link.click(); await f.waitForTimeout(300);
+    const focus = await f.evaluate(() => { const e = document.activeElement; return { cls: e ? String(e.className) : '', inFold: !!(e && e.closest('#b-fold-scr')), open: document.getElementById('b-fold-scr').open }; });
+    ok('v4.3.0: in AUC Precision the target\'s gist names a MIC of 2 and the ECMO flag; the serial creatinine gist names its row',
+       before['b-fold-target'].gist === 'MIC 2 mg/L · ECMO or other extracorporeal circulation' && before['b-fold-target'].set && !before['b-fold-target'].open
+       && /^1 row · no complete reading$/.test(before['b-fold-scr'].gist) && !before['b-fold-scr'].open, JSON.stringify({ t: before['b-fold-target'], s: before['b-fold-scr'] }));
+    ok('v4.3.0: a refusal whose field is in a closed fold opens it; its link (the fold closed again) opens it and focuses the field',
+       /Serial SCr row 1/.test(errText) && after['b-fold-scr'].open && focus.open && focus.inFold && /b-scr-/.test(focus.cls), JSON.stringify({ errText: errText.slice(0, 160), open: after['b-fold-scr'].open, focus }));
+    // From 1001 px the workstation column is as it was: its own scroller, the run action pinned at its foot, the title and
+    // Clear on their own rows, the add actions stacked.
+    const desk = await f.evaluate(() => { const pl = document.querySelector('#app-shell-bayesian > .panel-left'), cs = getComputedStyle(pl), act = getComputedStyle(pl.querySelector(':scope > .panel-actions'));
+      const head = pl.querySelector('.panel-head'), title = head.firstElementChild.getBoundingClientRect(), tools = head.querySelector('.panel-tools').getBoundingClientRect();
+      const adds = [...document.querySelectorAll('#app-shell-bayesian .course-add-row .course-add-btn')].map(b => b.getBoundingClientRect());
+      return { pos: cs.position, over: cs.overflowY, act: act.position, head: getComputedStyle(head).display, toolsBelow: tools.top >= title.bottom - 1, stacked: adds.length === 2 && adds[1].top >= adds[0].bottom }; });
+    ok('v4.3.0: from 1001 px the input column is laid out as before (its own scroller, the run action pinned, the title and Clear on their own rows, the add actions stacked)',
+       desk.pos === 'sticky' && desk.over === 'auto' && desk.act === 'sticky' && desk.head === 'contents' && desk.toolsBelow && desk.stacked, JSON.stringify(desk));
+    const fAttr = await attributeInjected(f, fProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + fAttr.injected;
+    results.problems.push(...fAttr.kept);
+    await fctx.close();
+
+    // 375 px, an empty form: the distance from the top of the input column to its run action falls by at least a third in
+    // each module. v4.2.0 (d216a88), measured the same way on this harness before the build: Trough-Based 2,716 px, AUC
+    // Precision 2,633 px (D39).
+    const V420_TO_RUN = { trough: 2716, auc: 2633 };
+    const pctx = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const p = await pctx.newPage();
+    const pProblems = watch(p, 'v4.3.0 375');
+    await p.goto(BASE + '?v=pw430p-' + Date.now(), { waitUntil: 'networkidle' });
+    const toRun = async (mod) => { await p.locator(mod === 'trough' ? '[data-onclick="k1"]' : '[data-onclick="k2"]').first().click(); await p.waitForTimeout(200);
+      return p.evaluate((mod) => { const pl = document.querySelector(mod === 'trough' ? '.app-shell:not(#app-shell-bayesian) > .panel-left' : '#app-shell-bayesian > .panel-left');
+        const sums = [...pl.querySelectorAll('details.form-fold > summary')].filter(s => s.getClientRects().length).map(s => Math.round(s.getBoundingClientRect().height));
+        return { d: Math.round(pl.querySelector('.calc-btn').getBoundingClientRect().top - pl.getBoundingClientRect().top), wide: document.scrollingElement.scrollWidth, sums }; }, mod); };
+    const pt = await toRun('trough'), pa = await toRun('auc');
+    await p.screenshot({ path: path.join(OUT, 'v430-auc-375.png'), fullPage: true });
+    ok('v4.3.0: at 375 px with an empty form the run action is at least a third nearer the top of the input column in each module',
+       pt.d <= V420_TO_RUN.trough * 2 / 3 && pa.d <= V420_TO_RUN.auc * 2 / 3,
+       JSON.stringify({ trough: [V420_TO_RUN.trough, pt.d, (1 - pt.d / V420_TO_RUN.trough).toFixed(3)], auc: [V420_TO_RUN.auc, pa.d, (1 - pa.d / V420_TO_RUN.auc).toFixed(3)] }));
+    const head = await p.evaluate(() => { const h = document.querySelector('#app-shell-bayesian .panel-head'), t = h.firstElementChild.getBoundingClientRect(), c = h.querySelector('[data-onclick="k48"]').getBoundingClientRect();
+      return { row: c.top < t.bottom, right: c.left > t.left }; });
+    ok('v4.3.0: at 375 px nothing scrolls sideways, every fold\'s summary is a 44 px target, and Clear shares the title\'s row',
+       pt.wide <= 375 && pa.wide <= 375 && pt.sums.concat(pa.sums).every(h => h >= 44) && pt.sums.length >= 3 && pa.sums.length === 4 && head.row && head.right,
+       JSON.stringify({ pt, pa, head }));
+    const pAttr = await attributeInjected(p, pProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + pAttr.injected;
+    results.problems.push(...pAttr.kept);
+    await pctx.close();
   }
   await browser.close();
 
