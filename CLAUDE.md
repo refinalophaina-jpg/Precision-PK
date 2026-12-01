@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,190 lines / ~1.40 MB (2026-12-01, v4.2.0).
+~22,420 lines / ~1.42 MB (2026-12-01, v4.3.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,26 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v4.3.0 (D39): the input forms (2026-12-01).** Not clinically validated. Presentation only (minor): engine parity 0, no
+default and no id a harness, profile or case file reads changes (`docs/audit/v4.2.0-form-snapshot.json`, `form-snapshot.cjs`).
+- **Mode row:** the four methods only. The Peritoneal dialysis tab (`#mode-btn-pd`, `k84`) is gone; PD is set by the Renal
+  replacement selector like CRRT, HD and hybrid (`setCalcMode('pd')` runs through `setRrt`); `k113` and the locked tabs stay.
+- **Folds** (`details.form-fold`, `FORM_FOLDS`, closed every visit, never stored): Trough Amputation, Creatinine options
+  (cystatin C, weight basis, CrCl override, baseline SCr, Known AKI; their outputs stay outside), PK model; AUC Serial SCr,
+  How the course is read (the current intended regimen and two entry notes), More about the target (MIC, the scope flags,
+  the ASHP/IDSA line); Saved profiles in both. Each gist (one pure function per fold) names every value that differs from its
+  default, in full ink, or says none is set. **Every input inside a fold must be listed in `FORM_FOLDS`** (SUITE 57.2).
+- **Refresh:** `syncFormFolds` after every delegated click/input/change/key and by name after a profile load (imports load
+  through it), Clear, both Undos, a copy across, a unit switch; `renderProfileList` writes the count (`syncProfileFolds`).
+- **A refusal opens the fold around its field** (`formTargets` → `openFoldsAround`; the error link opens it again).
+- **Phone only (≤ 1000 px):** AUC Precision's title and Clear share a row (`.panel-head`, `display: contents` from 1001 px), the
+  two add actions share a row (`.course-add-row`); the model tiles are two by two at every width. At 375 px the run button is
+  36.8% (Trough) and 33.7% (AUC) nearer the column's top than in v4.2.0.
+- **The start after a hold:** "… Then starting regimen …" in the announcement (`thenJoined`).
+- **The browser harness** opens a fold (a real click on its summary) before it types into, presses or chooses in a control
+  inside it, and selects PD in the selector; the v4.3.0 block reads fold state through evaluate.
+- SUITE 57 (57.1–57.12), mutants R14-1–R14-31, ten browser checks; engine parity 0 against `d216a88`.
+
 **v4.2.0 (D38): a starting regimen with no dose given (2026-12-01).** Not clinically validated. A new feature (minor).
 - **What:** with no dose and no level, Run gives a starting regimen (`zeroStart`, `r.start`, `isStartResult`) instead of the
   refusal; a level with no dose is still refused. The answer is the no-level path reused (rule 2): no level, so nothing is
@@ -576,7 +596,7 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
 8. **A preference weight is not a clinical constant, and must say so.** Rule 1 forbids
    shipping a clinical number without provenance. A number no paper sets is a preference: its
    source comment says "PREFERENCE (rule 8)", what it orders, and whether it can change a dose.
-   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v4.2.0) they are:
+   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-12-01 (v4.3.0, which adds none) they are:
    - **Wording and display only (never a dose):** the unit display digits (v3.23.0: whole µmol/L, 0.1 lb and in; the
      read-back 0.01 mg/dL, 0.1 kg, 0.1 cm) and `UNIT_HOST_DP` (4, v3.23.0: a value typed in µmol/L, lb or in is stored
      in mg/dL, kg or cm to 4 places, below any assay's or scale's resolution; it orders nothing); `COURSE_DOSES_DEFAULT` (3, v3.20.0, U20's course length); `NEXT_LEVEL_MIN_GAIN` (0.15); the 1 and 2 sigma
@@ -642,14 +662,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **816/816 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **828/828 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **281 of 281 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **312 of 312 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **318/318** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **328/328** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major
