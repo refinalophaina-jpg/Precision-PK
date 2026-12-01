@@ -225,6 +225,8 @@ function extract() {
     CRRT_LEVEL_MAX_AGE_H:      num(src, 'CRRT_LEVEL_MAX_AGE_H'),
     // v3.20.0 (D32) — the user's ruling U19: AUC Precision's per-dose ceiling (the MHHS 2,500 mg maximum)
     AUC_DOSE_MAX_PER_DOSE_MG:  num(src, 'AUC_DOSE_MAX_PER_DOSE_MG'),
+    // v3.21.0 (D33) — the answer's high-daily-dose alert (Rybak 2020 Rec 12; Lodise 2008), display only
+    HIGH_DAILY_DOSE_ALERT_MG:  num(src, 'HIGH_DAILY_DOSE_ALERT_MG'),
     // v3.16.0 (D28, Task 29, ruling R95a) — the one future-level tolerance (one minute, D26), read by AUC Precision,
     // CRRT and the haemodialysis reading through levelAfterNow
     FUTURE_LEVEL_TOLERANCE_H:  num(src, 'FUTURE_LEVEL_TOLERANCE_H'),

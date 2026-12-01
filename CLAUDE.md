@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~20,525 lines / ~1.27 MB (2026-11-23, v3.20.0).
+~20,710 lines / ~1.29 MB (2026-11-30, v3.21.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,20 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v3.21.0 (D33): the external review (2026-11-30).** Not clinically validated.
+- **Alerts in the answer card** (`answerAlerts`, between the regimen and confidence, and in the Copy summary):
+  - a daily dose of `HIGH_DAILY_DOSE_ALERT_MG` (4,000 mg, sourced: Rybak 2020 Rec 12 A-II and Lodise 2008, not a
+    preference) or more, naming what the answer rests on;
+  - any ticked `SCOPE_FLAGS` box (pregnancy, ECMO, major burns, CF, fluid shifts): "outside the models".
+  Display only.
+- `.vx-band-src` says the range is simulated. `nextWhenHTML` / `nextLevelTiming` add the sample and window under a
+  Next line that asks for a level (a peak after late levels only, else a pre-dose level).
+- **Case files:** Export per profile and Import per section; `caseFileOf` / `caseEntryFromFile` move dates so the export
+  day reads 2000-01-01; `validProfile` gates import.
+- `docs/audit/validate-cases.cjs` scores held-out levels and reference fits on case files kept outside the repo.
+  `docs/validation-protocol.md` is the draft study protocol.
+- SUITE 51, mutants R8-1–R8-9, five browser checks; engine parity 0.
+
 **v3.20.0 (D32): the DoseMeRx comparison (the user, 2026-11-23).** Not clinically validated. The user compared three of their
 patients with DoseMeRx (kept privately, never in this repo). Our Buelga fit reproduces DoseMeRx's individualized Buelga
 to three figures; the differences were a dose ceiling, an AUC definition and a model choice.
@@ -443,7 +457,7 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
 8. **A preference weight is not a clinical constant, and must say so.** Rule 1 forbids
    shipping a clinical number without provenance. A number no paper sets is a preference: its
    source comment says "PREFERENCE (rule 8)", what it orders, and whether it can change a dose.
-   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-11-23 (v3.20.0) they are:
+   `grep -n PREFERENCE index.html` is the authoritative list. As of 2026-11-30 (v3.21.0) they are:
    - **Wording and display only (never a dose):** `COURSE_DOSES_DEFAULT` (3, v3.20.0, U20's course length); `NEXT_LEVEL_MIN_GAIN` (0.15); the 1 and 2 sigma
      splits in `FIT_BANDS`; `MODEL_AGREEMENT_BANDS` (10% / 20%); `SS_FRACTION_NOTE` (0.9, the Trough
      module's "three doses is not steady state" wording only; AUC Precision reads `SS_FRACTION_EARLY`);
@@ -501,14 +515,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **754/754 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **762/762 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **164 of 164 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **173 of 173 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **277/277** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **282/282** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major

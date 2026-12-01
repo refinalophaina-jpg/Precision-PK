@@ -5314,7 +5314,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const rb = bodyOf40('renderBayesianResults');
     const verdictBox = rb.slice(rb.indexOf('<div class="rec-box vx-rec'), rb.indexOf("lowConfSpan = derated"));
     assert(!/firstDoseHTML/.test(verdictBox), 'the first dose is no longer inside the regimen box');
-    assert(/\$\{verdict\}\s*\$\{confBlock\}\s*\$\{nextBlock\}\s*\$\{firstBlock\}\s*\$\{hdBlock\}/.test(rb), 'confidence and Next before the first dose');
+    // v3.21.0 (D33): the alerts follow the regimen, ahead of confidence (the review's "hard safety alerts" in the card).
+    assert(/\$\{verdict\}\s*\$\{alertsBlock\}\s*\$\{confBlock\}\s*\$\{nextBlock\}\s*\$\{firstBlock\}\s*\$\{hdBlock\}/.test(rb), 'confidence and Next before the first dose');
     assert(/const firstBlock = firstPlan \? firstDoseHTML\(firstPlan, rec, false\) : '';/.test(rb), 'the first dose, built once');
     assert(/Math\.abs\(mic - 1\) > 1e-9 \? `<span class="vx-nb"><span class="vx-k">AUC\/MIC<\/span>/.test(verdictBox), 'AUC/MIC only when it says something the AUC does not');
   });
@@ -5855,7 +5856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[3-9]|20)\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[3-9]|2[01])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6070,7 +6071,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[4-9]|20)\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[4-9]|2[01])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -7573,7 +7574,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   test('44.25 a profile id "p1\\" data-x=\\"y" renders no injected attribute; renderProfileList has no second escaper', () => {
     const rp = body44('renderProfileList');
     assert(!/const esc\s*=/.test(rp), 'the local esc escaper is still there (rule 2: escHtml is the one escaper)');
-    assert(/escHtml\(p\.label\)/.test(rp) && (rp.match(/data-arg="\$\{escHtml\(p\.id\)\}"/g) || []).length === 2, 'label and id go through escHtml');
+    assert(/escHtml\(p\.label\)/.test(rp) && (rp.match(/data-arg="\$\{escHtml\(p\.id\)\}"/g) || []).length === 3, 'label and id go through escHtml');   // Load, Export (v3.21.0) and Delete
     const hostile = Object.assign(JSON.parse(JSON.stringify(profFixture44[0])), { id: 'p1" data-x="y', label: '<img src=x>"' });
     const env = profEnv44({ [PROF_KEY44]: JSON.stringify([hostile]) }, {});
     withProf44(env, [], () => {
@@ -9441,7 +9442,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[5-9]|20)\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[5-9]|2[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11302,7 +11303,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[6-9]|20)\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '3\.(1[6-9]|2[01])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11511,7 +11512,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[789]|20)\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '3\.(1[789]|2[01])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11647,7 +11648,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '3\.(1[89]|20)\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '3\.(1[89]|2[01])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11737,7 +11738,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '3\.(19|20)\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '3\.(19|2[01])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11838,7 +11839,111 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '3\.20\.0';/.test(src50), 'v3.20.0');
+    assert(/const APP_VERSION = '3\.(20|21)\.\d+';/.test(src50), 'v3.20.0 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 51 — v3.21.0: the external review (2026-11-30): alerts in the answer, the band's source,
+// the next level's timing, the outside-the-models flags and a de-identified case file (D33)
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 51 — v3.21.0: answer alerts, next-level timing, scope flags, case files');
+  console.log(`${'─'.repeat(60)}`);
+  const fn51 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src51 = fs.readFileSync(htmlPath, 'utf8');
+  const C51 = __extractConsts();
+
+  test('51.1 a regimen of 4 g a day or more carries a "High daily dose" alert naming what it rests on; 3 g a day carries none; the threshold is sourced (Rybak 2020 Rec 12, Lodise 2008)', () => {
+    assert(C51.HIGH_DAILY_DOSE_ALERT_MG === 4000 && /Rybak 2020 Rec 12 \(A-II\)[\s\S]{0,300}Lodise 2008[\s\S]{0,400}const HIGH_DAILY_DOSE_ALERT_MG = 4000;/.test(src51), 'sourced: Rybak Rec 12 and Lodise 2008');
+    const al = fn51('answerAlerts');
+    const hi = al({ dose: 1500, tau: 8 }, { conf: { rank: 2, level: 'Low' }, nLev: 1, spreadPct: 25, scope: [] });
+    assert(hi.length === 1 && hi[0].word === 'High daily dose' && hi[0].tier === 'caution'
+      && hi[0].text === '4.5 g a day, resting on one level, Low confidence, the models 25% apart. At 4 g a day or more, check the dose history and the renal trend, and measure a peak and a trough early (Rybak 2020, Rec 12; Lodise 2008).', JSON.stringify(hi));
+    const four = al({ dose: 2000, tau: 12 }, { conf: { rank: 0, level: 'High' }, nLev: 3, spreadPct: 5 });
+    assert(four.length === 1 && /^4 g a day\. At 4 g a day or more, check the dose history/.test(four[0].text), JSON.stringify(four));
+    assert(al({ dose: 1000, tau: 8 }, { nLev: 1 }).length === 0 && al({ noSolution: true }, {}).length === 0 && al(null, {}).length === 0, 'none below 4 g, or with no regimen');
+  });
+
+  test('51.2 the outside-the-models flags: ticked, the answer says which and that the models were not built in them; the markup has a box for each; a profile keeps them and a stored key this version does not know is refused', () => {
+    const flags = vm.runInContext('SCOPE_FLAGS', sandbox);
+    assert(flags.map(f => f.key).join() === 'pregnancy,ecmo,burns,cf,fluid', JSON.stringify(flags));
+    flags.forEach(f => assert(new RegExp(`id="b-scope-${f.key}"`).test(src51), `the box for ${f.key}`));
+    const a = fn51('answerAlerts')(null, { scope: ['pregnancy', 'cf'] });
+    assert(a.length === 1 && a[0].word === 'Outside the models' && /^Pregnancy, Cystic fibrosis\. None of the models here was built in these patients/.test(a[0].text), JSON.stringify(a));
+    assert(/scope: readScopeFlags\(\),\s+\/\/ D33: the populations/.test(src51) && /scope: readScopeFlags\(\),\s+\/\/ D33: the answer's/.test(src51), 'the snapshot and the staleness fingerprint read them');
+    const base = { id: 'p_a1', label: 'x', savedAt: 1, snapshot: { demographics: {}, doses: [], levels: [] } };
+    const vp = fn51('validProfile');
+    assert(vp(base) && vp(Object.assign({}, base, { snapshot: Object.assign({}, base.snapshot, { scope: ['ecmo'] }) })), 'absent or known keys are read');
+    assert(!vp(Object.assign({}, base, { snapshot: Object.assign({}, base.snapshot, { scope: ['dialysis'] }) })) && !vp(Object.assign({}, base, { snapshot: Object.assign({}, base.snapshot, { scope: 'ecmo' }) })), 'an unknown key or a non-list is refused');
+  });
+
+  test('51.3 the answer card: the alerts follow the regimen ahead of confidence, the range says where it comes from, and the Copy summary carries the alerts', () => {
+    assert(/\$\{verdict\}\s*\$\{alertsBlock\}\s*\$\{confBlock\}/.test(src51), 'the alert block in the card');
+    assert(/<p class="vx-band-src">The range is simulated from the model's published variability, not measured in patients, and leaves out which model is right \(Models\)\.<\/p>/.test(src51), 'the band source line');
+    assert(/resultSummary\(r, rec, cur, uRow, conf, holdPlan\)\) \+ alertsSentence\(alertList\)/.test(src51) && /resultSummary\(r, r\.rec, a\.cur, a\.row, a\.conf, plan\) \+ alertsSentence\(a\.alerts\)/.test(src51), 'both summaries');
+    assert(fn51('alertsSentence')([{ word: 'High daily dose', text: 'x.' }]) === ' High daily dose: x.' && fn51('alertsSentence')([]) === '', 'the sentence');
+  });
+
+  // Fictional course: 1 g over 1 h q12h at 0, 12, 24 h.
+  const doses51 = [0, 12, 24].map(t => ({ mg: 1000, tinfH: 1, timeH: t }));
+  const rec51 = { dose: 1250, tau: 12, tinfH: 1.5, auc24: 450 };
+  test('51.4 the next level\'s timing: after late levels only, a post-distribution level 1–2 h after the first dose\'s infusion ends; otherwise a level within 30 min before the second dose; none under a hold or a refusal', () => {
+    const t = fn51('nextLevelTiming');
+    const late = t({ doses: doses51, levels: [{ conc: 9, timeH: 35 }] }, rec51, { firstH: 36 });
+    assert(late.kind === 'peak' && late.fromH === 36 + 1.5 + 1 && late.toH === 36 + 1.5 + 2 && /^Best sample: a post-distribution level 1–2 h after the first dose's infusion ends \(/.test(late.text), JSON.stringify(late));
+    const early = t({ doses: doses51, levels: [{ conc: 25, timeH: 26.5 }] }, rec51, { firstH: 36 });
+    assert(early.kind === 'trough' && early.toH === 48 && early.fromH === 47.5 && /^Best sample: a level within 30 min before the second dose \(due /.test(early.text), JSON.stringify(early));
+    const both = t({ doses: doses51, levels: [{ conc: 25, timeH: 14.5 }, { conc: 9, timeH: 23.5 }] }, rec51, { firstH: 36 });
+    assert(both.kind === 'trough', 'early and late already: the pre-dose level');
+    assert(t({ doses: doses51, levels: [] }, rec51, { firstH: 36, hold: true }) === null && t({ doses: doses51, levels: [] }, { noSolution: true }, { firstH: 36 }) === null, 'none');
+    assert(/nextLineHTML\(nextStep\)\}\$\{nextWhenHTML\(nextCtx, holdPlan\)\}/.test(src51) && /nextLineHTML\(step\) \+ nextWhenHTML\(ctx, plan\)/.test(src51), 'drawn under Next, and redrawn with a chosen time');
+    assert(/nlv\.kind === 'conflict' \|\| nlv\.kind === 'management'/.test(src51), 'only where a level is asked for');
+  });
+
+  // A fictional saved profile.
+  const entry51 = { id: 'p_case1', schema: 1, label: '74M AKI Day 3', savedAt: 1790000000000, snapshot: {
+    demographics: { age: '74', sex: 'M', tbw: '80', height: '178', scr: '1.2', icu: false, dial: false }, model: 'buelga',
+    target: { auc: '450', mic: '1' }, scope: ['fluid'],
+    doses: [{ mg: '1000', tinf: '1', date: '2026-11-28', time: '08:00' }, { mg: '1000', tinf: '1', date: '2026-11-28', time: '20:00' }],
+    levels: [{ conc: '12.1', date: '2026-11-29', time: '07:30' }], scrRows: [{ val: '1.2', date: '2026-11-27', time: '05:00' }],
+    hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
+  test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
+    const file = fn51('caseFileOf')(entry51, '2026-11-30');
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^3\.\d+\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    const txt = JSON.stringify(file);
+    assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
+    assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
+      && file.snapshot.scrRows[0].date === '1999-12-29' && file.snapshot.crrt.circuitOn === '1999-12-28T10:15', JSON.stringify(file.snapshot).slice(0, 400));
+    const back = fn51('caseEntryFromFile')(JSON.parse(txt), '2027-03-01', 'p_imp1');
+    assert(back.ok && back.entry.label === 'Imported case (2027-03-01)' && back.entry.id === 'p_imp1', JSON.stringify(back).slice(0, 300));
+    assert(back.entry.snapshot.doses[0].date === '2027-02-27' && back.entry.snapshot.levels[0].date === '2027-02-28' && back.entry.snapshot.crrt.circuitOn === '2027-02-25T10:15'
+      && back.entry.snapshot.scope.join() === 'fluid' && back.entry.snapshot.demographics.age === '74', JSON.stringify(back.entry.snapshot).slice(0, 400));
+    assert(fn51('validProfile')(back.entry), 'a valid profile');
+  });
+
+  test('51.6 a file that is not a version-1 case file, holds an impossible date, or a damaged case is refused, never repaired', () => {
+    const from = fn51('caseEntryFromFile'), good = fn51('caseFileOf')(entry51, '2026-11-30');
+    assert(/^Not imported: this is not a vancomycin case file\.$/.test(from({ format: 'x' }, '2026-12-01').message), 'format');
+    assert(/version 2; this calculator reads version 1/.test(from(Object.assign({}, good, { formatVersion: 2 }), '2026-12-01').message), 'version');
+    const bad = JSON.parse(JSON.stringify(good)); bad.snapshot.doses[0].date = '1999-02-30';
+    assert(/a date that cannot be read/.test(from(bad, '2026-12-01').message), 'impossible date');
+    const dmg = JSON.parse(JSON.stringify(good)); dmg.snapshot.doses = 'none';
+    assert(/incomplete or damaged/.test(from(dmg, '2026-12-01').message), 'damaged');
+    assert(/data-onclick="k114"/.test(src51) && (src51.match(/data-onchange="k115"/g) || []).length === 2, 'Export on each profile; Import in both sections');
+  });
+
+  test('51.8 the validation runner scores a fictional case file (the fit on every level, the held-out last level, the reference) and skips a dialysis case', () => {
+    const out = JSON.parse(require('child_process').execFileSync(process.execPath,
+      [path.join(__dirname, 'docs/audit/validate-cases.cjs'), path.join(__dirname, 'docs/audit/validation-fixtures'), '--json'], { encoding: 'utf8' }));
+    assert(out.cases === 2 && out.scored === 1 && out.rows[1].skip === 'renal replacement', JSON.stringify(out.rows).slice(0, 300));
+    const r = out.rows[0];
+    assert(r.model === 'buelga' && r.levels === 2 && Math.abs(r.CL - 5.06) < 0.01 && Math.abs(r.clErrPct - 12.5) < 0.2, JSON.stringify(r));
+    assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
+  });
+  test('51.7 the version', () => {
+    assert(/const APP_VERSION = '3\.21\.0';/.test(src51), 'v3.21.0');
   });
 }
 
@@ -11846,7 +11951,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 754;   // bump with every added or removed unit test (v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 762;   // bump with every added or removed unit test (v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

@@ -1,0 +1,37 @@
+{
+ "format": "ainadara-vancomycin-case",
+ "formatVersion": 1,
+ "appVersion": "3.21.0",
+ "deidentified": {
+  "label": "left out",
+  "savedAt": "left out",
+  "exportDayReads": "2000-01-01"
+ },
+ "snapshot": {
+  "demographics": {
+   "age": "60",
+   "sex": "F",
+   "tbw": "70",
+   "height": "165",
+   "scr": "6.0",
+   "icu": false,
+   "dial": true
+  },
+  "model": "goti",
+  "target": {
+   "auc": "450",
+   "mic": "1"
+  },
+  "doses": [
+   {
+    "mg": "1500",
+    "tinf": "1.5",
+    "date": "1999-12-31",
+    "time": "08:00"
+   }
+  ],
+  "levels": [],
+  "scrRows": [],
+  "hdSessions": []
+ }
+}

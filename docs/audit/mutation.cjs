@@ -464,6 +464,25 @@ const MUTANTS = [
     find: 'auc24: fittedAUC(rr, t0, t1) * 24 / tau,', replace: 'auc24: fittedAUC(rr, t0, t1),' },
   { id: 'R7-8', what: 'the course figure ignores a hold with no time [50.8]',
     find: "  if (proj.refused) return { refused: true, n: Math.floor(n) };", replace: '' },
+  // v3.21.0 (D33): the external review's changes
+  { id: 'R8-1', what: 'the high-dose alert starts at 4.5 g a day [51.1]',
+    find: 'const HIGH_DAILY_DOSE_ALERT_MG = 4000;', replace: 'const HIGH_DAILY_DOSE_ALERT_MG = 4500;' },
+  { id: 'R8-2', what: 'the high-dose alert no longer says it rests on one level [51.1]',
+    find: "if (!(p.nLev >= 2)) on.push(", replace: "if (false) on.push(" },
+  { id: 'R8-3', what: 'a ticked outside-the-models box says nothing [51.2]',
+    find: "if (scope.length) out.push({ tier: 'caution', word: 'Outside the models',", replace: "if (false) out.push({ tier: 'caution', word: 'Outside the models'," },
+  { id: 'R8-4', what: 'the next-level timing asks for a peak after early levels [51.4]',
+    find: 'if (late.length && late.every(Boolean)) {', replace: 'if (late.length && !late.every(Boolean)) {' },
+  { id: 'R8-5', what: 'the next-level timing is given under a hold [51.4]',
+    find: '!plan || plan.hold || !Number.isFinite(plan.firstH)', replace: '!plan || !Number.isFinite(plan.firstH)' },
+  { id: 'R8-6', what: 'a case file keeps the real dates [51.5]',
+    find: 'caseDayNumber(CASE_DATE_ANCHOR) - caseDayNumber(todayYmd))', replace: '0)' },
+  { id: 'R8-7', what: 'an import accepts a damaged case [51.6]',
+    find: "if (!validProfile(entry)) return no(", replace: "if (false) return no(" },
+  { id: 'R8-8', what: 'an impossible date passes into a case [51.6]',
+    find: 'if (!Number.isFinite(n)) throw new Error(', replace: 'if (false) throw new Error(' },
+  { id: 'R8-9', what: 'a profile with an unknown outside-the-models key is read [51.2]',
+    find: 's.scope.every(k => SCOPE_FLAGS.some(f => f.key === k))', replace: 'true' },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];
