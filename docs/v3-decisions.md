@@ -3683,3 +3683,87 @@ its two real gaps were filled: hard alerts in it, and the next level's timing.
   - Export with no label or real date, and Import back with the export day on today;
   - 375 px.
 - Engine parity against v3.20.0 (`5bbde05`): 225 calls, 0 differences (display, files and a runner; no engine change).
+
+## D34 — Two more reviews: the MIC above 1, models across a threshold, wording, AUC first (2026-12-01, v3.22.0)
+
+Not clinically validated. Two more reviews arrived: one of v3.20.0, and one by Codex of v3.18.2. Three of their
+concrete claims were confirmed in the code:
+- **MIC:** the verdict label read "Within target" and the action "Continue" beside AUC/MIC 256 at MIC 2 (`aucVerdict`
+  ignores MIC).
+- **Serial SCr:** the help text said the fit uses "the SCr closest in time to the last dose", while
+  `selectEffectiveScr` uses the most recent one.
+- **Model disagreement:** an answer could lead with "Continue" while the other applicable model put the regimen above
+  600.
+
+The user's rulings (2026-12-01):
+- **Declined (U23):** pediatrics, a cross-tab profile change, modelling each HD session separately, and a pasted MAR
+  list.
+- **AUC Precision opens first (U24).**
+- **Roadmap, renumbered by the project's own rule** ("major for an engine or model overhaul"):
+  - v3.23.0: unit switches;
+  - **v4.0.0:** clearance that varies with serial SCr (step: each SCr holds until the next, U25), which changes how
+    every fit with serial SCr is computed;
+  - v4.1.0: continuous infusion;
+  - v4.2.0: a starting dose in AUC Precision with no dose entered;
+  - v4.3.0: the form redesign (added after the UX review).
+
+### What changed
+
+- **MIC above 1 (`answerAlerts`, `mic`).** The answer carries "MIC above 1": the AUC/MIC (and "below 400" when it
+  is), that the band assumes an MIC of 1, and Rybak 2020 Rec 5 (B-II). Above 1, AUC/MIC 400 is unlikely with
+  conventional dosing and higher doses risk toxicity, so whether to change therapy is a clinical judgment. It asks to
+  confirm the MIC was by broth microdilution. The in-band label reads "In 400–600, the band for an MIC of 1".
+  Display only: the dose is never chased to the ratio.
+- **Models cross a threshold (`answerAlerts`, `models`).** When the applicable models (comparators left out) put the
+  recommended regimen's AUC₂₄ on both sides of 400 or 600, the answer names each model's AUC and says which
+  threshold. Which model is right decides the action, and a level at the other end of the interval separates them.
+  Fitted models only: before a level the comparison stays display-only (R115).
+- **Where the alerts sit.** v3.21.0 put them between the regimen and confidence. With a third alert, confidence and
+  Next fell below the first screen at 1280 × 800, breaking the UI review's rule. They now sit under the Next line,
+  inside the card, above the first dose. They are also in the Copy summary, the print (through the summary) and, new
+  here, the screen-reader announcement.
+- **Wording.**
+  - The serial-SCr help text now says the fit uses the most recent SCr and flags a change of 0.3 mg/dL or more.
+  - The Copy summary's range reads "(simulated)".
+  - The print carries the next sample's window with the Next line.
+- **AUC Precision opens first (U24, `openDefaultModule`).** The markup keeps Trough-Based as the page without
+  script.
+- **The validation protocol** gains the reviews' design points: only what was known then, blinded adjudication,
+  refusals reported, and one population first.
+- **A UX review (2026-12-01, 26/40)** confirmed the identity and the workstation layout. Folded in here:
+  - "How to use this calculator" on both empty results panels (the header has no room at 375 px);
+  - the "more levels" hint qualified: a further level narrows the band when it adds information;
+  - every placeholder in `--ink-muted` rather than the browser's faint grey (3.3:1);
+  - the AUC empty state says to enter at least one dose.
+
+  The design-tooling files were tidied at the user's word:
+  - DESIGN.md compacted to its 6.5 KB map (the 58.8 KB original in `.impeccable/design-full.md`);
+  - the radius line names its three tokens;
+  - the sidecar's motion rule and its measured-versus-fit chart rule refreshed;
+  - `buildPath: "code"` set. For the root site (Codex):
+  `/pharmacy` → `pharmacy.ainadara.com`, and the workshop labels' contrast. On the roadmap at the user's word: a form
+  redesign (v4.3.0) covering:
+  - progressive disclosure of optional settings;
+  - a clearer first choice than five mode tabs that mix method with PD;
+  - a shorter phone form before Calculate.
+
+  It keeps the desktop layout, the visual identity and every clinical default. Cross-module demographic drift stays
+  as it is (U23). The review's visual direction, for that redesign:
+  - terracotta stays for selection and the primary action;
+  - amber (caution) and crimson (alarm) stay distinct and always carry a word;
+  - measurements and fitted predictions keep separate chart colours;
+  - the serif stays;
+  - supporting text gets larger and clearer, with fewer competing controls.
+
+### Tests
+
+- SUITE 52 (52.1–52.6):
+  - the MIC alert at 2, 1.2, 1 and 0.5, and the in-band label;
+  - the threshold alert across 600, across both edges, inside together, and with one model; comparators left out;
+  - the announcement; the wording; AUC first; the version.
+
+  `EXPECTED_TOTAL` 768. Moved (rule 9): 40.3 and 51.3 (the alert block's place); the version pins accept 3.22.
+- Mutants R9-1–R9-6.
+- **Browser:** one new check (AUC opens first, its tab pressed). The harness returns every navigation and reload to
+  Trough-Based with a click on its tab, so the flows written for that start still read as written. The v3.21.0
+  order check follows the new place. 283 of 283, 0 console problems.

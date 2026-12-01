@@ -125,8 +125,32 @@ async function enterCourse(page) {
   const results = { problems: [] };
 
   // ───────────── desktop 1440×900 ─────────────
+  // v3.22.0 (U24, D34): AUC Precision opens first. One check pins that; the flows below were written for
+  // Trough-Based opening first, so every navigation or reload to the calculator then returns there with a click on
+  // its tab (a flow that wants AUC Precision clicks that tab, as it always has).
+  {
+    const dctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const dp = await dctx.newPage();
+    const dpProblems = watch(dp, 'default-module');
+    await dp.goto(BASE + '?v=pwdef-' + Date.now(), { waitUntil: 'networkidle' });
+    const def = await dp.evaluate(() => ({ auc: getComputedStyle(document.getElementById('app-shell-bayesian')).display,
+      trough: getComputedStyle(document.querySelector('.app-shell')).display,
+      pressed: [...document.querySelectorAll('.module-tab')].map(t => t.getAttribute('aria-pressed')) }));
+    ok('v3.22.0: AUC Precision opens first, its tab pressed', def.auc !== 'none' && def.trough === 'none' && def.pressed.join() === 'false,true', JSON.stringify(def));
+    const dAttr = await attributeInjected(dp, dpProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + dAttr.injected;
+    results.problems.push(...dAttr.kept);
+    await dctx.close();
+  }
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
   const page = await ctx.newPage();
+  {
+    const proto = Object.getPrototypeOf(page);
+    const toTrough = async (pg, url) => { if (String(url || pg.url()).startsWith(BASE.replace(/index\.html$/, ''))) { const t = pg.locator('[data-onclick="k1"]'); if (await t.count()) await t.first().click(); } };
+    const goto = proto.goto, reload = proto.reload;
+    proto.goto = async function (url, opts) { const r = await goto.call(this, url, opts); await toTrough(this, url); return r; };
+    proto.reload = async function (opts) { const r = await reload.call(this, opts); await toTrough(this); return r; };
+  }
   results.problems.push(...[]);
   const dProblems = watch(page, 'desktop');
   page.on('dialog', d => d.accept());
@@ -3596,11 +3620,11 @@ async function enterCourse(page) {
     await v.locator('[data-onclick="k47"]').click();
     await v.waitForSelector('#b-results .vx-conf', { timeout: 20000 }); await v.waitForTimeout(300);
     const card = await v.evaluate(() => { const t = (s) => (document.querySelector(s)?.textContent || '').replace(/\s+/g, ' ').trim();
-      const sec = document.querySelector('#b-results .vx-verdict'), kids = [...sec.children].map(c => c.className);
+      const sec = document.querySelector('#b-results .vx-verdict'), kids = [...sec.children], at = (f) => kids.findIndex(f);
       return { reg: t('#vx-regimen'), alerts: t('#b-results .vx-alerts'), band: t('#b-results .vx-band-src'), when: t('#b-results .vx-when'), next: t('#b-results .vx-next'),
-        order: kids.indexOf('vx-alerts') > kids.findIndex(c => /rec-box/.test(c)) && kids.indexOf('vx-alerts') < kids.findIndex(c => /vx-conf/.test(c)) };
+        order: at(e => e.id === 'b-next') > at(e => e.classList.contains('vx-conf')) && at(e => e.classList.contains('vx-alerts')) > at(e => e.id === 'b-next') };
     });
-    ok('v3.21.0: a 4 g-a-day answer leads with "High daily dose" naming what it rests on, and a ticked ECMO box says the models were not built in these patients; both sit between the regimen and the confidence line',
+    ok('v3.21.0: a 4 g-a-day answer leads with "High daily dose" naming what it rests on, and a ticked ECMO box says the models were not built in these patients; both sit in the card under the Next line (D34)',
        /High daily dose \d+(\.\d+)? g a day, resting on one level/.test(card.alerts) && /Outside the models ECMO or other extracorporeal circulation\. None of the models here was built in these patients/.test(card.alerts) && card.order,
        JSON.stringify(card).slice(0, 600));
     ok('v3.21.0: the likely range says it is simulated, and under "A further level is recommended" the card names the sample and its window',

@@ -483,6 +483,19 @@ const MUTANTS = [
     find: 'if (!Number.isFinite(n)) throw new Error(', replace: 'if (false) throw new Error(' },
   { id: 'R8-9', what: 'a profile with an unknown outside-the-models key is read [51.2]',
     find: 's.scope.every(k => SCOPE_FLAGS.some(f => f.key === k))', replace: 'true' },
+  // v3.22.0 (D34): two more reviews
+  { id: 'R9-1', what: 'an MIC above 1 says nothing [52.1]',
+    find: 'if (rec && !rec.noSolution && rec.auc24 > 0 && p.mic > 1 + 1e-9) {', replace: 'if (false) {' },
+  { id: 'R9-2', what: 'the MIC alert fires at an MIC of 1 [52.1]',
+    find: 'if (rec && !rec.noSolution && rec.auc24 > 0 && p.mic > 1 + 1e-9) {', replace: 'if (rec && !rec.noSolution && rec.auc24 > 0 && p.mic >= 1) {' },
+  { id: 'R9-3', what: 'models across 600 are not said [52.2]',
+    find: 'const edges = [AUC24_TARGET_MIN, AUC24_TARGET_MAX].filter(', replace: 'const edges = [AUC24_TARGET_MIN].filter(' },
+  { id: 'R9-4', what: 'comparator models are counted in the threshold alert [52.2]',
+    find: 'agAll.rows.filter(m => !m.comparator).map(', replace: 'agAll.rows.map(' },
+  { id: 'R9-5', what: 'the announcement drops the alerts [52.3]',
+    find: 'alertsSentence(alerts).trim()', replace: "''" },
+  { id: 'R9-6', what: 'Trough-Based opens first again [52.5]',
+    find: "if (document.querySelector('.app-shell') && document.getElementById('app-shell-bayesian')) switchModule('auc');", replace: "if (document.querySelector('.app-shell') && document.getElementById('app-shell-bayesian')) switchModule('trough');" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];

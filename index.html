@@ -2653,6 +2653,10 @@
   }
   .course-over { flex: none; font-size: var(--fs-sm); color: var(--ink-muted); }
   .course-table input::placeholder { font-size: var(--fs-sm); color: var(--ink-muted); opacity: 1; }
+  /* v3.22.0 (D34, UX review): no placeholder falls back to the browser's faint grey (3.3:1 measured). */
+  input::placeholder, textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+  .rp-guide { margin-top: 4px; }
+  .rp-guide a { color: var(--terracotta-ink); text-underline-offset: 2px; display: inline-flex; align-items: center; min-height: 44px; }
   /* The smallest phones (a 320px screen): the remove button joins the head
      line so the amount line has the full width; the date and time fields
      tighten so the date and the 24-hour hint both fit. */
@@ -2856,7 +2860,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.21.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v3.22.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2887,7 +2891,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v3.21.0</div>
+  <div class="header-tag">Vancomycin TDM v3.22.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -3955,6 +3959,7 @@
         <li><b>A maintenance regimen</b> against an AUC₂₄ of 400–600 mg·h/L</li>
         <li><b>The predicted steady-state curve</b>, with peak, trough and target band</li>
       </ul>
+      <p class="rp-guide"><a href="how-to/">How to use this calculator</a></p>
     </div>
 
     <!-- Results (hidden until calculated) -->
@@ -4080,7 +4085,7 @@
         </table>
       </div>
       <button class="course-add-btn" data-onclick="k42">+ Add SCr</button>
-      <p class="field-hint" style="margin-top:6px">When entries are present, Bayesian uses the SCr closest in time to the last dose. Enables AKI/recovery trend detection.</p>
+      <p class="field-hint" style="margin-top:6px">When entries are present, the fit uses the most recent SCr, and says so when it differs by 0.3 mg/dL or more from the one nearest the last dose. Enables AKI/recovery trend detection.</p>
       <div id="b-scr-trend-display" style="display:none;margin-top:8px"></div>
     </div>
 
@@ -4192,7 +4197,7 @@
           </table>
         </div>
         <button class="course-add-btn" data-onclick="k46">+ Add level</button>
-        <p class="field-hint" style="margin-top:6px">Levels can be drawn at any time point (not restricted to trough). More levels → narrower AUC uncertainty.</p>
+        <p class="field-hint" style="margin-top:6px">Levels can be drawn at any time point (not restricted to trough). A further level narrows the AUC uncertainty when it adds information: one at the other end of the interval from those drawn, or once the course nears steady state.</p>
       </div>
 
       <!-- Sessions (D15; typed D28): shown for Goti-HD on haemodialysis, on any tile under hybrid, or whenever a row
@@ -4287,7 +4292,8 @@
         <li><b>AUC₂₄ with its uncertainty</b>, and how far the fit moved from the prior</li>
         <li><b>The concentration-time profile</b> with your measured levels on it</li>
       </ul>
-      <p>Levels are optional — without them this is the population estimate.</p>
+      <p>Levels are optional — without them this is the population estimate. Enter at least one dose given.</p>
+      <p class="rp-guide"><a href="how-to/">How to use this calculator</a></p>
     </div>
 
     <!-- Results container -->
@@ -4305,7 +4311,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '3.21.0';
+const APP_VERSION = '3.22.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -14340,9 +14346,30 @@ const SCOPE_FLAGS = [
 function readScopeFlags() {
   return SCOPE_FLAGS.filter(f => (document.getElementById('b-scope-' + f.key) || {}).checked).map(f => f.key);
 }
-// The alerts the answer card leads with: [{ tier, word, text }]. o: { conf, nLev, spreadPct, scope }.
+// The alerts the answer card leads with: [{ tier, word, text }]. o: { conf, nLev, spreadPct, scope, mic, models }.
+// models (v3.22.0): the applicable models' fitted clearances ([{ label, CL }], comparators left out).
 function answerAlerts(rec, o) {
   const out = [], p = o || {};
+  // v3.22.0 (D34): the 400–600 band assumes an MIC of 1 (Rybak 2020 Rec 1). An external review found "Within target"
+  // and "Continue" beside AUC/MIC 256 at MIC 2. Rec 5 (B-II): above an MIC of 1, AUC/MIC 400 is unlikely with
+  // conventional dosing, higher doses risk toxicity, and changing therapy is a clinical judgment. Display only: the
+  // dose is never chased to the ratio.
+  if (rec && !rec.noSolution && rec.auc24 > 0 && p.mic > 1 + 1e-9) {
+    const ratio = rec.auc24 / p.mic;
+    out.push({ tier: 'caution', word: 'MIC above 1',
+      text: `At an MIC of ${+p.mic.toFixed(2)} mg/L, AUC/MIC is ${ratio.toFixed(0)}${ratio < 400 ? ', below 400' : ''}; the 400–600 band assumes an MIC of 1. Above 1, AUC/MIC 400 is unlikely with conventional dosing and higher doses risk toxicity, so whether to change therapy is a clinical judgment (Rybak 2020, Rec 5). Confirm the MIC was by broth microdilution.` });
+  }
+  // v3.22.0 (D34): the applicable models put the recommended regimen on both sides of 400 or 600, so which model is
+  // right decides the action. The external review saw "Continue" lead while the other model read above 600.
+  const tdd = rec && !rec.noSolution && rec.dose > 0 && rec.tau > 0 ? rec.dose * 24 / rec.tau : 0;
+  const ms = (p.models || []).filter(m => m && m.CL > 0);
+  if (tdd > 0 && ms.length >= 2) {
+    const aucs = ms.map(m => ({ label: m.label, auc: tdd / m.CL }));
+    const lo = Math.min(...aucs.map(a => a.auc)), hi = Math.max(...aucs.map(a => a.auc));
+    const edges = [AUC24_TARGET_MIN, AUC24_TARGET_MAX].filter(e => lo < e && hi >= e);
+    if (edges.length) out.push({ tier: 'caution', word: 'Models cross a threshold',
+      text: `On ${fmtRegimen(rec.dose, rec.tau)}, AUC₂₄ is ${aucs.map(a => `${a.auc.toFixed(0)} on ${a.label}`).join(', ')}: on both sides of ${edges.join(' and ')}. Which model is right decides the action; a further level, at the other end of the interval from those drawn, separates them.` });
+  }
   if (rec && !rec.noSolution && rec.dose > 0 && rec.tau > 0) {
     const tdd = rec.dose * 24 / rec.tau;
     if (tdd >= HIGH_DAILY_DOSE_ALERT_MG - 1e-9) {
@@ -16649,7 +16676,7 @@ function resultSummary(r, rec, cur, row, conf, plan) {
       : rec.action === 'change' && rec.current ? `Change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ${fmtRegimen(rec.dose, rec.tau)}: predicted to give`
       : `${fmtRegimen(rec.dose, rec.tau)} is predicted to give`;
     parts.push(`${lead} ${rec.auc24.toFixed(0)} mg·h/L, likely `
-      + `${(rec.auc24 * (1 - row.lo)).toFixed(0)} to ${(rec.auc24 * (1 + row.hi)).toFixed(0)}.`);
+      + `${(rec.auc24 * (1 - row.lo)).toFixed(0)} to ${(rec.auc24 * (1 + row.hi)).toFixed(0)} (simulated).`);
     const ceil = ceilingCautionText(rec);
     if (ceil) parts.push(ceil);
   }
@@ -16677,10 +16704,11 @@ function refusalNextLine(nsHold) {
 // What the screen reader hears for a regular AUC Precision answer or a refusal (not HD):
 // the hold first, then the action and regimen, the ceiling
 // caution (I6), the rating, and the answer's own instruction (answerNextSaid).
-function bayesAnnouncement(r, rec, conf, plan) {
+function bayesAnnouncement(r, rec, conf, plan, alerts) {
   if (rec && !rec.noSolution && !r.lowCrClHold) {
     const first = holdSentence(plan);
-    const ceil = [ceilingCautionText(rec), holdCautionText(plan)].filter(Boolean).join(' '), next = answerNextSaid(rec, plan);   // U5: the caution is heard too
+    // D34: the answer's alerts are heard too (alertsSentence), after the ceiling and hold cautions.
+    const ceil = [ceilingCautionText(rec), holdCautionText(plan), alertsSentence(alerts).trim()].filter(Boolean).join(' '), next = answerNextSaid(rec, plan);   // U5: the caution is heard too
     return `Result: ${first ? `${first} Then ` : ''}${rec.action === 'continue' ? 'continue ' : rec.action === 'change' ? `change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ` : ''}${fmtRegimen(rec.dose, rec.tau)}, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
       + (ceil ? ` ${ceil}` : '') + (next ? ` ${next}` : '');
   }
@@ -17061,7 +17089,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
             <span class="vx-likely">likely ${range.lo.toFixed(0)} to ${range.hi.toFixed(0)}</span>
             <span class="vx-pct">(−${Math.round(uRow.lo * 100)}% / +${Math.round(uRow.hi * 100)}%)</span></p>
           ${range.svg}
-          <p class="vx-dots">${escHtml(v.label)} · ${range.inBand} of 20 plausible AUCs fall in ${bandMin}–${bandMax}</p>
+          <p class="vx-dots">${escHtml(mic > 1 + 1e-9 && v.key === 'in' ? 'In 400–600, the band for an MIC of 1' : v.label)} · ${range.inBand} of 20 plausible AUCs fall in ${bandMin}–${bandMax}</p>
           <p class="vx-band-src">The range is simulated from the model's published variability, not measured in patients, and leaves out which model is right (Models).</p>
         </div>
         <p class="vx-sub"><span class="vx-k">Trough</span> <span class="tone-${recTrTone}">${rec.Ctrough.toFixed(1)} mg/L</span> <span class="vx-muted">safety check, not a target</span>
@@ -17117,8 +17145,10 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     </p>`;
   // Its own slot (#b-next), so k82's chosen time can move it with the hold (final review C1).
   const nextBlock = nextStep ? `<div id="b-next">${nextLineHTML(nextStep)}${nextWhenHTML(nextCtx, holdPlan)}</div>` : '';
-  // The answer's alerts (D33): a high daily dose, and a patient outside the models' populations.
-  const alertList = answerAlerts(isHD ? null : rec, { conf, nLev, spreadPct: agAll ? agAll.diffPct : NaN, scope: readScopeFlags() });
+  // The answer's alerts (D33, D34): under the Next line, inside the card, so confidence and Next stay on the first
+  // screen at 1280 × 800 (the UI review's rule) however many alerts there are.
+  const alertList = answerAlerts(isHD ? null : rec, { conf, nLev, spreadPct: agAll ? agAll.diffPct : NaN, scope: readScopeFlags(), mic,
+    models: agAll && agAll.rows ? agAll.rows.filter(m => !m.comparator).map(m => ({ label: m.label, CL: m.CL })) : null });
   const alertsBlock = answerAlertsHTML(alertList);
   // The fitted curve read at the start of the next planned session (D15). It
   // includes any planned dose rows, so a post-HD dose can be tried by hand.
@@ -17145,9 +17175,9 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       </figure>
       <section class="vx-verdict" aria-labelledby="vx-regimen">
         ${verdict}
-        ${alertsBlock}
         ${confBlock}
         ${nextBlock}
+        ${alertsBlock}
         ${firstBlock}
         ${hdBlock}
         <div class="vx-actions">
@@ -17665,7 +17695,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   scrollResultsIntoView('b-results');
   // D26: a hold is heard first; the refusal's hold, the ceiling caution and the answer's own
   // instruction are heard too (final review C1, I2, I6; R26).
-  announceResult(hdSentence ? `Result: ${hdSentence}` : bayesAnnouncement(r, rec, conf, holdPlan));
+  announceResult(hdSentence ? `Result: ${hdSentence}` : bayesAnnouncement(r, rec, conf, holdPlan, alertList));
 
   // ── Draw graph and pre-select tinkerer interval ──
   requestAnimationFrame(() => {
@@ -19511,6 +19541,13 @@ function a11yInitPressedSync() {
     mo.observe(root, { subtree: true, attributes: true, attributeFilter: ['class'] }));
 }
 a11yInitPressedSync();
+// v3.22.0 (U24, D34): AUC Precision opens first; Trough-Based is one tab away. The markup keeps Trough-Based as the
+// page without script. After the pressed-state observer, so the tabs' aria-pressed follows.
+function openDefaultModule() {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
+  if (document.querySelector('.app-shell') && document.getElementById('app-shell-bayesian')) switchModule('auc');
+}
+try { openDefaultModule(); } catch (e) { /* a page without both shells keeps its markup default */ }
 
 // The pinned run action's height, measured, so a focused field is scrolled clear of it (UI review I1).
 function actionsFooterInit() {
@@ -20494,6 +20531,8 @@ function _prScreenState() {
     const c = next.cloneNode(true);
     const k = c.querySelector('.vx-k'); if (k) k.remove();
     out.next = String(c.textContent || '').replace(/\s+/g, ' ').trim();
+    const when = panel.querySelector('.vx-when');   // D33: the sample and its window, on paper too
+    if (when) out.next += ' ' + String(when.textContent || '').replace(/\s+/g, ' ').trim();
   }
   out.provisional = !!panel.querySelector('.vx-prov');
   out.notes = Array.from(panel.querySelectorAll('#ev-notes .note') || []).map(n => n.outerHTML);
