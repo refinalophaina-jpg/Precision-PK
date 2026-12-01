@@ -13484,12 +13484,12 @@ function predictConc2comp(doses, t, k10, k12, k21, Vc) {
 // getBayesCrCl / getHughesCrCl and *PopPK the fit uses, so Buelga's floor and cap and Hughes's FFM-based CrCl apply
 // per reading). Between consecutive draws the multiplier is INTERPOLATED in a straight line; before the first draw the
 // first holds back to the start of the course; from the most recent draw on, m = 1 holds forward, so every projection
-// is at clearance now (the user's ruling U25 asked for a step, "last value holds"; ruling R119, 2026-12-01, chose
+// is at clearance now (the user's ruling U25 asked for a step, "last value holds"; ruling R124, 2026-12-01, chose
 // interpolation between draws after docs/audit/probe-tv-cl.cjs showed the step over-predicting held-out levels in a
 // moving creatinine; D36). The individual clearance at t is CL_ind · m(t), so CL_ind keeps its meaning, clearance now:
 // the number every dosing function, the exposure matrix, the uncertainty and the Next line read. No creatinine
 // kinetics are modelled and no model here has creatinine on a volume.
-// Which models (R119, D36, from the probe): Buelga 2005 and Hughes 2024. Goti 2018 keeps the most recent creatinine
+// Which models (R124, D36, from the probe): Buelga 2005 and Hughes 2024. Goti 2018 keeps the most recent creatinine
 // for the whole course, as v3.23.0: in simulation the interpolated schedule gave Goti no held-out gain and a heavier
 // clearance-now 90th percentile under every truth tried. This is an evidence decision recorded in D36, not a model
 // constant.
@@ -16566,7 +16566,7 @@ function runBayesian() {
   };
   const fitModelKey = bState.model === 'goti' ? 'goti' : bState.model === 'hughes' ? 'hughes' : 'buelga';
   // v4.0.0 (D36): with two or more dated serial readings, Buelga's and Hughes's population clearance follows them,
-  // interpolated between draws (R119), each by its own covariate rule (clScheduleFor); Goti keeps the most recent; null
+  // interpolated between draws (R124), each by its own covariate rule (clScheduleFor); Goti keeps the most recent; null
   // keeps one clearance for the course, v3.23.0's path. The
   // active model's schedule is computed unguarded (a failure there is a failure of the fit); the others only feed the
   // Models comparison, where a model whose covariates cannot be read is not fitted at all.
@@ -17770,7 +17770,7 @@ function clSchedRows(r) {
   const d = clSchedDraws(r);
   return d ? d.map(x => ({ drawnH: x.drawnH, scr: x.scr, crcl: x.crcl, m: x.m, clPop: r.CL_pop * x.m, clInd: r.CL_ind * x.m })) : [];
 }
-// Goti 2018 keeps the most recent creatinine for the whole course (R119, D36): with two or more serial readings, off
+// Goti 2018 keeps the most recent creatinine for the whole course (R124, D36): with two or more serial readings, off
 // dialysis and with no manual CrCl, Show the math says so in one line.
 function clSchedGotiNoted(r) {
   const c = r && r.agCtx;

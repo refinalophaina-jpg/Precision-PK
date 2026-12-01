@@ -21,14 +21,14 @@
 //               error; a draw at or below 0.1 mg/L is redrawn).
 //   arms        The shipped mapFit at the population value of the most recent creatinine. Each draw's multiplier is
 //               m = CLpop(reading) / CLpop(most recent) through the model's own population function, built here for every
-//               model (the app builds it for Buelga and Hughes only, R119). Then:
+//               model (the app builds it for Buelga and Hughes only, R124). Then:
 //                 step    each reading holds from its draw time until the next (the user's ruling U25; built here);
 //                 interp  the same multipliers, linear between consecutive draws, the first held back before the
 //                         first draw and the last held forward after the newest, as a step schedule sub-stepped at
 //                         0.25 h (each sub-step at its midpoint's multiplier); built here, and for speed its objective
 //                         is evaluated by this file's own one-pass copy of the app's kernel and Burton objective,
 //                         checked at start-up against the app's own (agreement printed; the run stops above 1e-9);
-//                 app     the app's own schedule, clScheduleFor (v4.0.0 with ruling R119: interpolated for Buelga and
+//                 app     the app's own schedule, clScheduleFor (v4.0.0 with ruling R124: interpolated for Buelga and
 //                         Hughes, none for Goti), fitted with the app's own objectives: it should reproduce interp for
 //                         Buelga and Hughes and newest for Goti;
 //                 newest  no schedule (v3.23.0: the newest creatinine for the whole course).

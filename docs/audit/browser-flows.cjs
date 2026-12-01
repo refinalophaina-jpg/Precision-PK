@@ -3850,7 +3850,7 @@ async function enterCourse(page) {
     results.problems.push(...uAttr.kept);
     await us.uctx.close();
   }
-  // ── v4.0.0 (D36, R119): clearance follows serial creatinine, interpolated between draws (Buelga, Hughes; Goti keeps the
+  // ── v4.0.0 (D36, R124): clearance follows serial creatinine, interpolated between draws (Buelga, Hughes; Goti keeps the
   // most recent). Real keystrokes under the CSP. Fictional: 60 M, 80 kg, 178 cm; 1 g q12h x 4 from D1 08:00; one level of
   // 15.2 at D2 19:30; creatinine recovering, 2.0 at D1 06:00 then 1.2 at D2 06:00. The probe (docs/audit/probe-tv-cl.cjs)
   // shows the newest-creatinine fit reading clearance now low when creatinine has been falling, so the course with both

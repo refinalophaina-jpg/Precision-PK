@@ -534,7 +534,7 @@ const MUTANTS = [
     find: "const UNIT_PREF_DEFAULT = { scr: 'mgdl', body: 'metric' };", replace: "const UNIT_PREF_DEFAULT = { scr: 'umol', body: 'metric' };" },
   { id: 'R10-18', what: 'a stored unit the switch does not offer is read [53.7]',
     find: 'if (o && UNIT_PREF_VALUES[k].indexOf(o[k]) >= 0) out[k] = o[k];', replace: 'if (o && o[k]) out[k] = o[k];' },
-  // v4.0.0 (D36, R119): clearance interpolated between serial creatinine draws (Buelga, Hughes)
+  // v4.0.0 (D36, R124): clearance interpolated between serial creatinine draws (Buelga, Hughes)
   { id: "R11-1", what: "the line between draws becomes a step [54.2, 54.5]",
     find: "m: draws[i].m + (draws[i + 1].m - draws[i].m) * (j + 0.5) / n", replace: "m: draws[i].m" },
   { id: "R11-2", what: "each sub-step at its start, not its midpoint [54.2]",

@@ -427,7 +427,7 @@ default and no id a harness, profile or case file reads changes (`docs/audit/v4.
   (`clDrawsFor`); between draws m is **interpolated in a straight line**, the earliest holds back to the start of the
   course, and the most recent (m = 1) holds forward, so every projection and the dose stay at clearance now (`CL_ind`).
 - **Rulings:** the user's U25 chose a step ("last value holds"). `docs/audit/probe-tv-cl.cjs` showed the step
-  over-predicting held-out levels in a moving creatinine, so the controller's ruling **R119** (a deviation from U25, for
+  over-predicting held-out levels in a moving creatinine, so the controller's ruling **R124** (a deviation from U25, for
   the user to review) chose interpolation, for Buelga and Hughes only (`CL_SCHED_MODELS`). **Goti keeps the most recent
   creatinine** (no held-out gain, heavier clearance-now tail in simulation); Show the math says so in one line.
 - **null (v3.23.0's path, byte for byte):** fewer than two readings, one clearance, Goti, dialysis (every model), the manual

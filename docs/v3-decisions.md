@@ -3891,7 +3891,7 @@ transcription as the largest real-world risk.
 
 Not clinically validated. Major version: the engine changes. The roadmap item the user approved on 2026-12-01 as the
 highest-value one; the user asked for the whole roadmap to be built without further questions, so every decision below
-that the user did not state is marked **(call)** for review. Design and its R119 addendum:
+that the user did not state is marked **(call)** for review. Design and its R124 addendum:
 `docs/superpowers/specs/2026-12-01-v4.0.0-time-varying-clearance-design.md`.
 
 **Why.** One creatinine, the newest, set clearance for the whole course. In a patient whose creatinine doubled on day 2,
@@ -3905,7 +3905,7 @@ clinical gap; DoseMeRx and InsightRX already vary clearance over time.
 - **The escalation.** The probe the design asked for showed the step over-predicting the held-out level for every model
   in a creatinine that moves between draws (tables below, "Step against newest"). The brief said to escalate rather than
   tune; Claude stopped and reported.
-- **R119 (the controller, 2026-12-01; a deviation from U25, for the user to review; the user said "keep going" without
+- **R124 (numbered R119 until v4.3.0; renumbered because D32 already has an R119) (the controller, 2026-12-01; a deviation from U25, for the user to review; the user said "keep going" without
   choosing):**
   1. the clearance multiplier is **interpolated in a straight line between consecutive dated draws**; the earliest holds
      back before the first draw and the newest holds forward (projections unchanged: clearance now). Implemented as the
@@ -3955,18 +3955,18 @@ clinical gap; DoseMeRx and InsightRX already vary clearance over time.
 
 1. **The earliest reading holds back to the start of the course** (the design's call).
 2. **Dialysis gives no schedule for every model**, not only Goti-HD: D19's pre-dialysis creatinine may not be the newest
-   reading, which would anchor clearance now on the wrong one (accepted by R119).
+   reading, which would anchor clearance now on the wrong one (accepted by R124).
 3. **The override holds every model constant**, Hughes included (the design's call).
 4. **The undated creatinine field is not placed on the timeline** (unchanged).
 5. **`levelImpliedCL` is routed through the schedule**, though the controller's recon listed it as not to be touched: it
    reads the fitted Bayesian result, and `fitDiagnostics`' level-anchored figure computes the same quantity for Buelga;
-   one constant and one scheduled would print two clearances for one concept (accepted by R119).
+   one constant and one scheduled would print two clearances for one concept (accepted by R124).
 6. **The schedule is not saved with a profile**: a profile's fit travels into exported case files, and the schedule's
    absolute draw times would bypass the case-file date shift (D33). The fingerprint already carries the serial readings
-   (accepted by R119).
+   (accepted by R124).
 7. **The help text reworded**, and 52.4's wording pin moved with it, word for word (rule 9: no weaker).
 8. **The early-level classifier (`earlyLevelFractions`) and `profileDomain`'s tail read clearance now**: neither
-   predicts a concentration (accepted by R119).
+   predicts a concentration (accepted by R124).
 9. **The Models comparison fits each model on its own schedule.** So a Goti fit, unchanged itself, can read a different
    confidence label when two readings are entered, because the Buelga row beside it now follows Buelga's schedule and the
    spread moves (SUITE 54.4 found and pins it: the Goti fit and regimen are identical, the label and the Models alert may
@@ -4018,7 +4018,7 @@ Fictional patients from each model's own prior and residual error, 400 per model
 on days 0–4 (t = −2, 22, 46, 70, 94 h), baseline 0.7–1.2 mg/dL, rising to a peak 1.8–3.0× on day 2 and falling to
 1.35–1.7× by day 4. Nine q12h doses (Buelga and Goti 1 g over 1 h, Hughes 1.5 g over 1.5 h). Levels at 23.5, 51, 71.5 and
 95.5 h with the model's published residual error. Truths: clearance follows creatinine **linearly** between draws; the
-**step** itself; clearance **leads** creatinine by 24 h. Arms: **step** (U25), **interp** (R119, the probe's own copy),
+**step** itself; clearance **leads** creatinine by 24 h. Arms: **step** (U25), **interp** (R124, the probe's own copy),
 **app** (the app's own `clScheduleFor` and objectives), **newest** (v3.23.0). Scores against the noise-free truth:
 held-out A (95.5 h, just after the day-4 draw) and B (82 h, mid-interval), from a fit of the first three levels (median
 |error|, mg/L); clearance now (fit of all four; median |error| and 90th percentile, %). Each cell: seed 20261201 / 31415.
@@ -4090,7 +4090,7 @@ Read plainly (the step-against-newest columns are the escalation's numbers, re-r
   little better (11.2 against 12.2). No arm models creatinine kinetics; a lag this large favours the single newest value
   for the next level.
 - **Goti**: no schedule beat the newest creatinine on held-out levels under any truth, and both schedules had a heavier
-  clearance-now tail (p90 48–62% against 40–48%). So Goti keeps the newest creatinine (R119).
+  clearance-now tail (p90 48–62% against 40–48%). So Goti keeps the newest creatinine (R124).
 
 Nothing was tuned to these tables; the seeds and designs are the first ones run.
 
@@ -4111,7 +4111,7 @@ Nothing was tuned to these tables; the seeds and designs are the first ones run.
 
 ### Open for the user
 
-- **U25 or R119**: the step you chose, or interpolation between draws (the tables above).
+- **U25 or R124**: the step you chose, or interpolation between draws (the tables above).
 - **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9).
 - The project's mixed Rybak numbering (above).
 

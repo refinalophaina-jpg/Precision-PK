@@ -11989,7 +11989,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/bayesAnnouncement\(r, rec, conf, holdPlan, alertList\)/.test(src52), 'the render passes them');
   });
 
-  // v4.0.0 (D36, R119) rewrote the help's first clause: the dose is sized at the most recent reading, and on Buelga and
+  // v4.0.0 (D36, R124) rewrote the help's first clause: the dose is sized at the most recent reading, and on Buelga and
   // Hughes clearance also follows the earlier ones, interpolated between draws. Its pin moved with it, word for word; the KDIGO tail it shares with SUITE 53 is unchanged.
   test('52.4 wording: the serial-SCr help says the dose is sized at the most recent SCr (v4.0.0: Buelga and Hughes follow each, interpolated); the Copy summary calls the range simulated; print carries the sample line; the guide is linked; placeholders are legible', () => {
     assert(/the dose is sized at the most recent SCr \(on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws\); the result says so when it differs by 0\.3 mg\/dL or more from the one nearest the last dose/.test(src52) && !/SCr closest in time to the last dose/.test(src52) && !/the fit uses the most recent SCr/.test(src52), 'serial SCr');
@@ -12287,9 +12287,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // ════════════════════════════════════════════════════════════════════
 // SUITE 54 — v4.0.0: clearance that follows serial creatinine (D36). With two or more dated serial readings, Buelga's
 // and Hughes's population clearance follows them through each model's own covariate rule, m = CLpop(reading) /
-// CLpop(most recent), interpolated in a straight line between draws (ruling R119, replacing U25's step after
+// CLpop(most recent), interpolated in a straight line between draws (ruling R124, replacing U25's step after
 // docs/audit/probe-tv-cl.cjs); the first holds back, the most recent holds forward. Goti keeps the most recent creatinine
-// (R119). The line is carried as a step schedule sub-stepped at CL_SCHED_SUBSTEP_H on the exact piecewise-constant
+// (R124). The line is carried as a step schedule sub-stepped at CL_SCHED_SUBSTEP_H on the exact piecewise-constant
 // propagation; a null schedule is the old kernel's own result. Fictional values only.
 // ════════════════════════════════════════════════════════════════════
 {
@@ -12471,7 +12471,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       assert(two.r.clSched === null && JSON.stringify(numbersOf(two)) === JSON.stringify(numbersOf(one)), `${model}: ${JSON.stringify(numbersOf(two)).slice(0, 300)}`);
       assert(!/Clearance follows each creatinine/.test(two.html + two.summary) && (model === 'goti' || !/Clearance over the course/.test(two.html)), `${model}: no schedule wording`);
     }
-    // Goti (R119): two DIFFERENT creatinines still give no schedule, and every number is the most recent's alone, as v3.23.0.
+    // Goti (R124): two DIFFERENT creatinines still give no schedule, and every number is the most recent's alone, as v3.23.0.
     const g1 = run54('goti', { scrRows: [['1.9', '2026-11-12', '06:00']] }), g2 = run54('goti', { scrRows: [['0.8', '2026-11-10', '06:00'], ['1.9', '2026-11-12', '06:00']] });
     // The Goti fit and its answer are the most recent creatinine's alone. The summary may differ only where the Models
     // comparison speaks (its alert, and the confidence label its spread feeds), since the Buelga row beside Goti follows
@@ -12482,7 +12482,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       `Goti: ${fitOnly(g2).slice(0, 200)} | ${g1.summary} | ${g2.summary}`);
   });
 
-  test('54.5 the multipliers are each model\'s own covariate rule, reading by reading: Buelga linear in CrCl with its floor and cap; Hughes on fat-free-mass CrCl, uncapped; Goti keeps the most recent creatinine (R119); null with one reading, one clearance, on dialysis and under the override', () => {
+  test('54.5 the multipliers are each model\'s own covariate rule, reading by reading: Buelga linear in CrCl with its floor and cap; Hughes on fat-free-mass CrCl, uncapped; Goti keeps the most recent creatinine (R124); null with one reading, one clearance, on dialysis and under the override', () => {
     const cg = (age, wt, scr) => (140 - age) * wt / (72 * scr);
     const at = (h) => ({ timeH: 1000 + h });
     const ms = (s) => s.draws.map(x => x.m);
@@ -12510,7 +12510,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       close(ms(s), [Math.pow(c0 / c1, K54.HUGHES_CRCL_EXP), 1], 'Hughes');
       assert(schedFor('hughes', [Object.assign({ scr: 0.4 }, at(0)), Object.assign({ scr: 1.6 }, at(24))], { tbw: 140 }) === null, 'no FFM, no Hughes schedule');
     });
-    // null: Goti always (R119); fewer than two readings, one clearance, dialysis, the manual CrCl override (Hughes too).
+    // null: Goti always (R124); fewer than two readings, one clearance, dialysis, the manual CrCl override (Hughes too).
     withBayesForm({ 'b-age': '60', 'b-tbw': '140', 'b-height': '170', 'b-scr': '1.0' }, () => {
       const ffm = fn54('computeFFM')(140, 170, 'M'), two = [Object.assign({ scr: 0.8 }, at(0)), Object.assign({ scr: 1.9 }, at(24))];
       assert(schedFor('goti', two, { tbw: 140, ffm }) === null, 'Goti keeps the most recent creatinine');
@@ -12556,7 +12556,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       const tv = run54(model, Object.assign({}, extra, { scrRows: rows })), newest = run54(model, Object.assign({}, extra, { scrRows: [rows[3]] }));
       const r = tv.r, s = r.clSched;
       if (model === 'goti') {
-        assert(s === null && JSON.stringify(numbersOf(tv)) === JSON.stringify(numbersOf(newest)), 'Goti: the most recent creatinine, as v3.23.0 (R119)');
+        assert(s === null && JSON.stringify(numbersOf(tv)) === JSON.stringify(numbersOf(newest)), 'Goti: the most recent creatinine, as v3.23.0 (R124)');
         continue;
       }
       const dm = s && s.draws.map(x => x.m);
