@@ -3767,3 +3767,122 @@ The user's rulings (2026-12-01):
 - **Browser:** one new check (AUC opens first, its tab pressed). The harness returns every navigation and reload to
   Trough-Based with a click on its tab, so the flows written for that start still read as written. The v3.21.0
   order check follows the new place. 283 of 283, 0 console problems.
+
+## D35 — Units on entry: creatinine in µmol/L, weight in lb, height in inches (2026-12-01, v3.23.0)
+
+Not clinically validated. The roadmap item from D34, approved by the user on 2026-12-01 after the external review
+("lacks SI (µmol/L) / US (lb/in) unit toggles"). The user asked for the roadmap to be built without further questions,
+so every decision below that the user did not state is Claude's, marked **(call)**, for review. Design:
+`docs/superpowers/specs/2026-12-01-v3.23.0-units-design.md`.
+
+**Why.** A pharmacist whose laboratory reports creatinine in µmol/L, or whose record gives weight in pounds and height
+in inches, converted by hand before typing. A hand conversion is a transcription step, and the reviews name
+transcription as the largest real-world risk.
+
+### What changed
+
+- **Two switches, one preference for the page.** "kg · cm | lb · in" above weight and height, "mg/dL | µmol/L" on the
+  serum creatinine row, in both modules (`setUnitPref`, `k117`). Pressing one sets the whole page and redraws every
+  field of that measure in both modules. Stored in this browser (`vanco.units`, `{ scr: 'mgdl' | 'umol', body:
+  'metric' | 'us' }`), read in a `try`; the default is mg/dL, kg and cm, today's behaviour; without storage it lasts the
+  visit; a stored value the switch does not offer is ignored (`readUnitPref`).
+- **The hidden canonical host.** Each measure's old id (`tbw`, `height`, `scr`, `scr-baseline`, `b-tbw`, `b-height`,
+  `b-scr`, `pd-load-kg`, and each serial row's `.b-scr-val`) is now a hidden input holding mg/dL, kg or cm. A visible
+  field (`<id>-u`, `.b-scr-u`) in the chosen unit writes it (`syncUnitField`, `k116`), then runs the host's own handler,
+  as D24's date pairs do. Every reader (`v()`, `num()`, `val()`, `checkField`, raw `.value`, the snapshots, the
+  fingerprints) still reads the host, so no reader can take a µmol/L number for mg/dL, and the engine, profiles, case
+  files, Copy summary and print are unchanged in format. Old profiles load unchanged.
+- **Host → field, structurally.** `bindUnitHost` gives each host an instance `value` property that calls
+  `HTMLInputElement.prototype`'s setter and then redraws its field (`renderUnitField`), so a write from anywhere (a
+  profile load, Clear, Undo, copy across, carry over, a case import, the PD form, anything added later) is shown. Rows
+  bind when built (`addScrRow`) and when Undo rebuilds them (`restoreFormDOM`). A `pageshow` handler draws every field
+  again from its host (`refreshUnitFields`, as `refreshDtPairs`).
+- **Conversion.** A value typed in the other unit is converted and stored to `UNIT_HOST_DP` (4) places **(call)**;
+  blank or not a number writes blank. A drawing never writes the host, so switching back and forth cannot drift a
+  value (SUITE 53.5; the browser check switches three times each way).
+- **Display precision (call).** In the other unit a creatinine shows whole (µmol/L), a weight and height to 0.1 (lb,
+  in); the read-back under the field gives the stored value ("= 0.70 mg/dL", "= 81.6 kg", "= 177.8 cm"), hidden in the
+  canonical unit. Both are display only, labelled PREFERENCE (rule 8).
+- **Refusals.** `checkValue` takes the field's measure; the check stays canonical against `INPUT_LIMITS`, and the
+  message names the limits and the value in the unit typed ("Serum creatinine must be between 9 and 2,210 µmol/L. Got
+  5,000.", `unitLimitMessage`). Under the canonical unit it is the message it always was. A serial row's refusal does
+  the same. `formControlFor` maps a host to its visible field, so the error link focuses and marks the field typed in.
+- **What the reader sees.** Creatinine follows the switch wherever it is shown, through one family of formatters
+  (`fmtScr`, `scrShown`; `fmtScrMath` where a formula reads it, "62 µmol/L (0.70 mg/dL)"; `fmtScrKdigo` for KDIGO's own
+  thresholds; `fmtScrRule` and `scrAltRange` for a model's published rule or range): the AKI banner, the serial-SCr trend
+  and help text, the course strip's SCr values and titles, the renal advisories, the pre-dialysis SCr notes, the
+  serial-SCr notes, the CrCl weight spread (Show the math), the Goti floor note, the Crass and Hughes covariate notes and
+  print. KDIGO reads 26.5 µmol/L under µmol/L, the guideline's own number. Under mg/dL every string is byte for byte
+  v3.22.0's (SUITE 53.4; engine parity 0). A creatinine switch redraws the live wording in the input columns and the
+  course strip, whose values carry no unit beside them.
+
+### Calls (Claude's, for review)
+
+1. **Stored to 4 places** (`UNIT_HOST_DP`, PREFERENCE): below any assay's or scale's resolution (0.0001 mg/dL is
+   0.009 µmol/L). Every whole µmol/L 9–2,210, 0.1 lb 44–880 and 0.1 in 39–98 comes back to itself (SUITE 53.2).
+2. **One inches field**, no feet-and-inches entry, as the US record stores height.
+3. **Weights and heights in results stay kg and cm**: doses are mg and mg/kg per kg in every source, and IBW, AdjBW
+   and FFM are dosing quantities. Print's patient block shows the entered unit with kg or cm in brackets
+   ("180 lb (81.6 kg)", "70 in (177.8 cm)").
+4. **A switch ends a pending Clear's Undo**, as a profile load does: its snapshot holds fields typed in the unit before.
+5. **Display digits**: whole µmol/L, 0.1 lb and in; the read-back 0.01 mg/dL, 0.1 kg, 0.1 cm.
+6. **The canonical unit shows the stored value itself, never rounded (a deviation from the design, which said mg/dL
+   "re-rendered to 2 decimals", kg 1 decimal, cm whole).** A field that rounds the canonical value shows a number the
+   engine does not use: a profile's 80.25 kg would read 80.3 while the engine and print used 80.25, which is the
+   design's own first anti-goal. So in mg/dL, kg and cm the field shows the host as stored, and a value entered in
+   µmol/L and then switched to mg/dL shows 0.7014, the number the fit reads. The rounding calls apply to the other
+   unit, where the read-back states the canonical value.
+7. **Limits in the other unit are rounded inward**, so every value a message or the field's own limits offer is one the
+   canonical check accepts: 25 kg is 55.1156 lb, offered as 55.2 (55.1 lb is 24.99 kg); 0.1 mg/dL is 8.84 µmol/L,
+   offered as 9 (the design's own figure).
+8. **The PD weight messages** ("25–300 kg") name the range in the unit typed too (`unitRange`), as `checkValue` does.
+9. **A profile refusal** that names two columns' values names them in the unit typed with the stored value in brackets
+   ("62 µmol/L (0.7014 mg/dL)"), so two values that look alike but differ are seen to differ.
+10. **A model's own rule** (Goti 2018's SCr floor of 1.0 mg/dL) stays in the paper's mg/dL with µmol/L beside it, as
+    the model covariate ranges do; KDIGO's thresholds switch, because the guideline states both.
+11. **A result already on screen keeps its words** after a creatinine switch; every creatinine it shows names its unit.
+    Rebuilding a result on a switch would collapse what is open and announce it again (D27's rule for a redraw). The
+    course strip, whose SCr values have no unit beside them, is redrawn.
+12. **The fields are `autocomplete="off"`**: a browser must not restore a number whose unit it cannot know (a reload in
+    a browser without storage returns to kg). The host is the record.
+13. **The Trough staleness fingerprint reads the host, not the field**, so a switch never stales a result.
+
+### Constants and sources (rule 1)
+
+- `SCR_UMOL_PER_MGDL = 88.4`: KDIGO Clinical Practice Guideline for Acute Kidney Injury (Kidney Int Suppl
+  2012;2:1-138), which states its thresholds in both units (0.3 mg/dL = 26.5 µmol/L; 4.0 mg/dL = 353.6 µmol/L).
+  Creatinine 113.12 g/mol: 10 mg/L ÷ 113.12 = 88.40 µmol/L.
+- `KG_PER_LB = 0.45359237`: the international avoirdupois pound, exact by definition (1959).
+- `CM_PER_IN = 2.54`: the international inch, exact by definition (1959). It already existed for IBW and now carries
+  its source (rule 2: one constant).
+- `UNIT_HOST_DP = 4` and the display digits: PREFERENCE (rule 8), as above.
+
+### Tests
+
+- SUITE 53 (53.1–53.10): the constants and their sources; the round trips (every whole µmol/L 9–2,210, every 0.1 lb
+  44–880 and 0.1 in 39–98, no drift); the refusals in each unit and their accepted bounds; the formatters under both
+  units and byte-identity under mg/dL at the converted sites (the AKI banner, the trend, the help text, the CrCl spread,
+  the Crass and Hughes notes, the course strip, print); the host setter, a typed field, ten switches each way, the
+  Undo ending; the error link's target; the default with no storage, a stored and an unknown preference; a profile
+  snapshot canonical while the switch reads µmol/L and lb; a source check that no template string outside a
+  seven-line allowlist prints a creatinine with a literal "mg/dL"; the version. `EXPECTED_TOTAL` 778. The version pins
+  accept 3.23; nothing else moved.
+- Mutants R10-1–R10-18 (the constants, the rounding, the canonical "as typed", the host setter, the typed field, the
+  switch's drift and Undo, the error mapping, the message, the inward bounds, the formatters, the default and the stored
+  preference): all killed.
+- **Browser:** eleven new checks in a `v3.23.0` block (62 µmol/L, 180 lb and 70 in against 0.7014 mg/dL, 81.6466 kg and
+  177.8 cm in both modules; switching back and forth; print; a profile saved under µmol/L loaded under mg/dL; serial
+  rows; Clear and Undo; a switch ending Undo; an out-of-range µmol/L message and its link; the AKI banner; the
+  preference after a reload; 375 px). The existing flows type into the visible field where they typed into a host id
+  (`typeInto` maps the eight ids to their `-u` fields), and the visibility and focus checks that read `#scr` or `#tbw`
+  read `#scr-u` and `#tbw-u`: a hidden host's `offsetParent` is always null, so the old checks would have passed for the
+  wrong reason.
+
+### Gates
+
+- Syntax check OK. `phase2d_validation.cjs` 778/778, also under `TZ=Pacific/Auckland` and `TZ=UTC`;
+  `phase3_simulation.cjs` 21/21; `phase4_regimen_validation.cjs` 49/49.
+- `docs/audit/engine-parity.cjs --ref 21d5bfe` (v3.22.0): 225 calls compared, **0 differences**. No engine function
+  changed; every converted string is byte for byte v3.22.0's under mg/dL.
+- `docs/audit/mutation.cjs`: 197 of 197 killed (R10-1–R10-18 among them), exit 0.
+- `docs/audit/browser-flows.cjs` under the production CSP: 294 of 294, 0 console problems.
