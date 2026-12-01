@@ -1250,9 +1250,10 @@
   }
   /* On a phone four modes in one row leave ~85px each: "Steady-state trough"
      broke over three lines. Two by two, every label sits on one. */
-  /* Five modes in rows of whole labels (D24): one row of five broke "Steady-state
+  /* The modes in rows of whole labels (D24): one row of five broke "Steady-state
      trough" and "Peritoneal dialysis" over two lines each in a 400 px column. They wrap
-     as words, in order, and each row fills its width. */
+     as words, in order, and each row fills its width. Since v4.3.0 (D39) the row carries
+     the four methods only; peritoneal dialysis is set by the Renal replacement selector. */
   @media (min-width: 421px) {
     .calc-mode-bar { flex-wrap: wrap; }
     .calc-mode-bar > .calc-mode-btn { flex: 1 1 auto; white-space: nowrap; padding-inline: 8px; }
@@ -1340,6 +1341,14 @@
   }
   .text-action:hover { color: var(--ink); text-decoration-color: currentColor; }
   .panel-tools { display: flex; justify-content: flex-end; align-items: center; gap: 4px 18px; flex-wrap: wrap; margin: -10px 0 -6px; }
+  /* v4.3.0 (D39): AUC Precision's title and its Clear row. From 1001 px the wrapper is not a box at all, so the column is
+     laid out exactly as before; below it the Clear action sits at the title's right, on one row. */
+  .panel-head { display: contents; }
+  .panel-head > * { flex-shrink: 0; }
+  @media (max-width: 1000px) {
+    .panel-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 4px 12px; flex-wrap: wrap; }
+    .panel-head > .panel-tools { margin: -4px 0 0 auto; }
+  }
   .undo-line { font-size: var(--fs-sm); color: var(--ink-soft); display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; }
   .undo-line:empty { display: none; }
   /* A handler that failed (code report M12, Task 21): one plain line at the window's lower right
@@ -1467,6 +1476,10 @@
     border:1px dashed var(--border-light); background:none; color:var(--text-muted);
     transition:all 0.2s; letter-spacing:0.04em;
   }
+  /* v4.3.0 (D39): below the workstation width the two add actions share a row; from 1001 px they stack as before. */
+  .course-add-row { display: block; }
+  @media (max-width: 1000px) { .course-add-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; } }
+  #b-fold-course { margin-top: 8px; }
   .course-add-btn:hover { background:var(--bg-elevated); color:var(--text-primary); border-style:solid; border-color:var(--accent-blue); }
   /* The course tables are lists of rows that reflow (design track C): each row
      is a grid laid out in the track C block, sized by the container, not the
@@ -2080,7 +2093,8 @@
   .model-opt-name { font-size:var(--fs-xs); font-weight: 600; line-height: 1.2; }
   .model-opt-sub  { font-size:var(--fs-xs); color: var(--text-muted); line-height: 1.25; }
   .model-opt.active .model-opt-sub { color: var(--text-secondary); }
-  @media (max-width: 420px) { .model-grid { grid-template-columns: 1fr; } }
+  /* Two by two at every width since v4.3.0 (D39): one column on a phone (≤ 420 px) stacked the four tiles 216 px tall;
+     two columns hold each name and population on its lines. */
 
 
   /* ══════════════════════════════════════════════════════════════════════
@@ -2216,6 +2230,31 @@
   .profile-import-label:focus-within { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
   .scope-flags { margin-top: 8px; font-size: var(--fs-xs); color: var(--text-secondary); }
   .scope-flags > summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+  /* v4.3.0 (D39): the input column's optional settings, folded. The scope-flags and PD-settings disclosure (a 44 px
+     summary in the column's soft ink), wearing the evidence sections' drawn chevron so it reads as one. Closed by
+     default and per visit; the gist after the label names every value inside that differs from its default (in full
+     ink when one does), so a folded setting that changes an answer is never out of sight. */
+  details.form-fold { margin-top: 4px; }
+  details.form-fold > summary {
+    list-style: none; cursor: pointer; min-height: 44px; display: flex; align-items: center; flex-wrap: wrap;
+    gap: 2px 10px; font-size: var(--fs-sm); color: var(--ink-soft);
+  }
+  details.form-fold > summary::-webkit-details-marker { display: none; }
+  details.form-fold > summary::before {
+    content: ''; width: 7px; height: 7px; flex: none; margin-right: 2px;
+    border-right: 1.5px solid var(--ink-muted); border-bottom: 1.5px solid var(--ink-muted);
+    transform: rotate(-45deg); transition: transform .18s cubic-bezier(.2,.7,.2,1);
+  }
+  details.form-fold[open] > summary::before { transform: rotate(45deg); }
+  details.form-fold > summary:hover { color: var(--ink); }
+  details.form-fold > summary:focus-visible { outline: 2px solid var(--terracotta-ink); outline-offset: 2px; }
+  details.form-fold > summary .form-h2 { margin: 0; }
+  .fold-gist { font-size: var(--fs-xs); color: var(--ink-muted); }
+  .fold-gist.is-set { color: var(--ink); }
+  .fold-body { display: flex; flex-direction: column; gap: 10px; padding: 6px 0 4px; }
+  details.fold-section { margin-top: 0; }
+  details.fold-section > summary { padding: 4px 0; }
+  @media (prefers-reduced-motion: reduce) { details.form-fold > summary::before { transition: none; } }
   .scope-note { margin: 0 0 6px; color: var(--text-muted); }
   .scope-grid { display: grid; gap: 2px; }
   .scope-grid label { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
@@ -2883,7 +2922,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.2.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.3.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2914,7 +2953,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.2.0</div>
+  <div class="header-tag">Vancomycin TDM v4.3.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -2943,7 +2982,6 @@
       <button class="calc-mode-btn" id="mode-btn-level" data-onclick="k6" aria-pressed="false">Steady-state trough</button>
       <button class="calc-mode-btn" id="mode-btn-twolevels" data-onclick="k7" aria-pressed="false">Two levels</button>
       <button class="calc-mode-btn" id="mode-btn-randomlevel" data-onclick="k8" aria-pressed="false">Random level</button>
-      <button class="calc-mode-btn" id="mode-btn-pd" data-onclick="k84" aria-pressed="false">Peritoneal dialysis</button>
     </div>
     <p class="calc-mode-hint rrt-mode-note" id="rrt-mode-note" hidden></p>
     <p class="calc-mode-hint" id="calc-mode-hint">Population PK → recommends starting dose &amp; loading dose. Switch to <strong>Steady-state trough</strong> once a steady-state level is available.</p>
@@ -3041,7 +3079,9 @@
     </div>
 
     <div id="amp-section" class="not-pd">
-    <!-- Amputation — hidden until it applies, so the panel stays uncluttered -->
+    <!-- Amputation — folded (v4.3.0, D39): its summary names the segments chosen, or "none" -->
+    <details class="form-fold" id="t-fold-amp">
+    <summary>Amputation<span class="fold-gist" id="t-fold-amp-gist">none</span></summary>
     <label class="amp-toggle">
       <input type="checkbox" id="amp-enabled" data-onchange="ampToggleEnabled">
       <span>Amputation</span>
@@ -3092,6 +3132,7 @@
       </div>
       <div id="amp-note" class="amp-note" style="display:none"></div>
     </div>
+    </details>
 
     </div>
     <hr class="section-divider not-pd">
@@ -3116,68 +3157,75 @@
           <span class="unit-rb" id="scr-urb" hidden></span>
           <p class="field-hint" style="margin-top:4px">Measured value is used as entered — not rounded up.</p>
         </div>
-        <!-- Cystatin C: optional. Creatinine is a poor filtration marker where
-             muscle mass is low, which is the population the SCr round-up hack
-             was invented for. Cystatin C measures it instead of guessing. -->
-        <div class="field-group">
-          <label class="field-label" for="cysc">Cystatin C <span style="color:var(--text-muted);font-weight:400">· optional</span></label>
-          <div class="input-row">
-            <input type="number" id="cysc" placeholder="—" min="0.1" max="10" step="0.01" data-oninput="k13">
-            <span class="unit-badge">mg/L</span>
-          </div>
-          <p class="field-hint" style="margin-top:4px">Enter when available — flags creatinine/cystatin discordance in low muscle mass.</p>
-        </div>
-        <div id="cysc-result" style="display:none;font-family:var(--font-num);font-size:var(--fs-sm);color:var(--accent-blue);line-height:1.5"></div>
-        <div class="field-group">
-          <span class="field-label" id="dosing-wt-label">Dosing weight for CrCl</span>
-          <div class="toggle-group" id="dosingwt-toggle" role="group" aria-labelledby="dosing-wt-label">
-            <button class="toggle-opt active" data-onclick="k73" aria-pressed="true" title="TBW, or AdjBW when TBW is more than 20% above IBW">Auto</button>
-            <button class="toggle-opt" data-onclick="k14" aria-pressed="false">TBW</button>
-            <button class="toggle-opt" data-onclick="k15" aria-pressed="false">IBW</button>
-            <button class="toggle-opt" data-onclick="k16" aria-pressed="false">AdjBW</button>
-          </div>
-          <input type="hidden" id="dosing-wt" value="auto">
-          <p class="field-hint" id="crcl-hint" style="margin-top:4px">Cockcroft-Gault • Auto uses AdjBW when TBW is &gt;20% above IBW</p>
-        </div>
         <div id="crcl-result" style="display:none;font-family:var(--font-num);font-size:var(--fs-sm);color:var(--ink-soft)"></div>
         <div id="crcl-advisory" style="display:none;font-size:var(--fs-xs);color:var(--warning);line-height:1.45"></div>
-
-        <label class="amp-toggle" style="margin-top:10px">
-          <input type="checkbox" id="crcl-override-on" data-onchange="crclOverride">
-          <span id="crcl-override-text">Set CrCl manually</span>
-          <span class="field-hint" style="margin:0">override the estimate, or run a what-if</span>
-        </label>
-        <div class="input-row" style="margin-top:2px">
-          <input type="number" id="crcl-override-val" placeholder="—" min="1" max="250" step="1"
-                 aria-labelledby="crcl-override-text crcl-override-unit"
-                 disabled data-oninput="crclOverride">
-          <span class="unit-badge" id="crcl-override-unit">mL/min</span>
-        </div>
-        <div id="crcl-override-note" class="amp-note" style="display:none;border-left-color:var(--accent-blue)"></div>
-
-        <!-- Baseline SCr / AKI -->
-        <div class="field-group" style="margin-top:4px">
-          <label class="field-label" for="scr-baseline-u" style="display:flex;align-items:center;gap:8px">
-            Baseline SCr
-            <span style="font-size:var(--fs-xs);color:var(--text-muted);font-weight:400;letter-spacing:0;text-transform:none">(optional — for AKI detection)</span>
-          </label>
-          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-            <div class="input-row" style="flex:0 0 auto">
-              <input type="number" id="scr-baseline-u" class="unit-vis" placeholder="—" min="0.1" max="20" step="0.1"
-                style="width:90px" autocomplete="off" aria-describedby="scr-baseline-urb"
-                data-oninput="k116">
-              <span class="unit-badge" data-unit-badge>mg/dL</span>
-              <input type="hidden" id="scr-baseline" data-unit="scr" data-oninput="k17">
+        <!-- The optional creatinine settings, folded (v4.3.0, D39): the summary names every one set. What they
+             produce (the CrCl, its advisories, the discordance, the override in use, the AKI stage) stays outside. -->
+        <details class="form-fold" id="t-fold-renal">
+          <summary>Creatinine options<span class="fold-gist" id="t-fold-renal-gist">none set</span></summary>
+          <div class="fold-body">
+          <!-- Cystatin C: optional. Creatinine is a poor filtration marker where
+               muscle mass is low, which is the population the SCr round-up hack
+               was invented for. Cystatin C measures it instead of guessing. -->
+          <div class="field-group">
+            <label class="field-label" for="cysc">Cystatin C <span style="color:var(--text-muted);font-weight:400">· optional</span></label>
+            <div class="input-row">
+              <input type="number" id="cysc" placeholder="—" min="0.1" max="10" step="0.01" data-oninput="k13">
+              <span class="unit-badge">mg/L</span>
             </div>
-            <span class="unit-rb" id="scr-baseline-urb" hidden></span>
-            <label style="display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:var(--fs-xs);color:var(--text-muted)">
-              <input type="checkbox" id="aki-manual" data-onchange="k17"
-                style="accent-color:var(--accent-amber);width:18px;height:18px;cursor:pointer">
-              Known AKI
-            </label>
+            <p class="field-hint" style="margin-top:4px">Enter when available — flags creatinine/cystatin discordance in low muscle mass.</p>
           </div>
-          <div id="aki-banner" style="display:none;margin-top:8px;padding:9px 13px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--amber) 8%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);font-size:var(--fs-xs);line-height:1.5;color:var(--amber)"></div>
-        </div>
+          <div class="field-group">
+            <span class="field-label" id="dosing-wt-label">Dosing weight for CrCl</span>
+            <div class="toggle-group" id="dosingwt-toggle" role="group" aria-labelledby="dosing-wt-label">
+              <button class="toggle-opt active" data-onclick="k73" aria-pressed="true" title="TBW, or AdjBW when TBW is more than 20% above IBW">Auto</button>
+              <button class="toggle-opt" data-onclick="k14" aria-pressed="false">TBW</button>
+              <button class="toggle-opt" data-onclick="k15" aria-pressed="false">IBW</button>
+              <button class="toggle-opt" data-onclick="k16" aria-pressed="false">AdjBW</button>
+            </div>
+            <input type="hidden" id="dosing-wt" value="auto">
+            <p class="field-hint" id="crcl-hint" style="margin-top:4px">Cockcroft-Gault • Auto uses AdjBW when TBW is &gt;20% above IBW</p>
+          </div>
+
+          <label class="amp-toggle" style="margin-top:10px">
+            <input type="checkbox" id="crcl-override-on" data-onchange="crclOverride">
+            <span id="crcl-override-text">Set CrCl manually</span>
+            <span class="field-hint" style="margin:0">override the estimate, or run a what-if</span>
+          </label>
+          <div class="input-row" style="margin-top:2px">
+            <input type="number" id="crcl-override-val" placeholder="—" min="1" max="250" step="1"
+                   aria-labelledby="crcl-override-text crcl-override-unit"
+                   disabled data-oninput="crclOverride">
+            <span class="unit-badge" id="crcl-override-unit">mL/min</span>
+          </div>
+
+          <!-- Baseline SCr / AKI -->
+          <div class="field-group" style="margin-top:4px">
+            <label class="field-label" for="scr-baseline-u" style="display:flex;align-items:center;gap:8px">
+              Baseline SCr
+              <span style="font-size:var(--fs-xs);color:var(--text-muted);font-weight:400;letter-spacing:0;text-transform:none">(optional — for AKI detection)</span>
+            </label>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <div class="input-row" style="flex:0 0 auto">
+                <input type="number" id="scr-baseline-u" class="unit-vis" placeholder="—" min="0.1" max="20" step="0.1"
+                  style="width:90px" autocomplete="off" aria-describedby="scr-baseline-urb"
+                  data-oninput="k116">
+                <span class="unit-badge" data-unit-badge>mg/dL</span>
+                <input type="hidden" id="scr-baseline" data-unit="scr" data-oninput="k17">
+              </div>
+              <span class="unit-rb" id="scr-baseline-urb" hidden></span>
+              <label style="display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:var(--fs-xs);color:var(--text-muted)">
+                <input type="checkbox" id="aki-manual" data-onchange="k17"
+                  style="accent-color:var(--accent-amber);width:18px;height:18px;cursor:pointer">
+                Known AKI
+              </label>
+            </div>
+          </div>
+          </div>
+        </details>
+        <div id="cysc-result" style="display:none;font-family:var(--font-num);font-size:var(--fs-sm);color:var(--accent-blue);line-height:1.5"></div>
+        <div id="crcl-override-note" class="amp-note" style="display:none;border-left-color:var(--accent-blue)"></div>
+        <div id="aki-banner" style="display:none;padding:9px 13px;border-radius:var(--radius-sm);background:color-mix(in srgb, var(--amber) 8%, transparent);border:1px solid color-mix(in srgb, var(--amber) 30%, transparent);font-size:var(--fs-xs);line-height:1.5;color:var(--amber)"></div>
       </div>
     </div>
 
@@ -3909,10 +3957,10 @@
     <div id="section-trough-shared">
     <hr class="section-divider">
 
-    <!-- Model Selection -->
-    <div>
-      <h2 class="form-h2">PK model</h2>
-      <div style="display:flex;flex-direction:column;gap:10px">
+    <!-- Model Selection — folded (v4.3.0, D39): the summary names the clearance and volume models in use -->
+    <details class="form-fold fold-section" id="t-fold-model">
+      <summary><h2 class="form-h2">PK model</h2><span class="fold-gist" id="t-fold-model-gist">Clearance VancoPK · volume VancoPK · the defaults</span></summary>
+      <div class="fold-body">
         <div class="field-group">
           <label class="field-label" for="cl-model">Clearance model</label>
           <select id="cl-model" data-onchange="k30">
@@ -3934,7 +3982,7 @@
         </div>
         <div id="model-info-box" class="model-info-box"></div>
       </div>
-    </div>
+    </details>
 
     <hr class="section-divider">
 
@@ -3970,7 +4018,9 @@
 
     <!-- Saved profiles — one store, both modules; at the foot of the column, where saving happens (D24) -->
     <div class="profile-section" data-enter-scope>
-      <h2 class="form-h2" style="margin:0">Saved profiles</h2>
+      <!-- Folded (v4.3.0, D39): the summary counts the profiles saved -->
+      <details class="form-fold fold-section" id="t-fold-profiles">
+      <summary><h2 class="form-h2">Saved profiles</h2><span class="fold-gist profile-fold-gist" id="t-fold-profiles-gist">none saved</span></summary>
       <div class="profile-save-row">
         <input type="text" class="profile-label-input" aria-label="Profile label" placeholder="Label (e.g., 74M AKI Day 3)" maxlength="60">
         <button class="profile-save-btn" data-onclick="k37" data-enter-default>Save</button>
@@ -3981,6 +4031,7 @@
       <div class="profile-privacy-note">
         Profiles are stored in this browser only (localStorage). Use de-identified labels — do not enter patient names, MRNs, or other PHI.
       </div>
+      </details>
     </div>
 
     <!-- The run action, pinned at the column's foot from 1001 px (D24) -->
@@ -4026,7 +4077,9 @@
   <!-- ─── LEFT PANEL ─── -->
   <div class="panel-left">
 
-    <!-- Header + model selector -->
+    <!-- Header + model selector. From 1001 px .panel-head is display: contents (the title and the Clear row as before);
+         below it the two share a row (v4.3.0, D39). -->
+    <div class="panel-head">
     <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div>
         <h2 class="form-h2 form-h2-major" style="margin-bottom:4px">Bayesian precision dosing</h2>
@@ -4034,6 +4087,7 @@
       </div>
     </div>
     <div class="panel-tools"><span class="undo-line" id="undo-auc" aria-live="polite"></span><button type="button" class="text-action" data-onclick="k48">Clear all fields</button></div>
+    </div>
 
 
 
@@ -4134,25 +4188,27 @@
         </div>
         <div id="b-crcl-result" style="display:none;font-family:var(--font-num);font-size:var(--fs-sm);color:var(--accent-amber)"></div>
         <div id="b-goti-scr-note" style="display:none;font-size:var(--fs-xs);color:var(--accent-amber);font-style:italic"></div>
-        <p class="field-hint">Cockcroft-Gault · AdjBW auto if TBW &gt;20% above IBW · Used as fallback if no serial SCr entries below</p>
+        <!-- Serial SCr (Phase 2C), folded (v4.3.0, D39): the summary counts the readings and names the latest. The trend
+             it drives (AKI, recovery) stays outside. -->
+        <details class="form-fold" id="b-fold-scr">
+          <summary>Serial SCr — time-varying renal function<span class="fold-gist" id="b-fold-scr-gist">none entered</span></summary>
+          <div class="fold-body">
+            <p class="field-hint">Cockcroft-Gault · AdjBW auto if TBW &gt;20% above IBW · Used as fallback if no serial SCr entries below</p>
+            <div>
+              <div class="course-table-wrap">
+                <table class="course-table">
+                  <tbody id="b-scr-tbody">
+                    <tr><td colspan="3" class="course-empty-msg">No SCr entries — Bayesian uses baseline SCr above</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <button class="course-add-btn" data-onclick="k42">+ Add SCr</button>
+              <p class="field-hint" style="margin-top:6px"><span id="b-scr-help">When entries are present, the dose is sized at the most recent SCr (on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws); the result says so when it differs by 0.3 mg/dL or more from the one nearest the last dose.</span> Enables AKI/recovery trend detection.</p>
+            </div>
+          </div>
+        </details>
+        <div id="b-scr-trend-display" style="display:none"></div>
       </div>
-    </div>
-
-    <!-- Serial SCr Timeline (Phase 2C) -->
-    <div style="margin-top:14px">
-      <h3 class="form-h3">
-        Serial SCr — time-varying renal function <span class="form-h-aside">(optional)</span>
-      </h3>
-      <div class="course-table-wrap">
-        <table class="course-table">
-          <tbody id="b-scr-tbody">
-            <tr><td colspan="3" class="course-empty-msg">No SCr entries — Bayesian uses baseline SCr above</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <button class="course-add-btn" data-onclick="k42">+ Add SCr</button>
-      <p class="field-hint" style="margin-top:6px"><span id="b-scr-help">When entries are present, the dose is sized at the most recent SCr (on Buelga and Hughes clearance also follows each earlier SCr, interpolated between draws); the result says so when it differs by 0.3 mg/dL or more from the one nearest the last dose.</span> Enables AKI/recovery trend detection.</p>
-      <div id="b-scr-trend-display" style="display:none;margin-top:8px"></div>
     </div>
 
     <hr class="section-divider">
@@ -4192,17 +4248,6 @@
       </label>
       <span style="font-size:var(--fs-xs);color:var(--text-muted)">(favors 2-comp Goti model)</span>
     </div>
-    <details class="scope-flags" id="b-scope">
-      <summary>Outside the models' populations</summary>
-      <p class="scope-note">None of the models was built in these patients. Ticked, the answer says so; the dose is not changed.</p>
-      <div class="scope-grid">
-        <label><input type="checkbox" id="b-scope-pregnancy"> Pregnancy</label>
-        <label><input type="checkbox" id="b-scope-ecmo"> ECMO or other extracorporeal circulation</label>
-        <label><input type="checkbox" id="b-scope-burns"> Major burns</label>
-        <label><input type="checkbox" id="b-scope-cf"> Cystic fibrosis</label>
-        <label><input type="checkbox" id="b-scope-fluid"> Rapidly changing fluid status</label>
-      </div>
-    </details>
     <div id="b-model-rec-banner" style="display:none"></div>
     </div>
 
@@ -4222,35 +4267,9 @@
             </tbody>
           </table>
         </div>
-        <button class="course-add-btn" data-onclick="k43">+ Add dose</button>
-        <button class="course-add-btn" data-onclick="k120">+ Add infusion</button>
-        <p class="field-hint">A continuous infusion is entered as its bags or rate periods: amount over hours (up to 24), each starting when the last ends. "+ Add infusion" adds the next one.</p>
-
-        <!-- Clinician override for the detected regimen.
-             Affects PROJECTIONS and recommendation comparisons only. It never
-             alters the administration times used for Bayesian fitting. -->
-        <div class="field-group" style="margin-top:12px">
-          <label class="field-label" for="b-regimen-override">Current intended regimen</label>
-          <select id="b-regimen-override" data-onchange="k44">
-            <option value="auto" selected>Auto-detect from dose history</option>
-            <option value="6">q6h</option>
-            <option value="8">q8h</option>
-            <option value="12">q12h</option>
-            <option value="18">q18h</option>
-            <option value="24">q24h</option>
-            <option value="36">q36h</option>
-            <option value="48">q48h</option>
-            <option value="custom">Custom…</option>
-          </select>
-          <div id="b-regimen-custom-wrap" style="display:none;margin-top:6px">
-            <label class="sr-only" for="b-regimen-custom">Custom dosing interval, hours</label>
-            <div class="input-row">
-              <input type="number" id="b-regimen-custom" placeholder="—" min="4" max="72" step="0.5"
-                     data-oninput="k45">
-              <span class="unit-badge">h</span>
-            </div>
-          </div>
-          <p class="field-hint" id="b-regimen-detected" style="margin-top:4px">Detection runs when you calculate.</p>
+        <div class="course-add-row">
+          <button class="course-add-btn" data-onclick="k43">+ Add dose</button>
+          <button class="course-add-btn" data-onclick="k120">+ Add infusion</button>
         </div>
       </div>
 
@@ -4265,7 +4284,6 @@
           </table>
         </div>
         <button class="course-add-btn" data-onclick="k46">+ Add level</button>
-        <p class="field-hint" style="margin-top:6px">Levels can be drawn at any time point (not restricted to trough). A further level narrows the AUC uncertainty when it adds information: one at the other end of the interval from those drawn, or once the course nears steady state.</p>
       </div>
 
       <!-- Sessions (D15; typed D28): shown for Goti-HD on haemodialysis, on any tile under hybrid, or whenever a row
@@ -4296,6 +4314,42 @@
         </details>
         <p class="field-hint" id="b-hd-hint" style="margin-top:6px">Past and planned sessions, as start and length. They place each level against dialysis and mark the chart; they do not change the fit — Goti-HD averages dialysis over the whole course. Add the next planned session to read the pre-HD level.</p>
       </div>
+
+      <!-- How the course is read, folded (v4.3.0, D39): the current intended regimen (an override the summary names
+           when set) and the notes on entering infusions and levels. -->
+      <details class="form-fold" id="b-fold-course">
+        <summary>How the course is read<span class="fold-gist" id="b-fold-course-gist">current regimen detected from the doses</span></summary>
+        <div class="fold-body">
+        <!-- Clinician override for the detected regimen.
+             Affects PROJECTIONS and recommendation comparisons only. It never
+             alters the administration times used for Bayesian fitting. -->
+        <div class="field-group">
+          <label class="field-label" for="b-regimen-override">Current intended regimen</label>
+          <select id="b-regimen-override" data-onchange="k44">
+            <option value="auto" selected>Auto-detect from dose history</option>
+            <option value="6">q6h</option>
+            <option value="8">q8h</option>
+            <option value="12">q12h</option>
+            <option value="18">q18h</option>
+            <option value="24">q24h</option>
+            <option value="36">q36h</option>
+            <option value="48">q48h</option>
+            <option value="custom">Custom…</option>
+          </select>
+          <div id="b-regimen-custom-wrap" style="display:none;margin-top:6px">
+            <label class="sr-only" for="b-regimen-custom">Custom dosing interval, hours</label>
+            <div class="input-row">
+              <input type="number" id="b-regimen-custom" placeholder="—" min="4" max="72" step="0.5"
+                     data-oninput="k45">
+              <span class="unit-badge">h</span>
+            </div>
+          </div>
+          <p class="field-hint" id="b-regimen-detected" style="margin-top:4px">Detection runs when you calculate.</p>
+        </div>
+        <p class="field-hint">A continuous infusion is entered as its bags or rate periods: amount over hours (up to 24), each starting when the last ends. "+ Add infusion" adds the next one.</p>
+        <p class="field-hint">Levels can be drawn at any time point (not restricted to trough). A further level narrows the AUC uncertainty when it adds information: one at the other end of the interval from those drawn, or once the course nears steady state.</p>
+        </div>
+      </details>
     </div>
 
     <hr class="section-divider">
@@ -4312,15 +4366,7 @@
               <span class="unit-badge">mg·h/L</span>
             </div>
           </div>
-          <div class="field-group">
-            <label class="field-label" for="b-mic">MIC</label>
-            <div class="input-row">
-              <input type="number" id="b-mic" value="1" min="0.5" max="2" step="0.5">
-              <span class="unit-badge">mg/L</span>
-            </div>
-          </div>
         </div>
-        <p class="field-hint">ASHP/IDSA 2020: AUC₂₄ 400–600 mg·h/L · AUC/MIC ≥ 400 at MIC 1 mg/L</p>
         <div class="field-group">
           <span class="field-label" id="b-ci-label">Dosing</span>
           <div class="toggle-group ci-switch" role="group" aria-labelledby="b-ci-label">
@@ -4329,12 +4375,40 @@
           </div>
           <p class="field-hint" id="b-ci-hint" aria-live="polite">Set from the course when you run: Continuous when it ends in an infusion running round the clock, else Intermittent.</p>
         </div>
+        <!-- MIC and the scope flags, folded (v4.3.0, D39; the flags were in the Model section): the summary always
+             names the MIC, and every flag ticked -->
+        <details class="form-fold" id="b-fold-target">
+          <summary>More about the target<span class="fold-gist" id="b-fold-target-gist">MIC 1 mg/L · no scope flags</span></summary>
+          <div class="fold-body">
+            <p class="field-hint">ASHP/IDSA 2020: AUC₂₄ 400–600 mg·h/L · AUC/MIC ≥ 400 at MIC 1 mg/L</p>
+            <div class="field-group">
+              <label class="field-label" for="b-mic">MIC</label>
+              <div class="input-row">
+                <input type="number" id="b-mic" value="1" min="0.5" max="2" step="0.5">
+                <span class="unit-badge">mg/L</span>
+              </div>
+            </div>
+            <div class="scope-flags" id="b-scope" role="group" aria-labelledby="b-scope-label">
+              <h3 class="form-h3" id="b-scope-label">Outside the models' populations</h3>
+              <p class="scope-note">None of the models was built in these patients. Ticked, the answer says so; the dose is not changed.</p>
+              <div class="scope-grid">
+                <label><input type="checkbox" id="b-scope-pregnancy"> Pregnancy</label>
+                <label><input type="checkbox" id="b-scope-ecmo"> ECMO or other extracorporeal circulation</label>
+                <label><input type="checkbox" id="b-scope-burns"> Major burns</label>
+                <label><input type="checkbox" id="b-scope-cf"> Cystic fibrosis</label>
+                <label><input type="checkbox" id="b-scope-fluid"> Rapidly changing fluid status</label>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
     <!-- Saved profiles — one store, both modules; at the foot of the column, where saving happens (D24) -->
     <div class="profile-section" data-enter-scope>
-      <h2 class="form-h2" style="margin:0">Saved profiles</h2>
+      <!-- Folded (v4.3.0, D39): the summary counts the profiles saved -->
+      <details class="form-fold fold-section" id="b-fold-profiles">
+      <summary><h2 class="form-h2">Saved profiles</h2><span class="fold-gist profile-fold-gist" id="b-fold-profiles-gist">none saved</span></summary>
       <div class="profile-save-row">
         <input type="text" class="profile-label-input" id="profile-label-input" aria-label="Profile label" placeholder="Label (e.g., 74M AKI Day 3)" maxlength="60">
         <button class="profile-save-btn" data-onclick="k37" data-enter-default>Save</button>
@@ -4345,6 +4419,7 @@
       <div class="profile-privacy-note">
         Profiles are stored in this browser only (localStorage). Use de-identified labels — do not enter patient names, MRNs, or other PHI.
       </div>
+      </details>
     </div>
 
     <!-- The run action, pinned at the column's foot from 1001 px (D24) -->
@@ -4387,7 +4462,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.2.0';
+const APP_VERSION = '4.3.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -4491,7 +4566,6 @@ const __ACT = {
   k78: (el, ev, arg) => { bState.hdGapH = Number(arg); if (bState.result) { renderBayesianResults(bState.result, bState.divergeMsg, bState.levelWarnings, bState.mic, bState.p2c); const b = document.querySelector(`#b-results [data-onclick="k78"][data-arg="${Number(arg)}"]`); if (b) b.focus(); } },   /* HD one-time: assumed gap to the next session (D17) */
   k79: (el, ev, arg) => { const d = (document.getElementById('b-hd-give-date') || {}).value || '', t = (document.getElementById('b-hd-give-time') || {}).value || ''; const h = isClock24(t) && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T${t}`).getTime() / 3600000 : NaN; if (!Number.isFinite(h) && (d || t)) { const msg = document.getElementById('b-hd-give-msg'); if (msg) msg.textContent = 'Use a date and a 24-hour time, e.g. 17:00.'; return; } bState.hdGiveAtH = Number.isFinite(h) ? h : null; if (bState.result) { const nextId = ev && ev.type === 'focusout' && ev.relatedTarget && ev.relatedTarget.id; renderBayesianResults(bState.result, bState.divergeMsg, bState.levelWarnings, bState.mic, bState.p2c); const f = document.getElementById(ev && ev.type === 'focusout' ? (nextId || '') : (el && el.id ? el.id : 'b-hd-give-time')); if (f) f.focus(); } },   /* HD one-time: when the dose will be given (v3.8.0); the date commits on leaving it and focus goes where the user was heading (v3.9.0) */
   k82: (el, ev, arg) => { const d = (document.getElementById('b-first-date') || {}).value || '', t = (document.getElementById('b-first-time') || {}).value || ''; const h = isClock24(t) && /^\d{4}-\d{2}-\d{2}$/.test(d) ? new Date(`${d}T${t}`).getTime() / 3600000 : NaN; const msg = document.getElementById('b-first-msg'); if (!Number.isFinite(h) && (d || t)) { if (msg) msg.textContent = 'Use a date and a 24-hour time, e.g. 12:00.'; return; } if (msg) msg.textContent = ''; bState.firstDoseAtH = Number.isFinite(h) ? h : null; const r = bState.result, out = document.getElementById('b-first-readout'); if (r && r.rec && out) { const plan = firstDosePlan(r, r.rec, r.fitNowH, bState.firstDoseAtH, bState.curRegimen); if (plan) { out.innerHTML = firstDoseReadoutHTML(plan, r.rec, false); const auc = document.getElementById('b-first-auc'); if (auc) auc.innerHTML = firstDayAucHTML(plan); refreshHoldSlots(r, plan); } } refreshProfileGraph(); },   /* first dose of the recommended regimen: readouts + curve only (v3.9.0; one line, v3.11.0; the hold, D26) */
-  k84: (el, ev, arg) => { setCalcMode('pd'); },   /* the PD mode (D23) */
   k85: (el, ev, arg) => { setGoalControl(goalModeOf(el), arg); },   /* a goal preset, PD or CRRT (one control, D28) */
   k86: (el, ev, arg) => { addPdRow('dose'); focusNewRow('pd-dose-tbody'); },
   k87: (el, ev, arg) => { removePdRow('dose', arg); },
@@ -4666,7 +4740,11 @@ function __runAction(key, el, ev, named) {
 }
 function __bindActions() {
   ['click','input','change','keydown','focusout'].forEach(type => {
-    document.addEventListener(type, (ev) => __dispatchAction(type, ev));
+    document.addEventListener(type, (ev) => {
+      __dispatchAction(type, ev);
+      // v4.3.0 (D39): every folded gist follows the form, typed or pressed, whether or not a handler ran.
+      if (type !== 'focusout') { try { syncFormFolds(); } catch (e) { /* display only */ } }
+    });
   });
 }
 // The status line for a handler that failed: plain words, the control's own name, never the
@@ -5076,7 +5154,6 @@ function setCalcMode(mode) {
   document.getElementById('mode-btn-level').classList.toggle('active',        mode === 'level');
   document.getElementById('mode-btn-twolevels').classList.toggle('active',    mode === 'twolevels');
   document.getElementById('mode-btn-randomlevel').classList.toggle('active',  mode === 'randomlevel');
-  document.getElementById('mode-btn-pd').classList.toggle('active',           mode === 'pd');
   document.getElementById('section-regimen-prefs').style.display    = mode === 'initial'      ? '' : 'none';
   document.getElementById('section-current-regimen').style.display  = mode === 'level'        ? '' : 'none';
   document.getElementById('section-drug-level').style.display       = mode === 'level'        ? '' : 'none';
@@ -7377,6 +7454,7 @@ function setUnitPref(kind, value) {
     }
   }
   syncUnitSwitches();
+  syncFormFolds();   // a gist's creatinine in the unit now shown (D39)
   return true;
 }
 function initUnits() {
@@ -10226,6 +10304,7 @@ function clearWithUndo(mod) {
       if (ro && rw) rw.style.display = ro.value === 'custom' ? 'block' : 'none';
       try { syncHdSection(); refreshCourseReadback(); updateScrTrendDisplay(); } catch (e) { /* display only */ }
       updateBayesCrCl();
+      syncFormFolds();   // the restored values in every folded gist (D39)
       focusStatusLine([document.getElementById('undo-auc')], 'Form restored.');
     });
   } else {
@@ -10252,9 +10331,11 @@ function clearWithUndo(mod) {
         pdToggleFields();
       } catch (e) { /* display only */ }
       try { autoWeights(); updateCrCl(); checkAKI(); updateBayesCrCl(); } catch (e) { /* display only */ }
+      syncFormFolds();   // the restored values in every folded gist (D39)
       focusStatusLine([document.getElementById('undo-trough')], 'Form restored.');
     });
   }
+  syncFormFolds();   // the cleared form's gists (D39)
 }
 
 function resetForm() {
@@ -17754,6 +17835,9 @@ function refusalNextLine(nsHold) {
     : nsHold && nsHold.holdCaution ? `${holdCautionWords(nsHold.holdCaution.kind, true).ask}. ` : '';
   return lead + 'Every candidate breached a hard safety limit. Confirm the inputs; if they are right, seek specialist guidance.';
 }
+// A sentence joined after "Then": its first letter in lower case ("Starting regimen …" → "starting regimen …"). The other
+// leads already begin in lower case or with a dose.
+function thenJoined(s) { s = String(s || ''); return s.charAt(0).toLowerCase() + s.slice(1); }
 // What the screen reader hears for a regular AUC Precision answer or a refusal (not HD):
 // the hold first, then the action and regimen, the ceiling
 // caution (I6), the rating, and the answer's own instruction (answerNextSaid).
@@ -17763,7 +17847,9 @@ function bayesAnnouncement(r, rec, conf, plan, alerts) {
     const first = holdSentence(plan);
     // D34: the answer's alerts are heard too (alertsSentence), after the ceiling and hold cautions.
     const ceil = [ceilingCautionText(rec), holdCautionText(plan), alertsSentence(alerts).trim()].filter(Boolean).join(' '), next = answerNextSaid(rec, plan);   // U5: the caution is heard too
-    return `Result: ${first ? `${first} Then ` : ''}${startSentence(r, false, `${rec.action === 'continue' ? 'continue ' : rec.action === 'change' ? `change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ` : ''}${fmtRegimen(rec.dose, rec.tau)}`)}, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
+    const what = startSentence(r, false, `${rec.action === 'continue' ? 'continue ' : rec.action === 'change' ? `change from ${fmtRegimen(rec.current.dose, rec.current.tau)} to ` : ''}${fmtRegimen(rec.dose, rec.tau)}`);
+    // v4.3.0 (D39): after the hold's "Then" a start reads "… Then starting regimen …", in lower case (it led with a capital).
+    return `Result: ${first ? `${first} Then ${thenJoined(what)}` : what}, AUC24 ${rec.auc24.toFixed(0)}, ${conf.level} confidence.`
       + (ceil ? ` ${ceil}` : '') + (next ? ` ${next}` : '');
   }
   const held = rec && rec.noSolution && plan && plan.noSolution ? holdSentence(plan) : '';
@@ -20081,6 +20167,7 @@ function copyProfileConflicts(source) {
     try { if (typeof Event === 'function' && b.dispatchEvent) b.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
   }
   clearFormErrors('profile');
+  syncFormFolds();   // a copied value in a folded gist (D39)
   if (!copied.length) { profileStatus('The two columns already match. Save again.'); return; }
   const list = copied.length > 1 ? `${copied.slice(0, -1).join(', ')} and ${copied[copied.length - 1]}` : copied[0];
   profileStatus(`Copied ${list} to ${to === 'trough' ? 'Trough-Based' : 'AUC Precision'}. Save again to keep the profile.`);
@@ -20371,6 +20458,140 @@ function loadProfileIntoForm(id) {
 
   const titleEl = document.querySelector('#app-shell-bayesian .bayes-model-badge');
   if (titleEl) titleEl.title = `Loaded profile: ${entry.label}`;
+  syncFormFolds();   // the loaded patient in every folded gist (D39); a case import loads through here
+}
+
+// ─── v4.3.0 (D39): the input column's optional settings, folded ─────────────
+// Each group of optional inputs is one closed disclosure (details.form-fold). Its gist names every value inside it that
+// differs from its default, or says none is set, so a folded setting that changes an answer is always in sight. Every
+// input inside a fold is listed here: `inputs` are read for the gist (a unit host stands for its visible field), `other`
+// names by class the controls that are not settings (the profile label, the case-file picker), and `rows` the classes of
+// the fields in rows a fold's table builds (the serial creatinine). SUITE 57 parses each
+// fold's markup and fails when an input sits in it without an entry. Presentation only: the gists read the form, never
+// the engine, and change nothing. Open or closed is per visit (call), never stored.
+const FORM_FOLDS = [
+  { id: 't-fold-amp',      gist: 'ampFoldGist',      inputs: ['amp-enabled'], other: [] },
+  { id: 't-fold-renal',    gist: 'renalFoldGist',    inputs: ['cysc', 'dosing-wt', 'crcl-override-on', 'crcl-override-val', 'scr-baseline', 'aki-manual'], other: [] },
+  { id: 't-fold-model',    gist: 'modelFoldGist',    inputs: ['cl-model', 'vd-model'], other: [] },
+  { id: 't-fold-profiles', gist: 'profilesFoldGist', inputs: [], other: ['profile-label-input', 'profile-import-input'] },
+  { id: 'b-fold-scr',      gist: 'scrFoldGist',      inputs: [], rows: ['b-scr-u', 'b-scr-val', 'b-scr-date', 'b-scr-time'], other: [] },
+  { id: 'b-fold-course',   gist: 'courseFoldGist',   inputs: ['b-regimen-override', 'b-regimen-custom'], other: [] },
+  { id: 'b-fold-target',   gist: 'targetFoldGist',   inputs: ['b-mic', 'b-scope-pregnancy', 'b-scope-ecmo', 'b-scope-burns', 'b-scope-cf', 'b-scope-fluid'], other: [] },
+  { id: 'b-fold-profiles', gist: 'profilesFoldGist', inputs: [], other: ['profile-label-input', 'profile-import-input'] },
+];
+// The Trough PK model's names, display only (the select's values; an unknown value is named as it is, never dropped).
+const TROUGH_CL_MODEL_NAMES = { vancopk: 'VancoPK', matzke: 'Matzke', buelga: 'Buelga', bauer: 'Bauer' };
+const TROUGH_VD_MODEL_NAMES = { vancopk: 'VancoPK', buelga: 'Buelga', bauer: 'Bauer', matzke: 'Matzke (CrCl split)', matzke_pooled: 'Matzke (pooled)' };
+const TROUGH_MODEL_DEFAULT = 'vancopk';   // the markup's selected option for both selects (SUITE 57 checks it)
+const MIC_DEFAULT_TEXT = '1';             // the markup's value for #b-mic (SUITE 57 checks it)
+const foldText = (v) => String(v == null ? '' : v).trim();
+// Each gist: { text, set } from the values its fold holds; set is true when any differs from its default.
+function renalFoldGist(v) {
+  const parts = [];
+  if (foldText(v.cysc)) parts.push(`Cystatin C ${foldText(v.cysc)} mg/L`);
+  if (foldText(v.dosingWt) && v.dosingWt !== 'auto') parts.push(`CrCl weight ${foldText(v.dosingWt)}`);
+  if (v.overrideOn) parts.push(v.overrideApplied ? `CrCl override ${foldText(v.overrideVal)} mL/min` : 'CrCl override ticked, not applied');
+  if (foldText(v.baseline)) parts.push(`Baseline SCr ${foldText(v.baseline)} ${foldText(v.baselineUnit)}`.trim());
+  if (v.aki) parts.push('Known AKI');
+  return parts.length ? { text: parts.join(' · '), set: true } : { text: 'none set', set: false };
+}
+function modelFoldGist(v) {
+  const cl = TROUGH_CL_MODEL_NAMES[v.cl] || foldText(v.cl) || 'none', vd = TROUGH_VD_MODEL_NAMES[v.vd] || foldText(v.vd) || 'none';
+  const dflt = v.cl === TROUGH_MODEL_DEFAULT && v.vd === TROUGH_MODEL_DEFAULT;
+  return { text: `Clearance ${cl} · volume ${vd}${dflt ? ' · the defaults' : ''}`, set: !dflt };
+}
+// An empty MIC is read as 1 mg/L where the answer reads it (runBayesian: parseFloat(…) || 1), and the gist says so.
+function targetFoldGist(v) {
+  const mic = foldText(v.mic), flags = (v.flags || []).map(k => (SCOPE_FLAGS.find(f => f.key === k) || { label: k }).label);
+  return { text: `${mic ? `MIC ${mic} mg/L` : 'MIC not entered, read as 1 mg/L'} · ${flags.length ? flags.join(', ') : 'no scope flags'}`,
+    set: mic !== MIC_DEFAULT_TEXT || flags.length > 0 };
+}
+function ampFoldGist(v) {
+  const chosen = (v.chosen || []).filter(Boolean);
+  return chosen.length ? { text: chosen.join(' · '), set: true } : { text: 'none', set: false };
+}
+// Serial SCr: the rows entered and the most recent complete reading, as typed, in the unit shown.
+function scrFoldGist(v) {
+  const n = v.rows > 0 ? v.rows : 0;
+  if (!n) return { text: 'none entered', set: false };
+  const last = v.latest;
+  return { text: `${n} ${n === 1 ? 'row' : 'rows'}${last ? ` · latest ${foldText(last.value)} ${foldText(last.unit)} (${foldText(last.when)})` : ' · no complete reading'}`, set: true };
+}
+// The current intended regimen: detected from the doses (the default) or the interval set (an override).
+function courseFoldGist(v) {
+  const o = foldText(v.override) || 'auto';
+  if (o === 'auto') return { text: 'current regimen detected from the doses', set: false };
+  if (o === 'custom') return { text: foldText(v.custom) ? `current regimen set to every ${foldText(v.custom)} h` : 'current regimen set to custom, no interval entered', set: true };
+  return { text: `current regimen set to q${o}h`, set: true };
+}
+function profilesFoldGist(v) {
+  const n = v && v.count > 0 ? v.count : 0;
+  return n ? { text: `${n} saved`, set: false } : { text: 'none saved', set: false };
+}
+// The values each fold's gist reads, from the form (and, for amputation, the chosen segments; for profiles, the count).
+function foldValues(id) {
+  const el = (x) => document.getElementById(x) || {};
+  if (id === 't-fold-renal') {
+    const unit = document.querySelector('#t-fold-renal [data-unit-badge]');
+    return { cysc: el('cysc').value, dosingWt: el('dosing-wt').value, overrideOn: !!el('crcl-override-on').checked,
+      overrideVal: el('crcl-override-val').value, overrideApplied: !!(crclOverride.on && crclOverride.value > 0),
+      baseline: el('scr-baseline-u').value, baselineUnit: unit ? unit.textContent : '', aki: !!el('aki-manual').checked };
+  }
+  if (id === 't-fold-model') return { cl: el('cl-model').value, vd: el('vd-model').value };
+  if (id === 'b-fold-target') return { mic: el('b-mic').value, flags: readScopeFlags() };
+  if (id === 'b-fold-course') return { override: el('b-regimen-override').value, custom: el('b-regimen-custom').value };
+  if (id === 'b-fold-scr') {
+    const rows = [...document.querySelectorAll('[id^="b-scr-row-"]')];
+    let latest = null, latestT = -Infinity;
+    rows.forEach(row => {
+      const q = (c) => ((row.querySelector(c) || {}).value || '').trim();
+      const value = q('.b-scr-u'), date = q('.b-scr-date'), time = q('.b-scr-time');
+      const t = value && date && time ? new Date(`${date}T${time}`).getTime() : NaN;
+      if (Number.isFinite(t) && t > latestT) { latestT = t; latest = { value, unit: scrUnit(), when: `${date} ${time}` }; }
+    });
+    return { rows: rows.length, latest };
+  }
+  if (id === 't-fold-amp') {
+    return { chosen: el('amp-enabled').checked ? AMP_LIMBS.filter(l => ampState[l.key]).map(l => {
+      const lvl = AMPUTATION_LEVELS.find(x => x.key === ampState[l.key] && x.limb === l.limb);
+      return lvl ? `${l.label}: ${lvl.label}` : `${l.label}: ${ampState[l.key]}`;
+    }) : [] };
+  }
+  return {};
+}
+const FOLD_GISTS = { renalFoldGist, modelFoldGist, targetFoldGist, ampFoldGist, scrFoldGist, courseFoldGist, profilesFoldGist };
+function writeFoldGist(id, g) {
+  const out = document.getElementById(id + '-gist');
+  if (!out || !g) return;
+  out.textContent = g.text;
+  if (out.classList) out.classList.toggle('is-set', !!g.set);
+}
+// Every gist but the profiles' (renderProfileList writes those, with the count it has just read). Run after every
+// delegated click, input, change and key, and by name after a profile load, Clear, Undo, a copy across, an import
+// (through the load) and a unit switch: a value written by code fires no event.
+function syncFormFolds() {
+  if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+  FORM_FOLDS.forEach(f => {
+    if (f.gist === 'profilesFoldGist') return;
+    try { writeFoldGist(f.id, FOLD_GISTS[f.gist](foldValues(f.id))); }
+    catch (e) { if (typeof console !== 'undefined') console.error('fold summary failed', f.id, e); }
+  });
+}
+function syncProfileFolds(count) {
+  if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') return;
+  FORM_FOLDS.filter(f => f.gist === 'profilesFoldGist').forEach(f => writeFoldGist(f.id, profilesFoldGist({ count })));
+}
+// A refusal's field inside a closed fold (D39): every closed disclosure around it opens, innermost first, so the error
+// link can focus it. Returns the disclosures it opened.
+function openFoldsAround(el) {
+  const opened = [];
+  let d = el && typeof el.closest === 'function' ? el.closest('details') : null;
+  while (d) {
+    if (!d.open) { d.open = true; opened.push(d); }
+    const up = d.parentElement;
+    d = up && typeof up.closest === 'function' ? up.closest('details') : null;
+  }
+  return opened;
 }
 
 function renderProfileList() {
@@ -20383,6 +20604,7 @@ function renderProfileList() {
   // Delete all is offered whenever the store holds anything, readable or not (the unreadable are not listed).
   const delAll = (profiles.length || profileReadProblems) && !profileStoreLocked
     ? '<div class="profile-all"><button type="button" class="text-action" data-onclick="k100">Delete all profiles</button></div>' : '';
+  syncProfileFolds(profiles.length);   // the folded section's gist counts them (D39)
   if (!profiles.length) {
     wraps.forEach(w => { w.innerHTML = '<div class="profile-empty-msg">No saved profiles yet.</div>' + delAll; });
     return;
@@ -20924,6 +21146,7 @@ if (typeof window !== 'undefined' && typeof window.addEventListener === 'functio
 updateModelInfo();
 applyDoseFieldLimits();
 renderProfileList();
+syncFormFolds();
 updatePrintFabVisibility();
 
 // ── design track A: forms & accessibility — insert this track's helpers below this line ──
@@ -21120,6 +21343,9 @@ function formTargets(spec) {
     if (!out.focus && c.focus) out.focus = c.focus;
     if (c.mark && out.marks.indexOf(c.mark) < 0) out.marks.push(c.mark);
   });
+  // v4.3.0 (D39): a field inside a closed fold is shown before it is named: each disclosure around the field (and around
+  // every marked control) opens, so the error link focuses it and the mark is in sight.
+  out.opened = [out.focus].concat(out.marks).reduce((acc, el) => acc.concat(openFoldsAround(el)), []);
   return out;
 }
 function markFormInvalid(run, el, describedBy) {
@@ -21218,6 +21444,7 @@ function showProfileError(run, msgs, specs, opts) {
     field = section.querySelector('.profile-label-input');
   }
   run.targets = [field];
+  openFoldsAround(field);   // the profiles' fold (D39)
   if (field) markFormInvalid(run, field, 'fe-profile-0');
   const row = section.querySelector('.profile-save-row');
   // One delegated action under the messages, when the refusal offers one (R19).
@@ -21244,6 +21471,7 @@ function focusFormTarget(arg) {
   const run = formRuns[parts[0]];
   const el = run && run.targets[Number(parts[1])];
   if (!el || typeof el.focus !== 'function') return;
+  openFoldsAround(el);   // closed again since the refusal (D39): open before focusing
   try { el.scrollIntoView({ behavior: formReducedMotion() ? 'auto' : 'smooth', block: 'center' }); } catch (e) {}
   try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
 }
