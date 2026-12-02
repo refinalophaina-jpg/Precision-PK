@@ -3970,7 +3970,7 @@ clinical gap; DoseMeRx and InsightRX already vary clearance over time.
 9. **The Models comparison fits each model on its own schedule.** So a Goti fit, unchanged itself, can read a different
    confidence label when two readings are entered, because the Buelga row beside it now follows Buelga's schedule and the
    spread moves (SUITE 54.4 found and pins it: the Goti fit and regimen are identical, the label and the Models alert may
-   differ). Open for the user.
+   differ). **Accepted by the user 2026-12-02** ("that's acceptable"): the label may differ; no change.
 10. **Two readings at the same minute:** the later entered holds (as `selectEffectiveScr`).
 11. **`CL_SCHED_SUBSTEP_H` = 0.25 h**, named as numerical (integration mechanics, like `PD_K_FLOOR`), not a preference: it
     orders nothing. Against RK4 of the linearly varying ODEs the error is 4.1e-5 relative at 0.25 h and 1.0e-5 at
@@ -4112,7 +4112,7 @@ Nothing was tuned to these tables; the seeds and designs are the first ones run.
 ### Open for the user
 
 - **U25 or R124**: the step you chose, or interpolation between draws (the tables above).
-- **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9).
+- **Goti** keeps the most recent creatinine; whether its confidence label should read the Buelga row's schedule (call 9: accepted by the user 2026-12-02, no change).
 - The project's mixed Rybak numbering (above).
 
 ## D37 — Continuous infusion in AUC Precision (2026-12-01, v4.1.0)
@@ -4609,8 +4609,8 @@ the v4.3.0 hand-over listed its deferred minors. No dose, default, id or engine 
    as unreachable; 58.1, the browser check and mutant R15-5 pin the refusal instead, so the question returns if a height
    ever becomes optional.
 
-Still open for the user (not a defect): Goti's confidence label in the Models comparison with two dated creatinine
-readings (D36 call 9).
+Goti's confidence label in the Models comparison with two dated creatinine readings (D36 call 9): accepted by the user
+on 2026-12-02 as it stands.
 
 ### Evidence
 
