@@ -2401,10 +2401,10 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(fitBandFor(9).key    === 'substantial', 'far out');
   });
 
-  test('every fit band carries clinical wording, and the worst two carry an action', ()=>{
+  test('every fit band carries a label and a degree, and the worst two carry an action', ()=>{
     for (const b of K.FIT_BANDS) {
-      assert(b.clinical && b.clinical.length > 20, `${b.key} has no clinical sentence`);
-      assert(b.verdict && b.label, `${b.key} is missing verdict or label`);
+      // v4.4.0 (D41): the clinical sentence is fitInterpretation's, from the band's degree; the verdict line is gone.
+      assert(b.label && (b.key === 'close' || /^(modestly|substantially)$/.test(b.degree)), `${b.key} is missing its label or degree`);
       if (b.key !== 'close') assert(b.action && b.action.length > 20,
         `${b.key} must say what to do about it`);
     }
@@ -2615,7 +2615,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       assert(script.includes(t), `legend is missing "${t}"`);
     }
     assert(!/Individual \(Bayesian\)/.test(script), '"Individual (Bayesian)" is back');
-    assert(/class="posterior-note"/.test(script), 'the shrinkage explainer is missing');
+    assert(/class="ev-note posterior-note"/.test(script), 'the shrinkage explainer is missing');
     assert(/shrinkage/i.test(script), 'the explainer must name shrinkage');
   });
 }
@@ -3228,7 +3228,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
   test('fit panel: no unconditional "probably higher/lower"; identifiability only at one level', ()=>{
     assert(!/true exposure is probably/.test(code), 'directional claim must be conditional');
-    assert(/\(r\.levels \|\| \[\]\)\.length === 1 \? `<br><strong>With one level, CL and V are not separately identifiable/.test(code), 'one-level sentence must be gated');
+    assert(/if \(\(r\.levels \|\| \[\]\)\.length === 1\) adv \+= `<p class="ev-note"><strong>With one level, CL and V are not separately identifiable/.test(code), 'one-level sentence must be gated');
   });
   test('next-level panel does not contradict the optimizer\'s rounding grace', ()=>{
     // CL 3.3, Q24H: one 250 mg step = 75.8 AUC; 378.8 is inside half a step of 400
@@ -5858,7 +5858,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-3])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-4])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6073,7 +6073,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-3])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-4])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9444,7 +9444,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-4])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11306,7 +11306,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-3])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-4])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11515,7 +11515,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-3])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-4])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11651,7 +11651,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-3])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-4])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11741,7 +11741,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-3])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-4])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11842,7 +11842,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-3])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-4])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11914,7 +11914,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-3])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-4])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11946,7 +11946,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-3])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-4])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12007,7 +12007,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-3])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-4])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12280,7 +12280,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-3])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-4])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12676,7 +12676,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-3]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-4]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12966,7 +12966,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[1-3]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-3]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-4]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-4]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13217,7 +13217,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
-    assert(/const APP_VERSION = '4\.[23]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[23]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[23]\.\d+</.test(src56), 'v4.2.0 or its successor');
+    assert(/const APP_VERSION = '4\.[2-4]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-4]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-4]\.\d+</.test(src56), 'v4.2.0 or its successor');
   });
 }
 
@@ -13434,7 +13434,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.3\.\d+';/.test(src57) && /Vancomycin TDM v4\.3\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.3\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+    assert(/const APP_VERSION = '4\.[34]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[34]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[34]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
   });
 }
 
@@ -13480,8 +13480,163 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.calc-mode-bar \{ flex-wrap: wrap; \}/.test(src58) && /@media \(max-width: 420px\) \{\s*\n\s*\.calc-mode-bar \{ display: grid; grid-template-columns: 1fr 1fr; \}/.test(src58), 'the scenario bar keeps its rules');
   });
 
-  test('58.5 the version is v4.3.1', () => {
-    assert(/const APP_VERSION = '4\.3\.1';/.test(src58) && /Vancomycin TDM v4\.3\.1</.test(src58) && /Clinical Pharmacist Tool · v4\.3\.1</.test(src58), 'v4.3.1');
+  test('58.5 the version is v4.3.1 or its successor (v4.4.0)', () => {
+    assert(/const APP_VERSION = '4\.(3\.1|4\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|4\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|4\.\d+)</.test(src58), 'v4.3.1 or its successor');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 59 — v4.4.0 (D41): Fit vs measured leads with the clinical reading. The user's review (2026-12-02) of a one-level
+// Goti case: what happened, whether it matters and what to do come first; the mechanics sit in a closed "Advanced PK
+// explanation". Wording only. The case is the review's, with fictional values: 39 M, 102.3 kg, 167.6 cm, SCr 0.9, Goti,
+// 2.5 g then 1 g q12h x 2, one level 35.5 h after the first dose (11.2 h after the third started). On this build the
+// review's 20.3 mg/L sits +0.6 σ from the fit (the review's screen read +1.25 σ; its infusion times are not known), so the
+// level that misses is 30 mg/L, and 59.10 reads 20.3 as the close fit it is here.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 59 — v4.4.0: Fit vs measured, clinical reading first');
+  console.log(`${'─'.repeat(60)}`);
+  const fn59 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src59 = fs.readFileSync(htmlPath, 'utf8');
+  const script59 = src59.match(/<script>([\s\S]*?)<\/script>/)[1];
+  // One fictional patient through runBayesian and the render, as SUITE 44's fit44, with a dose list of its own.
+  const memo59 = {};
+  const case59 = (conc = 30) => memo59[conc] || (memo59[conc] = (() => {
+    const H = 3600000, nowH = Date.now() / H, t0 = nowH - 35.6;
+    const tinf = (mg) => fn59('autoTinf')(mg);
+    const doses = [[2500, 0], [1000, 12], [1000, 24.3]].map(([mg, at], i) => ({ mg, tinfH: tinf(mg), timeH: t0 + at, row: String(i + 1) }));
+    const levels = [{ conc, timeH: t0 + 35.5, row: '1', label: 'x' }];
+    const vals = { 'b-age': '39', 'b-tbw': '102.3', 'b-height': '167.6', 'b-scr': '0.9', 'b-auc-target': '450', 'b-mic': '1' };
+    const els = {};
+    const el = (id) => els[id] || (els[id] = { id, value: vals[id] || '', textContent: '', innerHTML: '', checked: false, style: {}, dataset: {},
+      classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, setAttribute() {}, getAttribute() { return null; },
+      removeAttribute() {}, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, appendChild() {}, scrollIntoView() {} });
+    const keep = {}; ['parseBayesCourse', 'showFormErrors', 'beginFormRun', 'readSerialScrChecked', 'setTimeout', 'announceResult'].forEach(n => keep[n] = sandbox[n]);
+    const prevDoc = sandbox.document;
+    vm.runInContext(`globalThis.__b59 = Object.assign({}, bState); bState.sex = 'M'; bState.model = 'goti'; bState.dial = false; bState.result = null; bState.firstDoseAtH = null;`, sandbox);
+    sandbox.document = { getElementById: el, querySelector: () => null, querySelectorAll: () => [], createElement: () => el('_new') };
+    sandbox.beginFormRun = () => {};
+    sandbox.readSerialScrChecked = () => ({ errors: [], readings: [] });
+    sandbox.parseBayesCourse = () => ({ doses, levels, sessions: [], errors: [] });
+    let errs = null; sandbox.showFormErrors = (x, m) => { errs = [].concat(m); };
+    sandbox.setTimeout = () => 0; sandbox.announceResult = () => {};
+    let threw = null;
+    try { sandbox.runBayesian(); } catch (e) { threw = e; }
+    const r = vm.runInContext('bState.result', sandbox);
+    const ctx = vm.runInContext('bState.nextCtx', sandbox);
+    Object.assign(sandbox, keep); sandbox.document = prevDoc;
+    vm.runInContext('bState = globalThis.__b59; delete globalThis.__b59;', sandbox);
+    assert(!errs && r && r.rec, `the fit ran: ${JSON.stringify(errs)} ${threw && threw.message}`);
+    const html = (els['b-results'] || {}).innerHTML || '';
+    const fit = html.slice(html.indexOf('<details class="ev" id="ev-fit"'));
+    const sec = fit.slice(0, fit.indexOf('</details>', fit.indexOf('<details class="ev-adv"')) + 10);
+    const txt = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ').trim();
+    const next = (html.match(/<p class="vx-next"><span class="vx-k">Next<\/span> ([\s\S]*?)<\/p>/) || [])[1] || '';
+    return { r, ctx, html, sec, txt, next };
+  })());
+
+  test('59.1 the review\'s case: the closed line says the level ran high and the rating (choice (a)); the section stays closed', () => {
+    const { sec, txt, ctx } = case59();
+    assert(ctx && ctx.fd && ctx.fd.worst.resid > 0 && Math.abs(ctx.fd.worst.sigma) >= 1, `the case misses high by 1 σ or more: ${ctx && ctx.fd && JSON.stringify(ctx.fd.worst)}`);
+    const gist = txt((sec.match(/<span class="ev-gist">([\s\S]*?)<\/span>/) || [])[1] || '');
+    const want = `Level higher than predicted (+${ctx.fd.worst.resid.toFixed(1)} mg/L) · ${ctx.conf.level} confidence`;
+    assert(gist === want, `${gist} | ${want}`);
+    assert(/^<details class="ev" id="ev-fit">/.test(sec), 'Fit vs measured is closed by default');
+  });
+
+  test('59.2 the default view: confidence, the Metric/Value table, Interpretation, Recommended action; the mechanics only under the closed Advanced PK explanation', () => {
+    const { sec, txt, ctx } = case59();
+    const adv = sec.indexOf('<details class="ev-adv">');
+    assert(adv > 0 && !/<details class="ev-adv" open/.test(sec), 'one closed Advanced PK explanation');
+    const head = txt(sec.slice(0, adv)), tail = txt(sec.slice(adv));
+    const order = ['Confidence: ' + ctx.conf.level, 'Measured level', 'Predicted level', 'Difference', 'Standardised residual', 'Interpretation', 'Recommended action'];
+    let at = -1; for (const w of order) { const i = head.indexOf(w); assert(i > at, `"${w}" in order: ${head.slice(0, 400)}`); at = i; }
+    for (const re of [/shrinkage/i, /\bMAP\b/, /identifiable/, /Level-anchored/, /posterior prediction/i])
+      assert(!re.test(head) && re.test(tail), `${re} only under the Advanced PK explanation`);
+    const x = ctx.fd.rows[0];
+    assert(head.includes(`${x.obs.toFixed(1)} mg/L`) && head.includes(`${x.pred.toFixed(1)} mg/L`) && head.includes(`+${x.resid.toFixed(1)} mg/L`) && head.includes(`+${x.sigma.toFixed(2)} σ`), head.slice(0, 400));
+  });
+
+  test('59.3 the interpretation: higher than expected, clearance may be lower, exposure could be higher; uncertain because one level and the models differ (their AUC range); never "probably"', () => {
+    const { sec, txt, ctx, r } = case59();
+    const head = txt(sec.slice(0, sec.indexOf('<details class="ev-adv">')));
+    assert(/The measured concentration is (modestly|substantially) higher than expected\./.test(head), head);
+    assert(head.includes('This may indicate that the patient\'s vancomycin clearance is lower than predicted from the entered renal function. If so, actual exposure could be higher than the Bayesian AUC estimate reported above.'), head);
+    assert(/Because only one concentration is available and the applicable models differ (widely|moderately) on exposure \(AUC₂₄ \d+–\d+ mg·h\/L\), exposure remains uncertain\./.test(head), head);
+    assert(!/probably/i.test(txt(sec)), 'no "probably" anywhere in the section');
+  });
+
+  test('59.4 the recommended action quotes the Next line\'s own sentence and adds no further-level sentence of its own', () => {
+    const { sec, txt, next, html } = case59();
+    assert(next.length > 10, `a Next line: ${next}`);
+    const act = sec.match(/<div id="b-fit-action"><ul class="ev-actions">([\s\S]*?)<\/ul><\/div>/);
+    assert(act, 'the action list in its own slot');
+    const items = act[1].split('</li>').map(txt).filter(Boolean);
+    assert(items[0] === `${txt(next)} (the Next line at the top)`, `${items[0]} | ${txt(next)}`);
+    assert(items.some(t => /^Check the (demographics, )?dose, infusion and draw times/.test(t)), items.join(' | '));
+    const whole = txt(html);
+    assert(!/further concentration is recommended/i.test(whole), 'no sentence of its own about a further level');
+    assert(!(/would add little/.test(whole) && /is recommended/.test(whole)), 'never both "would add little" and "is recommended"');
+  });
+
+  test('59.5 fitGist and fitInterpretation: a close fit, a low miss, several levels, dialysis; no "Because" without a reason or under High', () => {
+    const fd = (rows) => ({ rows, worst: rows.reduce((a, b) => Math.abs(b.sigma) > Math.abs(a.sigma) ? b : a), sigAdd: 3.4, sigProp: 0 });
+    const hi = { level: 'High', rank: 0 }, low = { level: 'Low', rank: 2 }, mod = { level: 'Moderate', rank: 1 };
+    const close2 = fd([{ tRel: 30, obs: 15, pred: 14.6, resid: 0.4, sigma: 0.3 }, { tRel: 40, obs: 9, pred: 9.5, resid: -0.5, sigma: -0.4 }]);
+    assert(fn59('fitGist')(close2, hi) === 'Levels match the fit · High confidence', fn59('fitGist')(close2, hi));
+    assert(fn59('fitInterpretation')(close2, hi, null, false).join(' ') === 'The measured concentrations match the model\'s predictions within its expected error.', 'close, High: no uncertainty sentence');
+    const closeOne = fd([{ tRel: 30, obs: 15, pred: 14.6, resid: 0.4, sigma: 0.3 }]);
+    assert(!/Because/.test(fn59('fitInterpretation')(closeOne, hi, { band: { tone: 'danger' }, lo: 400, hi: 600 }, false).join(' ')), 'one level under High: no uncertainty sentence');
+    const lowOne = fd([{ tRel: 35, obs: 8, pred: 14, resid: -6, sigma: -2.4 }]);
+    assert(fn59('fitGist')(lowOne, low) === 'Level lower than predicted (−6.0 mg/L) · Low confidence', fn59('fitGist')(lowOne, low));
+    const t = fn59('fitInterpretation')(lowOne, low, { band: { tone: 'warn' }, lo: 410, hi: 480 }, false).join(' ');
+    assert(/substantially lower than expected/.test(t) && /clearance is higher than predicted from the entered renal function/.test(t) && /could be lower than the Bayesian AUC/.test(t), t);
+    assert(/Because only one concentration is available and the applicable models differ moderately on exposure \(AUC₂₄ 410–480 mg·h\/L\), exposure remains uncertain\./.test(t), t);
+    const dial = fn59('fitInterpretation')(lowOne, mod, null, true).join(' ');
+    assert(/clearance is higher than the model predicts for this patient/.test(dial) && !/renal function/.test(dial), dial);
+    const many = fd([{ tRel: 20, obs: 30, pred: 26, resid: 4, sigma: 1.3 }, { tRel: 30, obs: 12, pred: 12.2, resid: -0.2, sigma: -0.1 }]);
+    assert(fn59('fitGist')(many, mod) === 'A level higher than predicted (+4.0 mg/L) · Moderate confidence', fn59('fitGist')(many, mod));
+    assert(/^The level drawn at 20\.0 h is modestly higher than expected\./.test(fn59('fitInterpretation')(many, mod, { band: { tone: 'ok' }, lo: 1, hi: 2 }, false)[0]), 'several levels name the one');
+    assert(!/Because/.test(fn59('fitInterpretation')(many, mod, { band: { tone: 'ok' }, lo: 1, hi: 2 }, false).join(' ')), 'two levels, models agree: no reason to give');
+    assert(fn59('fitGist')(null, hi) === 'No levels to fit' && fn59('fitInterpretation')(null, hi, null, false).length === 0, 'no fit');
+  });
+
+  test('59.6 fitActionHTML: the Next sentence first (escaped), "re-run" only when it asks for a level, the band\'s check, the caution under Low; nothing for a close High fit with no step', () => {
+    const fd = (s) => ({ rows: [{ resid: s, sigma: s }], worst: { resid: s, sigma: s } });
+    const h = fn59('fitActionHTML')(fd(1.4), { level: 'Low', rank: 2 }, 'A further level is recommended <now>.', true);
+    const items = h.replace(/^<ul class="ev-actions">|<\/ul>$/g, '').split('</li>').filter(Boolean).map(x => x.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim());
+    assert(items.length === 4 && items[0] === 'A further level is recommended &lt;now&gt;. (the Next line at the top)', items.join(' | '));
+    assert(/^Re-run the fit when that level is back/.test(items[1]) && items[2] === 'Check the dose, infusion and draw times.' && /cautiously: confidence is Low\.$/.test(items[3]), items.join(' | '));
+    assert(!/Re-run/.test(fn59('fitActionHTML')(fd(1.4), { level: 'Moderate', rank: 1 }, 'A further level would add little.', false)), 'no re-run when the Next line asks for nothing');
+    assert(/mistyped timestamp/.test(fn59('fitActionHTML')(fd(2.6), { level: 'Very low', rank: 3 }, '', false)), 'the substantial band\'s check');
+    assert(fn59('fitActionHTML')(fd(0.2), { level: 'High', rank: 0 }, '', false) === '', 'nothing to do');
+  });
+
+  test('59.7 the action list moves with the Next line: k82\'s refresh redraws #b-fit-action from the same function, and the context carries the fit', () => {
+    assert(/const nextCtx = \{ r, conf, fd: fdAll,/.test(script59), 'the context carries the fit');
+    const body = script59.slice(script59.indexOf("const nx = document.getElementById('b-next'), step = bayesNextStep(ctx, plan);"));
+    assert(/const fa = document\.getElementById\('b-fit-action'\);\s*\n\s*if \(fa && ctx\.fd\) fa\.innerHTML = fitActionHTML\(ctx\.fd, ctx\.conf, step, fitActionAsks\(ctx, plan\)\);/.test(body.slice(0, 600)), 'redrawn with the Next line');
+    assert(/fitActionHTML\(fd, conf, nextStep, fitActionAsks\(nextCtx, holdPlan\)\)/.test(script59), 'drawn at render from the same sentence');
+  });
+
+  test('59.8 the Advanced PK explanation\'s disclosure: a 44 px target, the evidence chevron, no motion under reduced motion, opened in print', () => {
+    assert(/details\.ev-adv > summary \{ list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px;/.test(src59), '44 px');
+    assert(/details\.ev > summary::before, details\.ev-adv > summary::before \{ transition: none; \}/.test(src59), 'reduced motion');
+    assert(/rpt\.querySelectorAll\('details'\)\.forEach\(el => \{ el\.open = true; \}\)/.test(script59), 'print opens every disclosure');
+  });
+
+  test('59.10 the review\'s own level (20.3 mg/L) on this build: a close fit, said plainly, with the uncertainty and the Next line\'s sentence still in front', () => {
+    const { sec, txt, ctx, next } = case59(20.3);
+    assert(Math.abs(ctx.fd.worst.sigma) < 1, `close here: ${ctx.fd.worst.sigma}`);
+    const head = txt(sec.slice(0, sec.indexOf('<details class="ev-adv">')));
+    assert(head.includes(`Level matches the fit · ${ctx.conf.level} confidence`) && head.includes('The measured concentration matches the model\'s prediction within its expected error.'), head.slice(0, 500));
+    if (ctx.conf.rank >= 1) assert(/exposure remains uncertain\./.test(head), 'the rating\'s reasons said');
+    assert(head.includes(`${txt(next)} (the Next line at the top)`) && !/Check the (demographics, )?dose, infusion/.test(head), 'Next quoted; no timing check for a close fit');
+  });
+
+  test('59.9 the version is v4.4.0', () => {
+    assert(/const APP_VERSION = '4\.4\.0';/.test(src59) && /Vancomycin TDM v4\.4\.0</.test(src59) && /Clinical Pharmacist Tool · v4\.4\.0</.test(src59), 'v4.4.0');
   });
 }
 
@@ -13489,7 +13644,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 833;   // bump with every added or removed unit test (v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 843;   // bump with every added or removed unit test (v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);
