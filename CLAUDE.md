@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,430 lines / ~1.42 MB (2026-12-01, v4.3.1).
+~22,510 lines / ~1.43 MB (2026-12-02, v4.4.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -343,6 +343,17 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
 - **The Trough result placeholder** says what each renal-replacement mode gives, with no CrCl or AUC₂₄ promise off
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
+
+**v4.4.0 (D41): Fit vs measured leads with the clinical reading (2026-12-02).** Not clinically validated. Minor,
+wording only (engine parity 0). From the user's review of a one-level Goti case.
+- **Closed line** `fitGist`: "Level higher than predicted (+4.4 mg/L) · Low confidence"; the section stays closed (user's choice (a)).
+- **Opened:** "Confidence: …", the Metric | Value table (one row per level when several), Interpretation (`fitInterpretation`:
+  "may indicate … clearance is lower", "could be higher", "Because … exposure remains uncertain" at Moderate or lower),
+  Recommended action (`fitActionHTML` in `#b-fit-action`), then `details.ev-adv` "Advanced PK explanation", closed, holding
+  shrinkage, MAP, why "may", the implied clearance, identifiability and the level-anchored clearance.
+- **The action list quotes the Next line's sentence** (D26: only Next decides a further level); k82's refresh redraws it
+  (`nextCtx.fd`). Never "probably" (engine audit: the residual's sign is right about the AUC only ~half the time).
+- `FIT_BANDS` lose `verdict`/`clinical`, gain `degree`. SUITE 59 (59.1–59.10), mutants R16-1–R16-9, five browser checks.
 
 **v4.3.1 (D40): the deferred fixes (2026-12-01).** Not clinically validated. Patch, presentation only (engine parity 0).
 - **Methods bar:** `.calc-mode-bar[aria-label="Calculation mode"]` is a grid of 4 or 2 columns (`clamp(25%, (560px - 100%)

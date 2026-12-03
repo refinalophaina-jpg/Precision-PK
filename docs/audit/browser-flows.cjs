@@ -4257,6 +4257,57 @@ async function enterCourse(page) {
     results.problems.push(...xAttr.kept);
     await xctx.close();
   }
+  // ── v4.4.0 (D41): Fit vs measured leads with the clinical reading. The user's review case, fictional: 39 M, 102.3 kg,
+  // 167.6 cm, SCr 0.9, Goti; 2.5 g then 1 g q12h x 2; one level 35.5 h after the first dose, at 30 mg/L so it misses by 1 σ
+  // or more on this build (the review's 20.3 sits inside 1 σ here; SUITE 59 reads both).
+  {
+    const fctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const f = await fctx.newPage();
+    const fProblems = watch(f, 'v4.4.0');
+    await f.goto(BASE + '?v=pw440-' + Date.now(), { waitUntil: 'networkidle' });
+    await f.locator('[data-onclick="k2"]').click();
+    await typeInto(f, '#b-age', '39'); await f.locator('[data-onclick="k39"]').click();
+    await typeInto(f, '#b-tbw', '102.3'); await typeInto(f, '#b-height', '167.6'); await typeInto(f, '#b-scr', '0.9');
+    await f.locator('#b-model-btn-goti').click();
+    const when = [[day(-2), '08:00', '2500', '2.5'], [day(-2), '20:00', '1000', '1'], [day(-1), '08:18', '1000', '1']];
+    for (let i = 1; i <= when.length; i++) {
+      await f.locator('[data-onclick="k43"]').click();
+      await typeInto(f, `#b-dose-mg-${i}`, when[i - 1][2]); await typeInto(f, `#b-dose-tinf-${i}`, when[i - 1][3]);
+      await f.locator(`#b-dose-date-${i}`).fill(when[i - 1][0]); await typeInto(f, `#b-dose-time-${i}`, when[i - 1][1]);
+    }
+    await f.locator('[data-onclick="k46"]').click();
+    await typeInto(f, '#b-lvl-conc-1', '30'); await f.locator('#b-lvl-date-1').fill(day(-1)); await typeInto(f, '#b-lvl-time-1', '19:30');
+    await f.locator('[data-onclick="k47"]').click(); await f.waitForSelector('#b-results #ev-fit', { timeout: 20000 }); await f.waitForTimeout(400);
+    const fit = await f.evaluate(() => {
+      const t = (el) => ((el && el.textContent) || '').replace(/\s+/g, ' ').trim();
+      const sec = document.getElementById('ev-fit'), adv = sec.querySelector('details.ev-adv');
+      const advTop = adv ? adv.getBoundingClientRect().top : NaN;
+      return { open: sec.open, gist: t(sec.querySelector('.ev-gist')), next: t(document.querySelector('#b-results .vx-next')).replace(/^Next /, ''),
+        advOpen: adv ? adv.open : null, conf: t(document.querySelector('#b-results .vx-conf .conf-level')),
+        items: [...sec.querySelectorAll('#b-fit-action li')].map(t), head: t(sec.querySelector('.ev-body')).split('Advanced PK explanation')[0] };
+    });
+    ok('v4.4.0: Fit vs measured stays closed, its line says the level ran high and the rating ("Level higher than predicted (+x mg/L) · … confidence")',
+       fit.open === false && /^Level higher than predicted \(\+\d+\.\d mg\/L\) · /.test(fit.gist) && fit.gist.endsWith(' · ' + fit.conf), JSON.stringify({ open: fit.open, gist: fit.gist, conf: fit.conf }));
+    await f.locator('#ev-fit > summary').click(); await f.waitForTimeout(200);
+    const shown = await f.evaluate(() => { const sec = document.getElementById('ev-fit'); const vis = (q) => { const e = sec.querySelector(q); return !!(e && e.checkVisibility({ contentVisibilityAuto: true }) && e.getBoundingClientRect().height > 0); };
+      return { table: vis('.ev-fitcheck'), action: vis('#b-fit-action'), advBody: vis('.ev-adv-body'), sum: Math.round(sec.querySelector('details.ev-adv > summary').getBoundingClientRect().height) }; });
+    ok('v4.4.0: opened, the table, interpretation and actions show; the mechanics stay under a closed 44 px "Advanced PK explanation"',
+       shown.table && shown.action && !shown.advBody && shown.sum >= 44 && fit.advOpen === false
+       && /Interpretation.*may indicate.*clearance is lower.*could be higher.*Recommended action/.test(fit.head) && !/shrinkage|MAP|identifiable/.test(fit.head),
+       JSON.stringify({ shown, head: fit.head.slice(0, 300) }));
+    ok('v4.4.0: the first action is the Next line\'s own sentence, so the two never disagree',
+       fit.next.length > 10 && fit.items[0] === `${fit.next} (the Next line at the top)` && fit.items.some(i => /^Check the (demographics, )?dose, infusion and draw times/.test(i)), JSON.stringify({ next: fit.next, items: fit.items }));
+    await f.locator('#ev-fit details.ev-adv > summary').click(); await f.waitForTimeout(200);
+    const adv = await f.evaluate(() => { const b = document.querySelector('#ev-fit .ev-adv-body'); return { vis: !!(b && b.checkVisibility() && b.getBoundingClientRect().height > 0), txt: (b.textContent || '').replace(/\s+/g, ' ') }; });
+    ok('v4.4.0: "Advanced PK explanation" opens to the shrinkage, MAP and identifiability notes', adv.vis && /shrinkage/.test(adv.txt) && /MAP/.test(adv.txt) && /not separately identifiable/.test(adv.txt), adv.txt.slice(0, 200));
+    await f.setViewportSize({ width: 375, height: 812 }); await f.waitForTimeout(300);
+    const wide = await f.evaluate(() => document.scrollingElement.scrollWidth);
+    ok('v4.4.0: at 375 px the Fit section scrolls nothing sideways', wide <= 375, String(wide));
+    const fAttr = await attributeInjected(f, fProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + fAttr.injected;
+    results.problems.push(...fAttr.kept);
+    await fctx.close();
+  }
   await browser.close();
 
   results.checks = checks;

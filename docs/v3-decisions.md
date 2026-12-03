@@ -4632,3 +4632,82 @@ on 2026-12-02 as it stands.
 - `node docs/audit/mutation.cjs`: **318 of 318 killed**, 0 survived, 0 timed out (970 s), exit 0.
 - `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **335 / 335, 0 console problems**,
   exit 0 (seven `v4.3.1` checks).
+
+## D41 — Fit vs measured leads with the clinical reading (2026-12-02, v4.4.0)
+
+The user's review (2026-12-02), of a one-level Goti case (39 M, 102.3 kg, 167.6 cm, SCr 0.9; 2.5 g then 1 g q12h x 2;
+one level of 20.3 mg/L 35.5 h after the first dose; their screen read predicted 15.9, +4.4 mg/L, +1.25 σ, Low
+confidence, Buelga 463 and Goti 598): the section "spends too much space explaining Bayesian mechanics and not enough
+space helping the pharmacist answer: should I trust this recommendation, what does this level suggest, what should I do
+next". The user chose to keep the section closed with a plainer closed line (choice (a)), and asked for the work without
+further questions. Not clinically validated. Minor release: what the section says changes; no number, dose, default or
+engine result does (engine parity 0).
+
+### What changed
+
+1. **The closed line** reads what the level did and the rating: "Level higher than predicted (+4.4 mg/L) · Low
+   confidence" ("A level …" with several levels; "Level matches the fit" within 1 σ). It was "Modest disagreement ·
+   worst 1.3 σ". The section stays closed by default (the user's choice (a)).
+2. **Opened, in this order:** "Confidence: Low"; the level as the user's Metric | Value table (measured, predicted,
+   difference, standardised residual; several levels keep one row each); **Interpretation**; **Recommended action**;
+   then **Advanced PK explanation**, closed (opened in print, as every disclosure is).
+3. **Interpretation** (`fitInterpretation`): "The measured concentration is modestly higher than expected. This may
+   indicate that the patient's vancomycin clearance is lower than predicted from the entered renal function. If so,
+   actual exposure could be higher than the Bayesian AUC estimate reported above." Then, when the rating is Moderate or
+   lower and there is a reason to give: "Because only one concentration is available and the applicable models differ
+   widely on exposure (AUC₂₄ 463–598 mg·h/L), exposure remains uncertain." On dialysis the clearance is "lower than the
+   model predicts for this patient" (it is not read from renal function there).
+4. **Recommended action** (`fitActionHTML`, its own slot `#b-fit-action`): the Next line's own sentence, quoted, with
+   "(the Next line at the top)"; "Re-run the fit when that level is back, before settling the maintenance dose" when
+   that sentence asks for a level; the band's check of the dose, infusion and draw times; and under Low or Very low,
+   "Interpret the current dose recommendation cautiously". k82's chosen time redraws it with the Next line.
+5. **Advanced PK explanation:** what led the section before, kept: the posterior and shrinkage paragraph (with σ), the
+   MAP sentence, why the interpretation says "may", the clearance that would reproduce the level, the one-level
+   identifiability sentence, and the level-anchored clearance.
+6. **FIT_BANDS** keep label, tone and the timing check; `verdict` and `clinical` are gone (the interpretation is
+   `fitInterpretation`'s), and each band carries its `degree` ("modestly", "substantially").
+
+### Calls (Claude's, for review)
+
+1. **"Get another level" is quoted, not decided here.** The review asked the section to say "obtain the recommended
+   follow-up level". Since D26 only the Next line decides whether to draw a level (the fit band once said "a further
+   concentration is recommended" beside a Next line saying "would add little"). The action list quotes the Next line's
+   sentence, so the two cannot disagree; in the review's case it reads "A further level is recommended." Cost if wrong:
+   none on screen; the wording is the Next line's, not the review's.
+2. **"May" and "could", never "probably"** (kept from the engine audit 2026-09-28): under a correctly centred prior the
+   residual's sign is right about the AUC's error only about half the time. The reason is in the Advanced explanation.
+3. **The title stays "Fit vs measured"**, not "Fit Check": the empty-sections line and the user's own name for the
+   section use it.
+4. **The level-anchored clearance moves to Advanced**, as the review listed. It is the figure behind "exposure could be
+   higher"; a reader who wants the size of the gap opens one disclosure.
+5. **The identifiability sentence** now ends "re-running the fit on the same level does not change that; a second
+   level does", so it cannot read against the action "re-run the fit when that level is back".
+6. **The test fixture's level.** On this build the review's 20.3 mg/L sits +0.62 σ from the Goti fit (predicted 17.1;
+   the review's screen read 15.9 and +1.25 σ, its infusion times are not known), so it reads "Level matches the fit ·
+   Low confidence", still with the uncertainty sentence and the Next line's sentence in front (59.10). The miss is
+   tested at 30 mg/L on the same patient and doses (+7.2 mg/L, +1.16 σ, Moderate).
+
+### Evidence
+
+- **SUITE 59 (59.1–59.10):** the review's patient through runBayesian and the render: the closed line and closed
+  section; the order of the default view and the mechanics only under the closed disclosure; the interpretation's
+  sentences and no "probably"; the first action is the Next line's sentence and nothing of its own about a further
+  level; `fitGist` and `fitInterpretation` on a close fit, a low miss, several levels and dialysis, with no "Because"
+  under High or without a reason; `fitActionHTML`'s items; the k82 redraw; the disclosure's 44 px target, reduced
+  motion and print; the version; the review's own 20.3 mg/L as a close fit. Three earlier tests moved with the wording
+  (the band fields, the shrinkage explainer's class, the gated identifiability sentence); the version pins accept 4.4.x.
+- **Mutants R16-1–R16-9**, all killed; R15-6 now reverts 4.4.0.
+- **Browser** (the `v4.4.0` block, real input under the CSP): the closed line and closed section; opened, the table,
+  interpretation and actions show and the mechanics stay under a closed 44 px disclosure; the first action is the Next
+  line's sentence; the disclosure opens to the mechanics; nothing sideways at 375 px.
+
+### Gates
+
+- JS syntax check: OK.
+- `node phase2d_validation.cjs`: **843 / 843 pass**, exit 0 (`EXPECTED_TOTAL` 843: + 59.1–59.10); also under `TZ=UTC` and
+  `TZ=Pacific/Auckland`, exit 0.
+- `phase3_simulation.cjs`: exit 0. `phase4_regimen_validation.cjs`: exit 0.
+- `node docs/audit/engine-parity.cjs --ref 4173abe` (v4.3.1's `index.html`): **225 calls compared, 0 differences**, exit 0.
+- `node docs/audit/mutation.cjs`: **327 of 327 killed**, 0 survived, 0 timed out (1,241 s), exit 0.
+- `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **340 / 340, 0 console problems**,
+  exit 0 (five `v4.4.0` checks).

@@ -2403,6 +2403,20 @@
   .ev-note  { font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-soft); margin: 0; max-width: 78ch; }
   .ev-note strong { color: var(--ink); }
   .ev-sub   { border-top: 1px solid var(--rule); padding-top: 14px; display: grid; gap: 10px; }
+  /* v4.4.0 (D41): Fit vs measured's parts, and its closed "Advanced PK explanation". */
+  .ev-part  { display: grid; gap: 8px; }
+  .ev-k     { font-family: var(--font-body); font-size: var(--fs-sm); font-weight: 600; color: var(--ink); margin: 0; }
+  .ev-actions { margin: 0; padding-left: 1.2em; font-size: var(--fs-sm); line-height: 1.6; color: var(--ink-soft); max-width: 78ch; display: grid; gap: 4px; }
+  .ev-fitcheck { max-width: 420px; }
+  details.ev-adv { border-top: 1px solid var(--rule); }
+  details.ev-adv > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px;
+    font-size: var(--fs-sm); color: var(--ink-soft); }
+  details.ev-adv > summary::-webkit-details-marker { display: none; }
+  details.ev-adv > summary::before { content: ''; width: 6px; height: 6px; flex: none; border-right: 1.5px solid var(--ink-muted);
+    border-bottom: 1.5px solid var(--ink-muted); transform: rotate(-45deg); transition: transform .18s cubic-bezier(.2,.7,.2,1); }
+  details.ev-adv[open] > summary::before { transform: rotate(45deg); }
+  details.ev-adv > summary:hover { color: var(--terracotta-ink); }
+  .ev-adv-body { display: grid; gap: 10px; padding-bottom: 6px; }
   .ev-banner .model-rec-banner { display: block; font-size: var(--fs-sm); background: none; border: 0; padding: 0; color: var(--ink-soft); }
   .ev-table { border-collapse: collapse; font-size: var(--fs-sm); width: 100%; max-width: 640px; }
   .ev-table caption { text-align: left; font-size: var(--fs-sm); color: var(--ink-soft); padding-bottom: 6px; }
@@ -2467,7 +2481,7 @@
   #b-results .compare-section { border: 0; background: none; padding: 0; }
   #b-results .bayes-pk-wrap { border: 0; border-radius: 0; background: none; }
   .guideline-line .ev-note { color: var(--ink-soft); }
-  @media (prefers-reduced-motion: reduce) { details.ev > summary::before { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { details.ev > summary::before, details.ev-adv > summary::before { transition: none; } }
 
   /* ── design track A: forms & accessibility — insert this track's CSS below this line ── */
   /* One <main> landmark wraps both module shells and takes the flex share the
@@ -2929,7 +2943,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.3.1</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.4.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2960,7 +2974,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.3.1</div>
+  <div class="header-tag">Vancomycin TDM v4.4.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4469,7 +4483,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.3.1';
+const APP_VERSION = '4.4.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -6852,23 +6866,15 @@ function modelAgreement(ctx, doses, levels, dailyDose) {
 // the same screen — "A further concentration is recommended" here, "A further
 // level would add little" in Next (D26, engine review I2). A band points there.
 const FIT_BANDS = [
-  { max: 1,        key: 'close',    label: 'Close agreement',
-    verdict: 'The fit reproduces the levels',
-    clinical: 'Measured concentrations closely match model expectations.',
+  { max: 1,        key: 'close',    label: 'Close agreement', degree: '',
     action:   '',
     tone: 'ok' },
-  { max: 2,        key: 'modest',   label: 'Modest disagreement',
-    verdict: 'The fit sits noticeably off this level',
-    clinical: 'Measured concentrations differ modestly from model expectations.',
-    action:   'Check the draw and dose times. Whether a further level is worth drawing is the Next line at the top of the answer.',
+  { max: 2,        key: 'modest',   label: 'Modest disagreement', degree: 'modestly',
+    action:   'Check the dose, infusion and draw times.',
     tone: 'warn' },
-  { max: Infinity, key: 'substantial', label: 'Substantial disagreement',
-    verdict: 'The fit does not reproduce this level',
-    clinical: 'Measured concentrations differ substantially from model expectations. '
-            + 'The population assumptions may not represent this patient.',
-    action:   'Check the demographics, dose times and draw times — a mistyped timestamp '
-            + 'looks exactly like a patient whose pharmacokinetics have shifted. '
-            + 'Whether a further level is worth drawing is the Next line at the top of the answer.',
+  { max: Infinity, key: 'substantial', label: 'Substantial disagreement', degree: 'substantially',
+    action:   'Check the demographics, dose, infusion and draw times: a mistyped timestamp '
+            + 'looks exactly like a patient whose pharmacokinetics have shifted.',
     tone: 'danger' },
 ];
 
@@ -6876,6 +6882,62 @@ function fitBandFor(sigmaAbs) {
   const a = Math.abs(Number(sigmaAbs));
   if (!isFinite(a)) return FIT_BANDS[0];
   return FIT_BANDS.find(b => a < b.max) || FIT_BANDS[FIT_BANDS.length - 1];
+}
+
+// ─── v4.4.0 (D41): the Fit vs measured section leads with what a pharmacist concludes ───
+// The user's review (2026-12-02) of a one-level Goti case: the section opened with Bayesian shrinkage, MAP and
+// identifiability, and the clinical message (the level is higher than predicted, clearance may be lower, exposure may be
+// higher, confidence is low, get another level) was buried. The default view now says what happened, whether it matters
+// and what to do; the mechanics sit in a closed "Advanced PK explanation". Wording only: no number, dose or rule moves.
+// The direction is said as "may" and "could", never "probably": under a correctly centred prior the residual's sign is
+// right about the AUC's error only about half the time (engine audit 2026-09-28), so it is evidence only of a mis-centred
+// prior. Whether to draw a level stays the Next line's one sentence (D26): the action list quotes it, never decides it.
+const fmtSignedMgL = (x) => `${x >= 0 ? '+' : '−'}${Math.abs(x).toFixed(1)}`;
+// The section's closed line: what the level did, then the confidence rating (the user's choice (a), 2026-12-02).
+function fitGist(fd, conf) {
+  if (!fd || !fd.worst) return 'No levels to fit';
+  const many = fd.rows.length > 1, a = Math.abs(fd.worst.sigma);
+  const tail = conf && conf.rank >= 0 ? ` · ${conf.level} confidence` : '';
+  if (!(a >= 1)) return `${many ? 'Levels match' : 'Level matches'} the fit${tail}`;
+  return `${many ? 'A level' : 'Level'} ${fd.worst.resid > 0 ? 'higher' : 'lower'} than predicted (${fmtSignedMgL(fd.worst.resid)} mg/L)${tail}`;
+}
+// The interpretation, as plain sentences. ag: the fitted model comparison (agAll), or null. dial: on dialysis the
+// clearance is not read from renal function, so the sentence names the model instead.
+function fitInterpretation(fd, conf, ag, dial) {
+  if (!fd || !fd.worst) return [];
+  const out = [], many = fd.rows.length > 1, a = Math.abs(fd.worst.sigma), fb = fitBandFor(a);
+  if (!(a >= 1)) out.push(many ? 'The measured concentrations match the model\'s predictions within its expected error.'
+    : 'The measured concentration matches the model\'s prediction within its expected error.');
+  else {
+    const hi = fd.worst.resid > 0;
+    const basis = dial ? 'than the model predicts for this patient' : 'than predicted from the entered renal function';
+    out.push(`${many ? `The level drawn at ${fd.worst.tRel.toFixed(1)} h is` : 'The measured concentration is'} ${fb.degree} ${hi ? 'higher' : 'lower'} than expected.`);
+    out.push(`This may indicate that the patient\'s vancomycin clearance is ${hi ? 'lower' : 'higher'} ${basis}. `
+      + `If so, actual exposure could be ${hi ? 'higher' : 'lower'} than the Bayesian AUC estimate reported above.`);
+  }
+  const why = [];
+  if (fd.rows.length === 1) why.push('only one concentration is available');
+  if (ag && ag.band && ag.band.tone !== 'ok' && isFinite(ag.lo) && isFinite(ag.hi))
+    why.push(`the applicable models differ ${ag.band.tone === 'danger' ? 'widely' : 'moderately'} on exposure (AUC₂₄ ${ag.lo.toFixed(0)}–${ag.hi.toFixed(0)} mg·h/L)`);
+  if (conf && conf.rank >= 1 && why.length) out.push(`Because ${why.join(' and ')}, exposure remains uncertain.`);
+  return out;
+}
+// The recommended actions. step: the Next line's sentence as it stands (bayesNextStep), quoted so the two can never
+// disagree; asks: whether that sentence asks for a level (nextLevelValue's conflict or management kind). Its own slot
+// (#b-fit-action), redrawn with the Next line when k82's chosen time moves the hold (final review C1).
+function fitActionHTML(fd, conf, step, asks) {
+  if (!fd || !fd.worst) return '';
+  const fb = fitBandFor(Math.abs(fd.worst.sigma)), items = [];
+  if (step) items.push(`${escHtml(step)} <span class="vx-muted">(the Next line at the top)</span>`);
+  if (step && asks) items.push('Re-run the fit when that level is back, before settling the maintenance dose.');
+  if (fb.action) items.push(escHtml(fb.action));
+  if (conf && conf.rank >= 2) items.push(`Interpret the current dose recommendation cautiously: confidence is ${escHtml(conf.level)}.`);
+  return items.length ? `<ul class="ev-actions">${items.map(x => `<li>${x}</li>`).join('')}</ul>` : '';
+}
+function fitActionAsks(ctx, plan) {
+  if (!ctx || ctx.fixed) return false;
+  const nlv = bayesNextLevel(ctx, plan);
+  return !!(nlv && (nlv.kind === 'conflict' || nlv.kind === 'management'));
 }
 
 function fitDiagnostics(r) {
@@ -12968,6 +13030,9 @@ function refreshHoldSlots(r, plan) {
   if (ctx && ctx.r === r) {
     const nx = document.getElementById('b-next'), step = bayesNextStep(ctx, plan);
     if (nx && step) nx.innerHTML = nextLineHTML(step) + nextWhenHTML(ctx, plan);
+    // v4.4.0 (D41): the Fit section's action list quotes the Next line, so it moves with it.
+    const fa = document.getElementById('b-fit-action');
+    if (fa && ctx.fd) fa.innerHTML = fitActionHTML(ctx.fd, ctx.conf, step, fitActionAsks(ctx, plan));
     const voi = document.getElementById('b-voi');
     if (voi) voi.innerHTML = voiHTML(bayesNextLevel(ctx, plan));
   }
@@ -18266,7 +18331,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   // It reads the state of the fit (D26): a conflicted fit is told to draw a level, never
   // that one "would add little" beside a Low rating; and a hold is told to recheck a level
   // (final review C1). One context, kept so k82's chosen time re-reads it (bayesNextStep).
-  const nextCtx = { r, conf, auc: aucForVOI, nLev, model: uncertaintyModelKey(r), tau: tauForVOI, CL: CL_ind,
+  const nextCtx = { r, conf, fd: fdAll, auc: aucForVOI, nLev, model: uncertaintyModelKey(r), tau: tauForVOI, CL: CL_ind,
     fixed: (() => {
       if (ciRec && !r.lowCrClHold) return ciNextText(r, ciRec, ciPlan, r.fitNowH);   // v4.1.0 (D37)
       if (isHD && hdView && hdView.rec && hdView.rec.oneTime) return 'Draw a pre-HD level before the next session. Once the schedule is known, log it and each post-HD dose is sized for you.';
@@ -18873,77 +18938,87 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     html += ev('ev-models', 'Models', gist, body, false, modelsEmpty ? 'a measured level' : null);
   }
 
-  // Fit vs measured — does the fit reproduce the levels?
+  // Fit vs measured — what the levels say, whether it matters, and what to do (v4.4.0, D41). The mechanics that used
+  // to lead it (shrinkage, MAP, identifiability, the level-anchored clearance) are in "Advanced PK explanation", closed.
   {
     const fd = fdAll;                        // computed once above
-    let body = `<p class="posterior-note">
-      The <strong>posterior prediction</strong> combines the measured concentrations with
-      population information, so it may not pass directly through a measured point. That is
-      Bayesian shrinkage working as intended, not the model ignoring the level — how far it
-      shrinks depends on how much the level disagrees with the prior and how many levels
-      there are. The fit check below states the disagreement in standard deviations.</p>`;
-    let gist = 'No levels to fit';
+    let body = '';
+    const gist = fitGist(fd, conf);
     if (fd) {
       const a = Math.abs(fd.worst.sigma);
       const fb = fitBandFor(a);
-      gist = `${fb.label} · worst ${a.toFixed(1)} σ`;
-      const rows = fd.rows.map(x => `<tr>
-          <th scope="row">${x.tRel.toFixed(1)} h</th><td>${x.obs.toFixed(1)}</td><td>${x.pred.toFixed(1)}</td>
-          <td class="${Math.abs(x.sigma) >= 1 ? 'tone-' + fb.tone : ''}">${x.resid >= 0 ? '+' : '−'}${Math.abs(x.resid).toFixed(1)}</td>
-          <td class="${Math.abs(x.sigma) >= 1 ? 'tone-' + fb.tone : ''}">${x.sigma >= 0 ? '+' : '−'}${Math.abs(x.sigma).toFixed(2)} σ</td></tr>`).join('');
-      let note = '';
+      const sig = (x) => `${x.sigma >= 0 ? '+' : '−'}${Math.abs(x.sigma).toFixed(2)} σ`;
+      const hot = (x) => Math.abs(x.sigma) >= 1 ? ` class="tone-${fb.tone}"` : '';
+      // One level as the user's Metric | Value table; several as one row each.
+      const table = fd.rows.length === 1
+        ? (() => { const x = fd.rows[0]; return `<table class="ev-table ev-fitcheck">
+          <caption>Level drawn ${x.tRel.toFixed(1)} h after the first dose</caption>
+          <thead><tr><th scope="col">Metric</th><th scope="col">Value</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Measured level</th><td>${x.obs.toFixed(1)} mg/L</td></tr>
+            <tr><th scope="row">Predicted level</th><td>${x.pred.toFixed(1)} mg/L</td></tr>
+            <tr><th scope="row">Difference</th><td${hot(x)}>${fmtSignedMgL(x.resid)} mg/L</td></tr>
+            <tr><th scope="row">Standardised residual</th><td${hot(x)}>${sig(x)}</td></tr>
+          </tbody></table>`; })()
+        : `<table class="ev-table ev-fitcheck">
+          <thead><tr><th scope="col">Drawn</th><th scope="col">Measured</th><th scope="col">Predicted</th><th scope="col">Difference</th><th scope="col">Standardised residual</th></tr></thead>
+          <tbody>${fd.rows.map(x => `<tr><th scope="row">${x.tRel.toFixed(1)} h</th><td>${x.obs.toFixed(1)}</td><td>${x.pred.toFixed(1)}</td>
+            <td${hot(x)}>${fmtSignedMgL(x.resid)}</td><td${hot(x)}>${sig(x)}</td></tr>`).join('')}</tbody></table>`;
+      const interp = fitInterpretation(fd, conf, agAll, !!r.dial).map(t => `<p class="ev-note">${escHtml(t)}</p>`).join('');
+      const action = fitActionHTML(fd, conf, nextStep, fitActionAsks(nextCtx, holdPlan));
+      // The mechanics, for whoever wants them: closed by default, opened in print.
+      let adv = `<p class="ev-note posterior-note">
+        The <strong>posterior prediction</strong> combines the measured concentrations with population information, so it
+        may not pass directly through a measured point. That is Bayesian shrinkage working as intended, not the model
+        ignoring the level: how far it shrinks depends on how much the level disagrees with the prior and how many levels
+        there are. The standardised residual states the disagreement in this model's residual error,
+        σ = ${fd.sigAdd}${fd.sigProp ? ` + ${(fd.sigProp*100).toFixed(0)}%` : ''} mg/L.</p>`;
       if (a >= 1) {
-        const dir = fd.worst.resid > 0 ? 'HIGHER' : 'LOWER';
-        // Not "probably": under a correctly centred prior the residual's sign says
-        // nothing about the direction of the AUC error (right ~50% of the time in
-        // simulation). It is informative only if the prior is mis-centred.
-        const consequence = fd.worst.resid > 0
-          ? 'and if the population prior is mis-centred for this patient (for example Cockcroft-Gault overestimating clearance), true exposure is <strong>higher</strong> than the AUC above'
-          : 'and if the population prior is mis-centred for this patient (for example Cockcroft-Gault underestimating clearance), true exposure is <strong>lower</strong> than the AUC above';
-        note = `<p class="ev-note">
-          The measured level is <strong>${Math.abs(fd.worst.resid).toFixed(1)} mg/L ${dir}</strong> than the
-          fitted model predicts (${Math.abs(fd.worst.sigma).toFixed(1)} σ of this model's residual error,
-          σ = ${fd.sigAdd}${fd.sigProp ? ` + ${(fd.sigProp*100).toFixed(0)}%` : ''} mg/L).
-          A MAP estimate balances the population prior against the level; when they disagree this
-          strongly it honours <em>neither</em>, ${consequence}.
-          ${fd.impliedCrCl ? `To reproduce this level exactly, clearance would have to be
-            <strong>${fd.impliedCrCl.CL.toFixed(1)} L/h</strong> — what the population model expects at
-            <strong>CrCl ≈ ${fd.impliedCrCl.crcl.toFixed(0)} mL/min</strong>, against the
-            ${r.crcl != null ? r.crcl.toFixed(0) : '—'} mL/min entered.
-            If Cockcroft-Gault is overestimating (low muscle mass, low SCr), the prior is centred in the
-            wrong place and the level is the better evidence.` : ''}
-          ${(r.levels || []).length === 1 ? `<br><strong>With one level, CL and V are not separately identifiable</strong>, and re-running
-          the fit does not change that.` : ''}</p>`;
+        const hi = fd.worst.resid > 0;
+        adv += `<p class="ev-note">
+          A MAP estimate balances the population prior against the level; when they disagree this strongly it honours
+          <em>neither</em>. Why the interpretation says "may": if the population prior is right for this patient, a level
+          above or below the fit says little about which way the AUC is wrong (about half the time either way in
+          simulation). The direction is evidence only when the prior is mis-centred, for example Cockcroft-Gault
+          ${hi ? 'overestimating' : 'underestimating'} clearance, and then true exposure is <strong>${hi ? 'higher' : 'lower'}</strong>
+          than the Bayesian AUC.</p>`;
+        if (fd.impliedCrCl) adv += `<p class="ev-note">To reproduce this level exactly, clearance would have to be
+          <strong>${fd.impliedCrCl.CL.toFixed(1)} L/h</strong>, what the population model expects at
+          <strong>CrCl ≈ ${fd.impliedCrCl.crcl.toFixed(0)} mL/min</strong>, against the
+          ${r.crcl != null ? r.crcl.toFixed(0) : '—'} mL/min entered. If Cockcroft-Gault is overestimating (low muscle
+          mass, low SCr), the prior is centred in the wrong place and the level is the better evidence.</p>`;
+        if ((r.levels || []).length === 1) adv += `<p class="ev-note"><strong>With one level, CL and V are not separately identifiable</strong>,
+          and re-running the fit on the same level does not change that; a second level does.</p>`;
         if (fd.anchored) {
           const aucBayes = cur2 && cur2.dose && cur2.tau ? (cur2.dose * (24 / cur2.tau)) / CL_ind : null;
           const gap = aucBayes ? Math.abs(fd.anchored.auc24 - aucBayes) / ((fd.anchored.auc24 + aucBayes) / 2) * 100 : null;
-          note += `<div class="ev-sub">
-            <p class="ev-note"><strong>Using the data you already have.</strong> Anchoring on the measurement instead of the
-            prior — solve clearance so the curve passes through your level on the doses actually given,
-            volume held at the population value. On this course, projected to steady state on the detected
-            regimen, it gives:</p>
+          adv += `<div class="ev-sub">
+            <p class="ev-note"><strong>Level-anchored clearance.</strong> Anchoring on the measurement instead of the
+            prior: solve clearance so the curve passes through your level on the doses actually given, volume held at
+            the population value. On this course, projected to steady state on the detected regimen, it gives:</p>
             <dl class="ev-dl">
               <div><dt>Level-anchored</dt><dd>CL ${fd.anchored.clv.toFixed(2)} L/h · AUC₂₄ ${fd.anchored.auc24.toFixed(0)}</dd></div>
               <div><dt>Trough / peak</dt><dd>${fd.anchored.trough.toFixed(1)} mg/L · ${fd.anchored.peak.toFixed(1)} mg/L</dd></div>
             </dl>
             ${gap != null ? `<p class="ev-note">That is <strong>${gap.toFixed(0)}%</strong>
               from the Bayesian AUC above. Where the two disagree, note which one reproduces your
-              measurement — the level-anchored estimate does so by construction.</p>` : ''}
+              measurement: the level-anchored estimate does so by construction.</p>` : ''}
             <p class="ev-note vx-muted">Its own assumptions: clearance is solved on the
               doses actually given, with volume fixed at the population value rather than fitted.${r.clSched ? ' Clearance follows each creatinine as the fit does; the value shown is clearance now.' : ''} One level
-              cannot separate the two, so this is one point on a range — see the clearance estimates under
+              cannot separate the two, so this is one point on a range: see the clearance estimates under
               "Why this dose" for the others.</p>
           </div>`;
         }
       }
       body += `
-        <p class="ev-lead tone-${fb.tone}"><strong>${fb.verdict}.</strong></p>
-        <p class="ev-note">${fb.clinical}${fb.action ? ' ' + fb.action : ''}</p>
-        <table class="ev-table">
-          <thead><tr><th scope="col">Time</th><th scope="col">Measured</th><th scope="col">Model</th><th scope="col">Residual</th><th scope="col">In σ</th></tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
-        ${note}`;
+        <p class="ev-lead tone-${conf.rank < 0 ? 'ok' : conf.rank === 0 ? 'ok' : conf.rank === 1 ? 'warn' : 'danger'}"><strong>Confidence: ${escHtml(conf.level)}</strong></p>
+        ${table}
+        <div class="ev-part"><h4 class="ev-k">Interpretation</h4>${interp}</div>
+        ${action ? `<div class="ev-part"><h4 class="ev-k">Recommended action</h4><div id="b-fit-action">${action}</div></div>` : ''}
+        <details class="ev-adv">
+          <summary>Advanced PK explanation</summary>
+          <div class="ev-adv-body">${adv}</div>
+        </details>`;
     }
     html += ev('ev-fit', 'Fit vs measured', gist, body, false, fd ? null : 'a measured level');
   }
