@@ -4925,8 +4925,10 @@ Not clinically validated. **Minor release:** the recommended dose changes. Desig
     AUC up to 64 lower.
   - Example: charted 2.5 g q48h at CL 2 now changes to 1.75 g q48h (AUC 438, 10 of 20) where 1 g q24h (500, 11 of 20)
     was also on offer; v4.5.0 gave 2 g q48h (500, 11 of 20).
-  - Each pick still beats the current regimen by the margin. Recorded for the user to rule on: whether a change should
-    prefer the most in-range dots below 2 g before the fewest interval steps.
+  - Each pick still beats the current regimen by the margin. Put to the user: whether a change should prefer the most
+    in-range dots below 2 g before the fewest interval steps.
+  - **The user's ruling U31 (2026-12-21): "Yes that is acceptable".** The order stands as built (fewest interval steps
+    first); a change may have 1 or 2 fewer of 20 plausible AUCs in range than the 2 g pick it replaces. No code change.
 - **The lowest-trough tie is no longer always named** (the review's M3). When the safe 2 g member is not needed, 2 g
   q48h (52 M case) and 2 g q24h (76 M case) leave "Same exposure, different shape"; they remain in the Regimens grid.
 - **Out of scope:** the Trough module and the dialysis paths (2 g already); U20, the Tinkerer's course figure.
