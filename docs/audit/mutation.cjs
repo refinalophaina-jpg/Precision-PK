@@ -449,14 +449,14 @@ const MUTANTS = [
   { id: 'R6-6', what: 'the CRRT level age is 96 h [49.5]',
     find: 'const CRRT_LEVEL_MAX_AGE_H = 72;', replace: 'const CRRT_LEVEL_MAX_AGE_H = 96;' },
   // v3.20.0 (D32): the user's rulings U19 (AUC Precision's 2.5 g per-dose ceiling) and U20 (the course figure)
-  { id: 'R7-1', what: 'AUC Precision\'s per-dose ceiling is 2 g again: no 2.25 g or 2.5 g row [50.1, 50.2]',
-    find: 'const AUC_DOSE_MAX_PER_DOSE_MG = 2500;', replace: 'const AUC_DOSE_MAX_PER_DOSE_MG = 2000;' },
+  { id: 'R7-1', what: 'AUC Precision\'s per-dose ceiling back at 2.5 g (U19, reversed by U23) [50.1, 61.1]',
+    find: 'const AUC_DOSE_MAX_PER_DOSE_MG = 2000;', replace: 'const AUC_DOSE_MAX_PER_DOSE_MG = 2500;' },
   { id: 'R7-2', what: 'the matrix ignores the ceiling it is given (the Goti-HD reference reaches 2.5 g) [50.2]',
     find: 'const capMg = perDoseMax > 0 ? perDoseMax : AUC_DOSE_MAX_PER_DOSE_MG;', replace: 'const capMg = AUC_DOSE_MAX_PER_DOSE_MG;' },
-  { id: 'R7-3', what: 'the charted-regimen check reads the 2 g ceiling: 2.25 g q24h is "above the conventional ceiling" [50.4]',
-    find: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd, AUC_DOSE_MAX_PER_DOSE_MG);', replace: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd);' },
-  { id: 'R7-4', what: 'the optimiser\'s tie-break yields at 2 g again: 750 mg q8h beats 2.25 g q24h (U22) [50.6; the 76 M test]',
-    find: 'const belowCeiling = safe.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);', replace: 'const belowCeiling = safe.filter(r => r.dose < DOSE_MAX_PER_DOSE_MG);' },
+  { id: 'R7-3', what: 'the charted-regimen check reads a 2.5 g ceiling: 2.25 g q24h is not "above the conventional ceiling" [50.4]',
+    find: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd, AUC_DOSE_MAX_PER_DOSE_MG);', replace: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd, 2500);' },
+  { id: 'R7-4', what: 'the first-regimen rule reads a 2.5 g ceiling: 2 g q24h is chosen over 1 g q12h again [61.4; the 76 M test]',
+    find: '  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)', replace: '  const pool = inBand.some(r => r.dose < 2500) ? inBand.filter(r => r.dose < 2500)' },
   { id: 'R7-5', what: 'the decision layer\'s tie-break yields at 2 g again (U22)',
     find: '|| (a.dose >= AUC_DOSE_MAX_PER_DOSE_MG) - (b.dose >= AUC_DOSE_MAX_PER_DOSE_MG)', replace: '|| (a.dose >= DOSE_MAX_PER_DOSE_MG) - (b.dose >= DOSE_MAX_PER_DOSE_MG)' },
   { id: 'R7-6', what: 'the course figure is the first interval of the course, not the last [50.7]',
@@ -780,7 +780,7 @@ const MUTANTS = [
   { id: "R15-5", what: "a start forms without a height (readBayesPatient no longer needs one) [58.1]",
     find: "if (!(age > 0) || !(scr > 0) || !(tbw > 0) || !(ht > 0)) return null;", replace: "if (!(age > 0) || !(scr > 0) || !(tbw > 0)) return null;" },
   { id: "R15-6", what: "the version falls back to 4.3.0 [58.5]",
-    find: "const APP_VERSION = '4.5.0';", replace: "const APP_VERSION = '4.3.0';" },
+    find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.3.0';" },
   // ── v4.4.0: Fit vs measured, clinical reading first (SUITE 59) ──
   { id: "R16-1", what: "the closed line says the miss the wrong way round [59.1, 59.5]",
     find: "${many ? 'A level' : 'Level'} ${fd.worst.resid > 0 ? 'higher' : 'lower'} than predicted", replace: "${many ? 'A level' : 'Level'} ${fd.worst.resid > 0 ? 'lower' : 'higher'} than predicted" },
@@ -799,7 +799,7 @@ const MUTANTS = [
   { id: "R16-8", what: "on dialysis the clearance is said to come from renal function [59.5]",
     find: "const basis = dial ? 'than the model predicts for this patient' : 'than predicted from the entered renal function';", replace: "const basis = 'than predicted from the entered renal function';" },
   { id: "R16-9", what: "the version falls back to 4.3.1 [59.9, 60.14]",
-    find: "const APP_VERSION = '4.5.0';", replace: "const APP_VERSION = '4.3.1';" },
+    find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.3.1';" },
   // v4.5.0 (D42): the suggested model follows the MHHS flow chart; the quiet pre-level line on Buelga.
   { id: "R17-1", what: "vasopressors no longer route [60.1, 60.9]", find: "  } else if (rt.vaso) {", replace: "  } else if (false && rt.vaso) {" },
   { id: "R17-2", what: "pregnancy no longer routes [60.1]", find: "  } else if (rt.pregnant) {", replace: "  } else if (false && rt.pregnant) {" },
@@ -827,7 +827,13 @@ const MUTANTS = [
   { id: "R17-23", what: "the pregnancy box is not the one read [60.7]", find: "pregnant: !!(document.getElementById('b-scope-pregnancy')", replace: "pregnant: !!(document.getElementById('b-scope-ecmo')" },
   { id: "R17-24", what: "the tile mark no longer follows every input [60.9]", find: "\n        try { markSuggestedModel(); } catch (e) { /* display only: the suggested tile follows every input (D42) */ } }", replace: " }" },
   { id: "R17-25", what: "runBayesian forgets the route [60.7, 40.9]", find: "sessions.length > 0, readModelRoute());", replace: "sessions.length > 0);" },
-  { id: "R17-26", what: "the version stays 4.4.0 [60.14]", find: "const APP_VERSION = '4.5.0';", replace: "const APP_VERSION = '4.4.0';" },
+  { id: "R17-26", what: "the version goes back to 4.4.0 [60.14]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.4.0';" },
+  // v4.6.0 (D43): a 2 g dose only when nothing smaller works (the user's ruling U23).
+  { id: "R18-1", what: "the first regimen no longer prefers an in-band dose below 2 g [61.2, 61.4]", find: "  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)\n    : inBand.length ? inBand : admissible;", replace: "  const pool = inBand.length ? inBand : admissible;" },
+  { id: "R18-2", what: "a change no longer prefers a dose below 2 g [43.4, 43.19, 61.5]", find: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n", replace: "" },
+  { id: "R18-3", what: "the first-regimen rule leaves the band: all admissible regimens below 2 g compete [61.3]", find: "inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)", replace: "admissible.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? admissible.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)" },
+  { id: "R18-4", what: "a change prefers below 2 g before the margin, so it can lose the change that earns its place [61.5]", find: "  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));\n  // U23 (D43): among the changes that already earn their place, a 2 g dose only when none below it remains.\n  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);", replace: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));" },
+  { id: "R18-5", what: "the version stays 4.5.0 [61.6]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.5.0';" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];

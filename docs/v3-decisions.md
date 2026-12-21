@@ -4874,3 +4874,76 @@ No critical findings. Two important findings, both fixed test-first:
 - The banner reads "Suggested: MHHS protocol: … no model is suggested".
 - Ticking vasopressors after a run marks the answer stale, as pregnancy and creatinine already do.
 - With no SCr entered, the stored reason says "SCr under 3"; it is not shown before a run.
+
+## D43 — A 2 g dose only when nothing smaller works (2026-12-21, v4.6.0)
+
+**The user's ruling U23 (2026-12-21).** The user said: "i'm getting annoyed seeing a lot of 2.25g q24h instead of a q12h
+regimen or 2g q12 instead of q8h regimen". Those regimens are usual at the institution whose protocol set U19's 2,500 mg.
+They are not usual at the site where the user uses this calculator ("maybe i can see 2g q12h").
+
+The user was shown three choices, with a grid of first regimens (CL 1.5–10 L/h, V 56 L, target 450):
+
+| Choice | First regimens of 2 g or more |
+|---|---:|
+| v4.5.0 (U19, U21, U22) | 12 of 35 |
+| The 2 g ceiling only | 3 of 35 |
+| **2 g only if needed** (chosen) | **0 of 35** |
+| A setting for each site | not built |
+
+Not clinically validated. **Minor release:** the recommended dose changes. Design:
+`docs/superpowers/specs/2026-12-21-dose-cap-design.md`.
+
+### What changed
+
+1. **`AUC_DOSE_MAX_PER_DOSE_MG` is 2,000 mg again.** This reverses U19. The constant keeps its name and its readers:
+   the optimiser, the regimen lattice, the exposure matrix, the charted-regimen check and the cap-bound alarm. 4.5 g a
+   day and AUC₂₄ 700 still bind. Loading doses are not bounded by it.
+2. **A 2 g dose competes only when nothing below 2 g does the same job.** This reverses U21.
+   - In `rankRegimenCandidates`, when any in-band regimen has a single dose below 2 g, only those compete.
+   - In `regimenDecision`, after the safety, band and margin filters, a 2 g candidate is dropped when one below 2 g
+     remains.
+3. **On an exact tie the 2 g dose yields** (2 g q24h → 1 g q12h), as before U22.
+
+### What did not change
+
+- **A running regimen is judged as before.** A charted 2 g q12h in range is continued, not moved to q8h for
+  convenience. A charted dose above 2 g is "above the conventional ceiling" again: not recommendable, not unsafe (U3).
+- **Nothing moves toward underexposure.** The filter acts only inside the set that already reaches 400–600, or that
+  already earns the change. On the grid every answer is in band unless the ceilings bind (61.3). Some answers move
+  lower within the band, e.g. CL 9: 1.25 g q8h (AUC 417) instead of 2 g q12h (444).
+- **Out of scope:** the Trough module and the dialysis paths (2 g already); U20, the Tinkerer's course figure.
+
+### The user's examples
+
+| CL (L/h) | v4.5.0 | v4.6.0 | AUC₂₄ |
+|---|---|---|---|
+| 5 | 2.25 g q24h | 750 mg q8h | 450 |
+| 4.25 | 2 g q24h | 1 g q12h | 471 |
+| 9 | 2 g q12h | 1.25 g q8h | 444 → 417 |
+| 2.5 | 2.25 g q48h | 1.25 g q24h | 450 → 500 |
+
+### Parity against v4.5.0 (`2f9c8ba`): 191 differences
+
+D32's 195 in reverse:
+
+| Where | Differences | What |
+|---|---:|---|
+| `bayesDoseOptimizer` | 24 | Four answers: 2 g q24h → 1 g q12h at CL 4.2 (twice); 2.25 g q12h → 1.5 g q8h at CL 9.7 (twice) |
+| `exposureMatrix` | 167 | Its dose range, which loses the 2.25 g and 2.5 g rows |
+
+### Tests
+
+- **SUITE 61** (61.1–61.6):
+  - the ceiling;
+  - no 2 g first regimen while an in-band regimen below 2 g exists, on a CL × target grid;
+  - every answer in band unless cap-bound;
+  - the user's cases;
+  - each filter's place;
+  - the version.
+- **SUITE 50.1–50.6 now record the reversal.** The ceiling-as-argument mechanism is still tested at 2,500 mg.
+- **The D32 re-pins are restored** to their values from before D32, each noted: the 52 M and 76 M tie tests, 43.1,
+  43.4, 43.6, 43.11, 43.19, 44.2, 44.14c–e. 44.21 and 44.33 quote the 2,000 mg limit.
+- **Mutants:**
+  - R7-1, R7-3 and R7-4 are retargeted: with the ceiling at 2 g, their old form was equivalent to the code.
+  - R18-1 to R18-5 are new.
+- **Browser:** the D26 high-clearance change reads 1.5 g IV q8h again, and the D32 grid check reads "stops at 2 g".

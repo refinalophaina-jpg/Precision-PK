@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,580 lines / ~1.44 MB (2026-12-21, v4.5.0).
+~22,590 lines / ~1.44 MB (2026-12-21, v4.6.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -344,6 +344,16 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
 
+**v4.6.0 (D43): a 2 g dose only when nothing smaller works (2026-12-21).** Not clinically validated. Minor: the dose
+moves (parity 191 against `2f9c8ba`: 24 optimiser, 167 matrix; D32's 195 in reverse).
+- **The user's ruling U23** reverses U19, U21 and U22. `AUC_DOSE_MAX_PER_DOSE_MG` is 2,000 again (name and readers kept).
+  `rankRegimenCandidates`: when any in-band regimen is below 2 g, only those compete. `regimenDecision`: after the
+  safety, band and margin filters, a 2 g candidate is dropped when one below 2 g remains. Exact ties: the 2 g dose yields.
+- **Never toward underexposure:** both filters act only inside the set that already reaches the band or earns the change.
+  A running regimen is judged as before (a charted 2 g q12h in range is continued; above 2 g is "above the conventional
+  ceiling" again, U3).
+- SUITE 61 (61.1–61.6); SUITE 50.1–50.6 record the reversal; mutants R18-1–R18-5 (R7-1/3/4 retargeted).
+
 **v4.5.0 (D42): the suggested model follows the institutional flow chart (2026-12-21).** Not clinically validated. Minor:
 the suggestion, one quiet line and one box; no dose, default model, decision or confidence changes (parity: 35 differences,
 all in `getModelRecommendation`).
@@ -536,7 +546,7 @@ default and no id a harness, profile or case file reads changes (`docs/audit/v4.
 **v3.20.0 (D32): the DoseMeRx comparison (the user, 2026-11-23).** Not clinically validated. The user compared three of their
 patients with DoseMeRx (kept privately, never in this repo). Our Buelga fit reproduces DoseMeRx's individualized Buelga
 to three figures; the differences were a dose ceiling, an AUC definition and a model choice.
-- **U19:** AUC Precision's per-dose ceiling is `AUC_DOSE_MAX_PER_DOSE_MG` (2,500 mg, the user's protocol maximum); the
+- **U19 (reversed by U23, D43, v4.6.0: the ceiling is 2,000 mg again):** AUC Precision's per-dose ceiling was `AUC_DOSE_MAX_PER_DOSE_MG` (2,500 mg, the user's protocol maximum); the
   conventional `DOSE_MAX_PER_DOSE_MG` (2,000) stays for the Trough module and every dialysis path (and the Goti-HD
   reference grid). `doseCeilingBreaches`, `evalRegimen`, `capBoundFlag` and `exposureMatrix` take the ceiling as an
   argument; the 2 g default is the Trough module's. **U21:** 2.25 g and 2.5 g are recommended as DoseMeRx does (a
@@ -698,10 +708,10 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **857/857 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **863/863 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **354 of 354 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **359 of 359 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |

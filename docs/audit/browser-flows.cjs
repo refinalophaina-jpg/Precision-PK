@@ -1365,7 +1365,7 @@ async function enterCourse(page) {
     });
     const printedL = await n.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); return (document.getElementById('print-report') || {}).textContent.replace(/\s+/g, ' '); });
     ok('D26: a 0-of-20 regimen at high clearance is changed, not continued',
-       lo.act === 'Change from 1 g IV q12h' && lo.reg === '2.25 g IV q12h'   /* 1.5 g q8h before U19/U21 (D32): the same 4.5 g a day, the current q12h */ && /^High confidence/.test(lo.conf)
+       lo.act === 'Change from 1 g IV q12h' && lo.reg === '1.5 g IV q8h'   /* 2.25 g q12h under U19/U21 (D32); 1.5 g q8h again since U23 (D43) */ && /^High confidence/.test(lo.conf)
        && /^The current regimen gives AUC₂₄ 133 with 0 of 20 plausible AUCs in 400–600, and no admissible regimen puts more in range; this one brings AUC₂₄ nearer the band, to 299, with 0 of 20 in range\./.test(lo.why)
        && /cannot be reached within the conventional ceilings/.test(lo.all)
        && !/Continue the current regimen/.test(lo.all + printedL) && /Change from 1 g IV q12h/.test(printedL)
@@ -3621,7 +3621,8 @@ async function enterCourse(page) {
     await hctx.close();
   }
   // ── end Release 3 Task 28
-  // ── v3.20.0 (D32): U19, AUC Precision offers 2.25 g and 2.5 g; U20, the Tinkerer's course figure. Real clicks under
+  // ── v3.20.0 (D32): U20, the Tinkerer's course figure; U19 (2.25 g and 2.5 g offered) was reversed by U23 (D43, v4.6.0),
+  // so the grid stops at 2 g again and the picked cell is a 2 g one. Real clicks under
   // the CSP. A fictional obese patient (56 F, 130 kg, 172 cm, SCr 0.8) on Hughes with the standard course.
   {
     const uctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -3638,16 +3639,16 @@ async function enterCourse(page) {
     if (!(await u.evaluate(() => document.getElementById('ev-regimens').open))) await u.locator('#ev-regimens > summary').click();
     const grid = await u.evaluate(() => [...document.querySelectorAll('#b-results .mx-cell')].map(c => c.getAttribute('aria-label') || ''));
     const offerable = await u.evaluate(() => [...document.querySelectorAll('#b-results button.mx-cell')].map(c => c.getAttribute('aria-label') || ''));
-    const pick = offerable.find(l => /^2\.25 g every \d+ hours, steady-state AUC24 \d+/.test(l));
-    ok('v3.20.0 (U19): the Regimens grid offers 2.25 g and 2.5 g, and nothing above 2.5 g', !!pick && grid.some(l => /^2\.5 g every/.test(l)) && !grid.some(l => /^(2\.75|3) g every/.test(l)), grid.filter(l => /^2/.test(l)).join(' | '));
+    const pick = offerable.find(l => /^2 g every \d+ hours, steady-state AUC24 \d+/.test(l));
+    ok('v4.6.0 (U23): the Regimens grid stops at 2 g again (no 2.25 g or 2.5 g row)', !!pick && !grid.some(l => /^(2\.25|2\.5|2\.75|3) g every/.test(l)), grid.filter(l => /^2/.test(l)).join(' | '));
     if (pick) {
       const cell = u.locator(`#b-results button.mx-cell[aria-label="${pick}"]`);
       await cell.scrollIntoViewIfNeeded(); await cell.click(); await u.waitForTimeout(500);
       const t1 = await u.evaluate(() => ({ dose: document.getElementById('b-tink-dose').value, n: (document.getElementById('b-tink-n') || {}).value,
         course: ((document.querySelector('#b-tink-result .tink-course') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
         tile: ((document.querySelector('#b-tink-result') || {}).textContent || '').replace(/\s+/g, ' ') }));
-      ok('v3.20.0 (U20): a picked 2.25 g cell previews in the Tinkerer with the course figure over 3 doses beside steady state',
-        t1.dose === '2250' && t1.n === '3' && /^Over 3 doses from .+: the last \d+ h gives AUC₂₄ \d+ mg·h\/L, peak [\d.]+, trough [\d.]+ mg\/L, with the drug already on board\. This is the figure a DoseMeRx Custom Dose of 3 doses reports; the tiles above are steady state\.$/.test(t1.course)
+      ok('v3.20.0 (U20): a picked 2 g cell previews in the Tinkerer with the course figure over 3 doses beside steady state',
+        t1.dose === '2000' && t1.n === '3' && /^Over 3 doses from .+: the last \d+ h gives AUC₂₄ \d+ mg·h\/L, peak [\d.]+, trough [\d.]+ mg\/L, with the drug already on board\. This is the figure a DoseMeRx Custom Dose of 3 doses reports; the tiles above are steady state\.$/.test(t1.course)
         && /AUC₂₄ SS/.test(t1.tile), JSON.stringify(t1).slice(0, 600));
       await typeInto(u, '#b-tink-n', '1'); await u.keyboard.press('Enter'); await u.waitForTimeout(400);
       const one = ((await u.locator('#b-tink-result .tink-course').textContent()) || '').replace(/\s+/g, ' ');

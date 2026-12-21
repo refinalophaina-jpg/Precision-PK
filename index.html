@@ -2943,7 +2943,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.5.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.6.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2974,7 +2974,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.5.0</div>
+  <div class="header-tag">Vancomycin TDM v4.6.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4490,7 +4490,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.5.0';
+const APP_VERSION = '4.6.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -14121,13 +14121,14 @@ const AUC24_ABSOLUTE_MAX = 700;   // hard reject; AKI risk rises above ~650-1300
                                   // (Rybak 2020, Toxicodynamics), Zasowski 2018
 const DOSE_MAX_PER_DOSE_MG = 2000; // conventional adult per-dose ceiling
 const DOSE_MAX_TDD_MG      = 4500; // adult empiric maintenance ceiling
-// AUC Precision's per-dose ceiling: the user's ruling U19 (D32, 2026-11-23). 2,500 mg, the maximum single dose in the
-// user's institutional protocol (MHHS 2024: loading 25 mg/kg, at most 2,500 mg); Rybak 2020 sets no per-dose limit. Under
-// 2 g an obese patient's 2.25 g q24h (AUC 597 on Hughes, CL 3.77 L/h) could not be offered. It bounds the optimiser, the regimen
-// lattice, the exposure matrix and the charted-regimen check; 4.5 g a day and AUC 700 still bind. The conventional
-// 2,000 mg above stays for the Trough module (its AUC Precision limits, D26) and the dialysis paths, and a dose at or
-// above it still yields to an exposure-identical one below it (rankRegimenCandidates, regimenDecision).
-const AUC_DOSE_MAX_PER_DOSE_MG = 2500;
+// AUC Precision's per-dose ceiling: the user's ruling U23 (D43, 2026-12-21), 2,000 mg, the conventional ceiling above.
+// U19 (D32, 2026-11-23) had raised it to 2,500 mg, the maximum single dose in the user's institutional protocol, so that
+// DoseMeRx's 2.25 g q24h could be offered. The user then found 2.25 g q24h and 2 g q12h answers where their own practice
+// gives q12h and q8h regimens, and chose that a 2 g dose is used only when no candidate below 2 g does the same job
+// (rankRegimenCandidates, regimenDecision). Rybak 2020 sets no per-dose limit. It bounds the optimiser, the regimen
+// lattice, the exposure matrix and the charted-regimen check; 4.5 g a day and AUC 700 still bind. Loading doses are not
+// bounded by it. The name stays so that the Trough module and dialysis paths keep reading DOSE_MAX_PER_DOSE_MG.
+const AUC_DOSE_MAX_PER_DOSE_MG = 2000;
 const TROUGH_WARN_MGL      = 15;   // AKI inflection stated as 15-20 (Rybak 2020)
 const TROUGH_HIGH_MGL      = 20;   // upper end of that inflection band
 // PREFERENCE, not a literature constant (CLAUDE.md rule 8). A level drawn within this many
@@ -14290,7 +14291,10 @@ function rankRegimenCandidates(results, targetAUC) {
   // and then it says so (below).
   const admissible = results.filter(r => !r.hardFail.length);
   const inBand = admissible.filter(r => r.auc24 >= AUC24_TARGET_MIN && r.auc24 <= AUC24_TARGET_MAX);
-  const pool = inBand.length ? inBand : admissible;
+  // U23 (D43): a 2 g dose competes only when no in-band regimen below it exists. Inside the band only, so the answer is
+  // never moved out of 400–600 by this rule.
+  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)
+    : inBand.length ? inBand : admissible;
 
   // THE FALLBACK IS GONE. It used to be `viable.length ? viable : results`, which
   // ranked the REJECTED candidates by |auc24 - target| — an objective with no
@@ -14356,9 +14360,9 @@ function rankRegimenCandidates(results, targetAUC) {
   //      2000 mg Q24H  trough 11.3  peak 26.8   <- the preference alone picked this
   //      1000 mg Q12H  trough 14.4  peak 22.2   <- chosen now
   // Uses the existing sourced cap; no new number. Chosen by the pharmacist over "keep Q24H
-  // first always". Since the user's rulings U19 and U21 (D32) the ceiling is AUC Precision's
-  // 2.5 g, and 2.25 g and 2.5 g compete as DoseMeRx's do: 2 g q24h no longer yields to 1 g q12h,
-  // and 2.25 g q24h is chosen over 750 mg q8h at the same exposure; 2.5 g yields.
+  // first always". U19, U21 and U22 (D32) raised the ceiling to 2.5 g and let 2.25 g q24h beat 750 mg q8h;
+  // the user's U23 (D43) restored the 2 g ceiling, and above, a 2 g dose competes only when nothing below it
+  // is in band, so this tie rule now matters only out of band.
   const safe = nonDanger.length ? nonDanger : tied;
   const belowCeiling = safe.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);
   const rankOf = t => { const i = INTERVAL_PREFERENCE.indexOf(t); return i < 0 ? INTERVAL_PREFERENCE.length : i; };
@@ -14582,6 +14586,8 @@ function regimenDecision(CLind, Vind, targetAUC, goti2comp, micMgL, doses, row, 
   // 12/20 was moved to 1000 mg q8h at 13/20). From outside the range any gain counts.
   const open = pool;
   if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));
+  // U23 (D43): among the changes that already earn their place, a 2 g dose only when none below it remains.
+  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);
   // From outside the range with nothing scoring more dots, break the tie on exposure
   // (D26, controller ruling R12). The 20 dots cannot tell AUC24 16 from 286: at high
   // clearance every admissible regimen has 0 of 20, so "no better" continued 250 mg q24h
