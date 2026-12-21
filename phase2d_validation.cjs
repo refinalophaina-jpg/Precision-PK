@@ -11646,8 +11646,12 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/const agAll  = nLev \? agRun : null;/.test(src48) && /const agPrior = nLev \? null : agRun;/.test(src48), 'agPrior exists only with no level, agAll only with one');
     assert(/const conf\s+= confidenceAssessment\(r, fdAll, agAll\);/.test(src48), 'confidence still reads agAll');
     const uses = src48.split('\n').filter(l => /agPrior/.test(l) && !/^\s*\/\//.test(l));
-    assert(uses.length === 3 && uses.every(l => /const agPrior = nLev \? null : agRun;|else if \(agPrior && isFinite\(agPrior\.diffPct\)\)|priorComparisonHTML\(agPrior, /.test(l)),
-      `agPrior is read only by the Models panel: ${JSON.stringify(uses)}`);
+    // v4.5.0 (D42) adds one reader: the quiet sentence on a Buelga answer (preLevelModelsText). It is words beside the
+    // estimate and in the Copy summary; confidence (above) and the decision never read it.
+    assert(uses.length === 4 && uses.every(l => /const agPrior = nLev \? null : agRun;|else if \(agPrior && isFinite\(agPrior\.diffPct\)\)|priorComparisonHTML\(agPrior, |const preModels = !isHD && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(l)),
+      `agPrior is read only by the Models panel and the D42 sentence: ${JSON.stringify(uses)}`);
+    const pm = src48.split('\n').filter(l => /\bpreModels\b/.test(l) && !/^\s*\/\//.test(l));
+    assert(pm.length === 4 && !pm.some(l => /finalizeDecision|regimenDecision|confidenceAssessment|answerAlerts/.test(l)), `preModels reaches only words: ${JSON.stringify(pm)}`);
   });
 
   test('48.4 the version', () => {
@@ -13778,13 +13782,77 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(String(marked({}, [{ scr: 1.0, timeH: 1 }, { scr: 7.0, timeH: 20 }])) === '', 'one-time doses: no tile marked');
     assert(!/setBModel\(/.test(body60('markSuggestedModel')), 'never selects');
   });
+
+  // The case-derived fixture (relative hours, no dates): 53 y M, 119.3 kg, 188 cm, SCr 0.8 mg/dL. A 3 g loading dose over
+  // 3 h at 0, 1.25 g at 8.85 h and 15.88 h (over 1.5 h, the calculator's default; the real infusion time is not known),
+  // one level of 22.3 mg/L at 23.65 h. CrCl is Cockcroft–Gault on AdjBW, worked here as the independent anchor.
+  const fx60 = (() => {
+    const age = 53, tbw = 119.3, ht = 188, scr = 0.8;
+    const adj = fn60('calcAdjBW')(tbw, fn60('calcIBW')('M', ht)), crcl = Math.min(150, (140 - age) * adj / (72 * scr));
+    const B = fn60('buelgaPopPK')(crcl, tbw), G = fn60('gotiPopPK')(crcl, tbw, false), crass = fn60('crassPopCL')(age, 'M', scr, tbw);
+    const doses = [{ mg: 3000, tinfH: 3, timeH: 0 }, { mg: 1250, tinfH: 1.5, timeH: 8.85 }, { mg: 1250, tinfH: 1.5, timeH: 15.88 }];
+    const ag = { rows: [{ key: 'buelga', label: 'Buelga 1-comp', CL: B.CL_pop, comparator: false }, { key: 'goti', label: 'Goti 2-comp', CL: G.TVCL, comparator: false },
+      { key: 'crass', label: 'Crass 1-comp · obese', CL: crass, comparator: false, noBand: true }] };
+    return { age, tbw, ht, scr, crcl, B, G, crass, doses, ag };
+  })();
+  const q8 = (dose) => ({ dose, tau: 8, auc24: 0 });
+
+  test('60.10 the case-derived fixture: Buelga is suggested, the original screen reproduces, and the quiet line gives Goti 852 and Crass 698', () => {
+    const r = fn60('getModelRecommendation')(0, false, fx60.tbw, fx60.ht, false, { scr: fx60.scr, scrReadings: [] });
+    assert(r.recommended === 'buelga' && r.rule === 'one-comp' && r.bmi > 33.7 && r.bmi < 33.8, `${r.recommended} ${r.rule} ${r.bmi}`);
+    assertClose(fx60.crcl, 146.6, 0.1, 'CrCl on AdjBW');
+    for (const [dose, auc, tr] of [[1500, 474, 14.9], [1250, 395, 12.4]]) {
+      const e = fn60('evalRegimen')(dose, 8, 1.5, fx60.B.CL_pop, fx60.B.V_pop, null, 1);
+      assertClose(e.auc24, auc, 1, `Buelga ${dose} q8h AUC`); assertClose(e.Ctrough, tr, 0.1, `Buelga ${dose} q8h trough`);
+    }
+    const kb = fx60.B.CL_pop / fx60.B.V_pop, G = fx60.G;
+    assertClose(fn60('predictConc1comp')(fx60.doses, 23.65, kb, fx60.B.V_pop), 13.7, 0.2, 'Buelga prior at the level time');
+    assertClose(fn60('predictConc2comp')(fx60.doses, 23.65, G.TVCL / G.TVVc, G.Q / G.TVVc, G.Q / G.TVVp, G.TVVc), 20.2, 0.2, 'Goti prior at the level time');
+    const t = fn60('preLevelModelsText')(fx60.ag, 'buelga', q8(1500));
+    const m = /^Before a level, the other models put this regimen at AUC₂₄ (\d+) on Goti 2018 \(2-comp\), (\d+) on Crass 2018\.$/.exec(t || '');
+    assert(m, String(t));
+    assertClose(+m[1], 852, 2, 'Goti AUC'); assertClose(+m[2], 698, 2, 'Crass AUC');
+  });
+
+  test('60.11 contrasting fictional patients route as the chart says; the line shows only on Buelga', () => {
+    const lean = fn60('getModelRecommendation')(0, false, 70, 175, false, { scr: 0.6, scrReadings: [] });   // a lean 30 y M: augmented clearance
+    const leanAg = { rows: [{ key: 'buelga', CL: 9.5, comparator: false }, { key: 'goti', CL: 5.4, comparator: false }] };
+    const lt = fn60('preLevelModelsText')(leanAg, lean.recommended, q8(1250));
+    assert(lean.recommended === 'buelga' && /AUC₂₄ 694 on Goti 2018 \(2-comp\)\.$/.test(lt) && !/Crass/.test(lt), `${lean.recommended}: ${lt}`);
+    const ckd = rec60({ scr: 3.5 }), aki = rec60({ sr: sr(0.9, 1.6) }), preg = rec60({ preg: true }), c3 = rec60({ bmi: 45 });
+    assert(ckd.recommended === 'goti' && ckd.rule === 'scr3' && aki.rule === 'unstable' && preg.rule === 'pregnancy' && c3.recommended === 'hughes', 'the routes');
+    for (const m of ['goti', 'hughes', 'gotihd']) assert(fn60('preLevelModelsText')(fx60.ag, m, q8(1500)) === null, `no line on ${m}`);
+  });
+
+  test('60.12 the line is quiet: one muted span in the confidence slot, never a note or an alert, and only without a level', () => {
+    const f = fn60('preLevelModelsText');
+    assert(f(null, 'buelga', q8(1500)) === null, 'no comparison (a level, or none run): no line');
+    assert(f(fx60.ag, 'buelga', null) === null && f(fx60.ag, 'buelga', { noSolution: true }) === null, 'no regimen: no line');
+    const noGoti = { rows: fx60.ag.rows.map(r => r.key === 'goti' ? Object.assign({}, r, { comparator: true }) : r) };
+    assert(f(noGoti, 'buelga', q8(1500)) === null, 'a comparator Goti row is not a peer');
+    const rb = body60('renderBayesianResults');
+    assert(/const preModels = !isHD && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(rb), 'read from agPrior only, never agAll');
+    const conf = rb.slice(rb.indexOf('const confBlock = `'), rb.indexOf('</p>`;', rb.indexOf('const confBlock = `')));
+    assert(/<span class="vx-muted vx-premodels">\$\{escHtml\(preModels\)\}<\/span>/.test(conf), 'inside .vx-conf, so print carries it: ' + conf.slice(-400));
+    const alerts = rb.slice(rb.indexOf('const alertList = answerAlerts('), rb.indexOf('const alertsBlock'));
+    assert(!/preModels/.test(alerts), 'never an alert');
+  });
+
+  test('60.13 Copy summary carries it (and k82 keeps it); a continuous infusion is read from its rate', () => {
+    const rb = body60('renderBayesianResults');
+    assert(/const summary = \(hdSentence \|\| resultSummary\([^)]*\)\) \+ alertsSentence\(alertList\) \+ \(preModels \? ' ' \+ preModels : ''\);/.test(rb), 'summary');
+    assert(/bState\.summaryArgs = hdSentence \? null : \{ cur, row: uRow, conf, alerts: alertList, pre: preModels \};/.test(rb), 'carried for k82');
+    assert(/resultSummary\(r, r\.rec, a\.cur, a\.row, a\.conf, plan\) \+ alertsSentence\(a\.alerts\) \+ \(a\.pre \? ' ' \+ a\.pre : ''\);/.test(src60), 'k82 re-summary');
+    const t = fn60('preLevelModelsText')(fx60.ag, 'buelga', { ci: true, rateMgH: 62.5 });
+    assert(new RegExp(`AUC₂₄ ${Math.round(1500 / fx60.G.TVCL)} on Goti`).test(t || ''), String(t));
+  });
 }
 
 // ════════════════════════════════════════════════════════════════════
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 852;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.9; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 856;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.13; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

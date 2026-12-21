@@ -13046,7 +13046,7 @@ function refreshHoldSlots(r, plan) {
   }
   const a = bState.summaryArgs;
   if (!a) return;
-  const s = resultSummary(r, r.rec, a.cur, a.row, a.conf, plan) + alertsSentence(a.alerts);
+  const s = resultSummary(r, r.rec, a.cur, a.row, a.conf, plan) + alertsSentence(a.alerts) + (a.pre ? ' ' + a.pre : '');
   bState.summaryText = s;
   const p = document.getElementById('b-summary');
   if (p) p.textContent = s;
@@ -17582,6 +17582,21 @@ function aucRangeSVG(auc, row, bandMin, bandMax) {
   };
 }
 
+// v4.5.0 (D42): before a level, an answer on Buelga 2005 carries one quiet sentence: the AUC₂₄ the 2-compartment model
+// (and Crass 2018, where it applies) gives for the same regimen. Buelga was built in adults with haematological
+// malignancy, who cleared vancomycin faster than other adults (Buelga 2005, Discussion), and its population clearance
+// runs 1.2–1.8× Goti's across CrCl 20–150, so this gap is present for almost everyone: information beside the estimate,
+// never an alert and never a rule. ag is agPrior (the no-level comparison); its CLs are population estimates. Display only.
+function preLevelModelsText(ag, activeModel, rec) {
+  if (!ag || !ag.rows || activeModel !== 'buelga' || !rec || rec.noSolution) return null;
+  const daily = rec.ci ? (rec.rateMgH > 0 ? rec.rateMgH * 24 : null) : (rec.dose > 0 && rec.tau > 0 ? rec.dose * 24 / rec.tau : null);
+  const peer = (k) => ag.rows.find(r => r.key === k && !r.comparator && r.CL > 0) || null;
+  const g = peer('goti'), c = peer('crass');
+  if (!daily || !g) return null;
+  return `Before a level, the other models put this regimen at AUC₂₄ ${Math.round(daily / g.CL)} on Goti 2018 (2-comp)`
+    + (c ? `, ${Math.round(daily / c.CL)} on Crass 2018` : '') + '.';
+}
+
 // BEFORE A LEVEL (v3.18.0, the user's ask 2026-11-17: "I just don't want to underdose obese patients due to the
 // models"). With no level there is no fit to compare, but the starting dose still depends on the prior chosen, and
 // for an obese patient the priors can differ by 80%. This shows each applicable model's population estimate for the
@@ -18731,6 +18746,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   const confReason = confidenceLead(conf);
   // On Hughes the covariates the fit used are checked against the built range too (D27); the Models
   // gist reads modelSuggestedName, the choice of model only.
+  const preModels = !isHD && agPrior ? preLevelModelsText(agPrior, r.model, rec) : null;   // D42: quiet, before a level, on Buelga
   const mismatch = p2c && p2c.modelRec ? modelMismatchText(p2c.modelRec, isHD ? 'gotihd' : r.model,
     r.model === 'hughes' && r.goti ? r.goti.hughesCov : null) : null;
   const confBlock = `
@@ -18738,6 +18754,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
       <strong class="conf-level">${escHtml(conf.level)}${conf.rank >= 0 ? ' confidence' : ''}</strong>
       ${confReason ? `— ${escHtml(confReason.text)}` : ''}${lowConfSpan}
       <span class="vx-muted">${escHtml(modelLabel)}</span>
+      ${preModels ? `<span class="vx-muted vx-premodels">${escHtml(preModels)}</span>` : ''}
       ${mismatch ? `<span class="vx-mismatch tone-caution">${ICON.caution}<span>${escHtml(mismatch)}</span></span>` : ''}
     </p>`;
   // Its own slot (#b-next), so k82's chosen time can move it with the hold (final review C1).
@@ -18760,9 +18777,9 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   // ── The first viewport: course strip + verdict + curve ─────────────────────
   const projDefaultDose = (rec && !rec.noSolution) ? rec.dose : 1000;
   const projDefaultTau  = (rec && !rec.noSolution) ? rec.tau  : 12;
-  const summary = (hdSentence || resultSummary(r, rec, cur, uRow, conf, holdPlan)) + alertsSentence(alertList);
+  const summary = (hdSentence || resultSummary(r, rec, cur, uRow, conf, holdPlan)) + alertsSentence(alertList) + (preModels ? ' ' + preModels : '');
   // What k82 needs to say a hold made or cleared by a chosen time in the Copy summary (D26).
-  bState.summaryArgs = hdSentence ? null : { cur, row: uRow, conf, alerts: alertList };
+  bState.summaryArgs = hdSentence ? null : { cur, row: uRow, conf, alerts: alertList, pre: preModels };
   html += `
     <h2 class="sr-only">Bayesian result</h2>
     <div class="pdf-print-stamp">Vancomycin AUC · Bayesian MAP report · generated ${_pdfStamp}</div>
