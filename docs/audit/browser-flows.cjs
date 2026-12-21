@@ -4308,6 +4308,63 @@ async function enterCourse(page) {
     results.problems.push(...fAttr.kept);
     await fctx.close();
   }
+  // ── v4.5.0 (D42): the suggested model follows the MHHS flow chart; before a level a Buelga answer carries one quiet line.
+  // Real clicks and keystrokes under the CSP. A case-derived fixture with fictional dates: 53 M, 119.3 kg, 188 cm, SCr 0.8
+  // (BMI 33.8, which v4.4.0 sent to Goti), one 1.25 g dose and no level.
+  {
+    const mctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const m = await mctx.newPage();
+    const mProblems = watch(m, 'v4.5.0');
+    await m.goto(BASE + '?v=pw450-' + Date.now(), { waitUntil: 'networkidle' });
+    await m.locator('[data-onclick="k2"]').click();
+    await typeInto(m, '#b-age', '53'); await m.locator('[data-onclick="k39"]').click();
+    await typeInto(m, '#b-tbw', '119.3'); await typeInto(m, '#b-height', '188'); await typeInto(m, '#b-scr', '0.8');
+    const marked = () => m.evaluate(() => [...document.querySelectorAll('#b-model-toggle .model-opt.is-suggested')].map(b => b.id.replace('b-model-btn-', '')).join());
+    const m0 = await marked();
+    const tile = await m.evaluate(() => { const b = document.getElementById('b-model-btn-buelga'); return { sub: b.querySelector('.model-opt-sub').textContent, title: b.title }; });
+    ok('v4.5.0: BMI 33.8 with stable creatinine marks Buelga 2005, the protocol\'s 1-compartment model; its tile names its cohort',
+       m0 === 'buelga' && tile.sub === '1-comp · haematology cohort' && /haematological malignancy/.test(tile.title), JSON.stringify({ m0, tile }));
+    await m.locator('#b-vaso').scrollIntoViewIfNeeded(); await m.locator('#b-vaso').check(); await m.waitForTimeout(150);
+    const m1 = await marked();
+    await m.locator('#b-vaso').uncheck(); await m.waitForTimeout(150);
+    const m2 = await marked();
+    await m.locator('#b-fold-target > summary').click(); await m.locator('#b-scope-pregnancy').check(); await m.waitForTimeout(150);
+    const m3 = await marked();
+    await m.locator('#b-scope-pregnancy').uncheck(); await m.locator('#b-fold-target > summary').click(); await m.waitForTimeout(150);
+    const icuHint = await m.evaluate(() => (document.getElementById('b-icu').closest('div').textContent || '').replace(/\s+/g, ' ').trim());
+    ok('v4.5.0: ticking On vasopressors, or Pregnancy inside its fold, moves the mark to Goti at once, and unticking moves it back; nothing is selected',
+       m1 === 'goti' && m2 === 'buelga' && m3 === 'goti' && await m.evaluate(() => document.getElementById('b-model-btn-buelga').classList.contains('active'))
+       && /ICU, critically ill or complex PK \(sets the loading dose\)/.test(icuHint), JSON.stringify({ m1, m2, m3, icuHint }));
+    await m.locator('[data-onclick="k43"]').click();
+    await typeInto(m, '#b-dose-mg-1', '1250'); await typeInto(m, '#b-dose-tinf-1', '1.5');
+    await m.locator('#b-dose-date-1').fill(day(-1)); await typeInto(m, '#b-dose-time-1', '08:00');
+    await m.locator('[data-onclick="k47"]').click(); await m.waitForSelector('#b-results .vx-conf', { timeout: 20000 }); await m.waitForTimeout(400);
+    const q = await m.evaluate(() => { const e = document.querySelector('#b-results .vx-conf .vx-premodels'); const al = document.querySelector('#b-results .vx-alerts');
+      return { txt: e ? e.textContent.replace(/\s+/g, ' ').trim() : '', inNote: !!(e && e.closest('.note')), alerts: al ? al.textContent : '',
+        summary: bState.summaryText || '', regimen: ((document.querySelector('#b-results .rec-dose') || {}).textContent || '').trim() }; });
+    ok('v4.5.0: before a level on Buelga the answer carries one quiet line, Goti\'s and Crass\'s AUC₂₄ for the same regimen, in the confidence slot and the Copy summary, never an alert',
+       /^Before a level, the other models put this regimen at AUC₂₄ \d+ on Goti 2018 \(2-comp\), \d+ on Crass 2018\.$/.test(q.txt) && !q.inNote && !/other models put/.test(q.alerts) && q.summary.endsWith(q.txt),
+       JSON.stringify(q));
+    await m.locator('#b-fold-scr > summary').click();
+    for (const [i, v, d] of [[0, '0.9', -2], [1, '1.6', -1]]) {
+      await m.locator('[data-onclick="k42"]').click();
+      await m.locator('.b-scr-u').nth(i).fill(v); await m.locator('.b-scr-u').nth(i).dispatchEvent('input');
+      await m.locator('.b-scr-date').nth(i).fill(day(d)); await m.locator('.b-scr-date').nth(i).dispatchEvent('change');
+      await m.locator('.b-scr-time').nth(i).fill('06:00'); await m.locator('.b-scr-time').nth(i).dispatchEvent('input');
+    }
+    await m.waitForTimeout(200);
+    const m4 = await marked();
+    ok('v4.5.0: a serial creatinine rise of 0.5 mg/dL or more (0.9 → 1.6) moves the mark to Goti as it is typed', m4 === 'goti', m4);
+    await m.setViewportSize({ width: 375, height: 812 }); await m.waitForTimeout(300);
+    const wide = await m.evaluate(() => document.scrollingElement.scrollWidth);
+    await m.evaluate(() => { const e = document.querySelector('#b-results .vx-conf'); if (e) e.scrollIntoView({ behavior: 'instant', block: 'center' }); });
+    await m.screenshot({ path: path.join(OUT, 'v450-premodels-375.png') });
+    ok('v4.5.0: at 375 px the new box and the quiet line scroll nothing sideways', wide <= 375, String(wide));
+    const mAttr = await attributeInjected(m, mProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + mAttr.injected;
+    results.problems.push(...mAttr.kept);
+    await mctx.close();
+  }
   await browser.close();
 
   results.checks = checks;

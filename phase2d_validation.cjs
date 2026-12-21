@@ -5858,7 +5858,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-4])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-5])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6073,7 +6073,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-4])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-5])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9444,7 +9444,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-4])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-5])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11306,7 +11306,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-4])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-5])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11515,7 +11515,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-4])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-5])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11655,7 +11655,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-4])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-5])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11745,7 +11745,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-4])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-5])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11846,7 +11846,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-4])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-5])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11918,7 +11918,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-4])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-5])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11950,7 +11950,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-4])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-5])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12011,7 +12011,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-4])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-5])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12284,7 +12284,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-4])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-5])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12680,7 +12680,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-4]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-5]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12970,7 +12970,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[1-4]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-4]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-5]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-5]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13221,7 +13221,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
-    assert(/const APP_VERSION = '4\.[2-4]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-4]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-4]\.\d+</.test(src56), 'v4.2.0 or its successor');
+    assert(/const APP_VERSION = '4\.[2-5]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-5]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-5]\.\d+</.test(src56), 'v4.2.0 or its successor');
   });
 }
 
@@ -13440,7 +13440,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.[34]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[34]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[34]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+    assert(/const APP_VERSION = '4\.[345]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[345]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[345]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
   });
 }
 
@@ -13487,7 +13487,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('58.5 the version is v4.3.1 or its successor (v4.4.0)', () => {
-    assert(/const APP_VERSION = '4\.(3\.1|4\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|4\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|4\.\d+)</.test(src58), 'v4.3.1 or its successor');
+    assert(/const APP_VERSION = '4\.(3\.1|[45]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[45]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[45]\.\d+)</.test(src58), 'v4.3.1 or its successor');
   });
 }
 
@@ -13641,8 +13641,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(head.includes(`${txt(next)} (the Next line at the top)`) && !/Check the (demographics, )?dose, infusion/.test(head), 'Next quoted; no timing check for a close fit');
   });
 
-  test('59.9 the version is v4.4.0', () => {
-    assert(/const APP_VERSION = '4\.4\.0';/.test(src59) && /Vancomycin TDM v4\.4\.0</.test(src59) && /Clinical Pharmacist Tool · v4\.4\.0</.test(src59), 'v4.4.0');
+  test('59.9 the version is v4.4.0 or its successor (v4.5.0)', () => {
+    assert(/const APP_VERSION = '4\.(4\.0|5\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|5\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|5\.\d+)</.test(src59), 'v4.4.0');
   });
 }
 
@@ -13712,6 +13712,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(fn60('modelMismatchText')(lo, 'buelga') === null && fn60('modelSuggestedName')(lo, 'buelga') === null, 'no mismatch against no model');
     const b = fn60('renderModelBanner')(lo, 'buelga');
     assert(typeof b === 'string' && /one-time doses by levels/.test(b) && !/switching to/.test(b), b);
+    const lo45 = rec60({ bmi: 45, scr: 7 });   // class 3 and SCr above 6: still no model, and Hughes is not pushed
+    assert(lo45.recommended === null && fn60('modelMismatchText')(lo45, 'buelga') === null && !/switching to/.test(fn60('renderModelBanner')(lo45, 'buelga')), 'no model at BMI 45 either');
   });
 
   test('60.4 the reason names the protocol and the rule', () => {
@@ -13838,6 +13840,10 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(!/preModels/.test(alerts), 'never an alert');
   });
 
+  test('60.14 the version is v4.5.0', () => {
+    assert(/const APP_VERSION = '4\.5\.0';/.test(src60) && /Vancomycin TDM v4\.5\.0</.test(src60) && /Clinical Pharmacist Tool · v4\.5\.0</.test(src60), 'v4.5.0');
+  });
+
   test('60.13 Copy summary carries it (and k82 keeps it); a continuous infusion is read from its rate', () => {
     const rb = body60('renderBayesianResults');
     assert(/const summary = \(hdSentence \|\| resultSummary\([^)]*\)\) \+ alertsSentence\(alertList\) \+ \(preModels \? ' ' \+ preModels : ''\);/.test(rb), 'summary');
@@ -13852,7 +13858,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 856;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.13; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 857;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

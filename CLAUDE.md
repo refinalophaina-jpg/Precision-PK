@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,510 lines / ~1.43 MB (2026-12-02, v4.4.0).
+~22,580 lines / ~1.44 MB (2026-12-21, v4.5.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -343,6 +343,20 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
 - **The Trough result placeholder** says what each renal-replacement mode gives, with no CrCl or AUC₂₄ promise off
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
+
+**v4.5.0 (D42): the suggested model follows the institutional flow chart (2026-12-21).** Not clinically validated. Minor:
+the suggestion, one quiet line and one box; no dose, default model, decision or confidence changes (parity: 35 differences,
+all in `getModelRecommendation`).
+- **Routing** (`getModelRecommendation(nLevels, isICU, tbw, htCm, onHD, route)`, the MHHS 2024 flow chart p. 5, first match
+  wins): HD → Goti-HD; vasopressors (`#b-vaso`) or pregnancy (the scope flag) → Goti; SCr > 6 → no model ("one-time doses by
+  levels", `recommended: null`); unstable renal function (`renalInstability`: newest dated serial SCr vs the lowest earlier,
+  a 0.5 mg/dL or 50% rise) → Goti; SCr ≥ 3 → Goti; BMI ≥ 40 → Hughes; else Buelga. Reasons start "MHHS protocol:". `isICU`
+  no longer routes; BMI 30–39.9 and two levels no longer suggest Goti. `readModelRoute()` is the one reader (mg/dL host).
+- **Inputs:** ICU sets only a start's loading dose ("(sets the loading dose)"); the vasopressor box is in the fingerprint, case
+  files and sessions; the tile mark follows every delegated input (beside `syncFormFolds`).
+- **Quiet line** (`preLevelModelsText`, `.vx-premodels` in `.vx-conf`, Copy summary, print): before a level on Buelga, Goti's
+  (and Crass's) AUC₂₄ for the same regimen. Not an alert, not spoken; `agPrior`'s second reader (R115 superseded in part).
+- SUITE 60 (60.1–60.14, a case-derived fixture in relative hours), mutants R17-1–R17-26, five browser checks.
 
 **v4.4.0 (D41): Fit vs measured leads with the clinical reading (2026-12-02).** Not clinically validated. Minor,
 wording only (engine parity 0). From the user's review of a one-level Goti case.
@@ -683,14 +697,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **828/828 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **857/857 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **312 of 312 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **353 of 353 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **328/328** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **345/345** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major

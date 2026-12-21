@@ -4711,3 +4711,147 @@ engine result does (engine parity 0).
 - `node docs/audit/mutation.cjs`: **327 of 327 killed**, 0 survived, 0 timed out (1,241 s), exit 0.
 - `docs/audit/browser-flows.cjs` (under the production CSP, `serve-csp.py` on 8777): **340 / 340, 0 console problems**,
   exit 0 (five `v4.4.0` checks).
+
+## D42 — The suggested model follows the institutional flow chart (2026-12-21, v4.5.0)
+
+The user's investigation request (2026-12-21) began with a case. Before a level, the calculator had suggested Goti 2018
+for an obese patient (BMI 33.8) with stable creatinine; the user's institution uses Buelga 2005 for such a patient.
+The request asked whether the model selection before a level is right, and set three rules:
+- fix verified defects only;
+- explain broader changes before making them;
+- "do not introduce artificial model-selection rules designed to reproduce this one case".
+
+The full investigation is private (`../reports/model-selection-2026-12-21/`); it found **no mathematical or
+implementation defect**. Its findings:
+- Both models reproduce their papers.
+- The original screen reproduces exactly.
+- One level does not settle which model is right: Bayes factor Goti:Buelga 2.1.
+
+The user chose that the suggestion follow **who the patient is**, as their institution's protocol routes patients
+(MHHS 2024 vancomycin protocol, flow chart p. 5). They declined demoting Buelga or adding a "blood cancer" box ("that
+limits the use of that model severely"), and approved the design on 2026-12-21.
+
+Not clinically validated. **Minor release.** What changes:
+- the tile marked "suggested for this patient";
+- one quiet sentence;
+- one new box.
+
+No dose, default model, decision or confidence changes. The suggestion never selects a tile.
+
+### The routing (`getModelRecommendation`, `renalInstability`, `readModelRoute`)
+
+In order; the first match wins:
+
+| # | Condition | Suggestion | Source |
+|---|---|---|---|
+| 0 | Intermittent haemodialysis | Goti 2018 · HD | D22, unchanged. Ahead of the chart's vasopressor question: the protocol's 2-compartment model "cannot be used for hemodialysis patients", and Goti-HD is the only dialysis model here |
+| 1 | On vasopressors (new box `#b-vaso`) | Goti 2018 | Chart step 1 |
+| 1 | Pregnancy (the existing scope flag) | Goti 2018 | Chart step 1, "up to 14 days after delivery" |
+| 2 | SCr above 6 mg/dL | None: "one-time doses by levels" | Chart step 5 and its footnote |
+| 3 | Unstable renal function | Goti 2018 | Chart step 4 |
+| 4 | SCr 3 mg/dL or more | Goti 2018 | Footnote "SCr > 3 → 2-compartment"; step 2 sends only "SCr < 3" to the 1-compartment model |
+| 5 | BMI 40 or more | Hughes 2024 | Chart step 2, "obese model" |
+| 6 | Otherwise | Buelga 2005 | Chart step 2, the 1-compartment model |
+
+**Unstable renal function** is the protocol's definition: "a 0.5 mg/dL or 50% increase from baseline".
+- The newest dated serial creatinine is compared with the lowest one before it. A fall is not an increase.
+- Fewer than two readings cannot show a rise. The reason then says so: "renal function read as stable: no serial
+  creatinine to show a rise".
+- The undated main creatinine field cannot be placed in time (D36). It joins only the SCr thresholds, and only when no
+  serial reading exists.
+
+The constants are `MHHS_UNSTABLE_RISE_MGDL`, `MHHS_UNSTABLE_RISE_FRACTION`, `MHHS_ONE_COMP_MAX_SCR_MGDL` and
+`MHHS_LEVELS_ONLY_SCR_MGDL`. They are sourced, not preferences.
+
+Every reason except haemodialysis starts "MHHS protocol:" and ends with the patient's own figure. The public screen
+names the institution. The precedent is U19, `AUC_DOSE_MAX_PER_DOSE_MG`. No protocol text beyond the definitions above
+enters the repository.
+
+**Gone:**
+- BMI 30–39.9 → Goti;
+- ICU → Goti;
+- two or more levels → Goti.
+
+The protocol has none of these. The BMI 30–39.9 advisory stays, minus its Goti clause:
+- no model is validated there;
+- Hughes is not recommended, or is a comparator from BMI 39;
+- draw levels early.
+
+The one-level identifiability note on Goti stays.
+
+**The boxes:**
+- **On vasopressors** routes only. Its hint reads "(routes to the 2-comp model)", short enough to stay on one line at
+  375 px; a two-line hint pushed Run 27 px down and failed the v4.3.0 reach check. It is in the input fingerprint, case files and sessions; a file without it restores
+  it unticked. Clear unticks it.
+- **ICU** stays, because it sets a start's loading dose (Rybak 2020 Rec 10). It no longer routes, and its hint reads
+  "(sets the loading dose)".
+- The tile mark follows every input, beside `syncFormFolds`, so a creatinine row or the folded pregnancy box moves it at
+  once.
+
+**Buelga's tile** reads "1-comp · haematology cohort". Its title says the model was built in adults with haematological
+malignancy, who cleared vancomycin faster than other adults (Buelga 2005, Discussion).
+
+### The quiet line (`preLevelModelsText`)
+
+**When:** before a level (`agPrior`), with Buelga in use and a regimen on screen.
+
+**What it says:** one sentence in the confidence slot, which print reads, and in the Copy summary, which k82 keeps.
+"Before a level, the other models put this regimen at AUC₂₄ X on Goti 2018 (2-comp)", plus ", Y on Crass 2018" where
+Crass applies.
+- Under a continuous infusion it reads the rate × 24.
+- It is not an alert, not a note and not spoken.
+- It exists because Buelga's population clearance runs 1.2–1.8× Goti's across CrCl 20–150, so the gap is present for
+  almost every patient. An alert would fire for everyone.
+
+**R115 is superseded in part.** `agPrior` now has a second reader, this sentence. It still never reaches confidence,
+the decision or the alerts (48.3 pins all three).
+
+For the case-derived fixture on 1.5 g q8h the sentence reads "AUC₂₄ 852 on Goti 2018 (2-comp), 698 on Crass 2018"
+beside Buelga's 474.
+
+### Calls (Claude's, for review)
+
+1. **SCr above 6 means one-time doses whether or not renal function is unstable.** The footnote is unconditioned. The
+   FAQ puts exactly 6 with the 2-compartment model.
+   - *Cost if wrong:* a stable SCr above 6, off dialysis, gets no suggestion. The tiles stay the clinician's.
+2. **Haemodialysis first,** against the chart's drawn order (spec R-d).
+3. **Hughes keeps its paper's floor of 40,** against the protocol's "BMI > 40" (spec R-e). The protocol's obese model
+   is a conference poster that cannot be reproduced.
+4. **The ICU box is kept** for the loading dose. A separate vasopressor box is added rather than replacing it (spec R-a;
+   the user approved "replacing" before the loading-dose link was found).
+5. **The quiet line is not in the spoken announcement.** The spec names Copy summary and print only.
+
+### Tests and evidence
+
+- **SUITE 60** (60.1–60.14):
+  - every row and boundary: SCr 2.99, 3.0, 6.0, 7.0; a rise of 0.49 against 0.5; 50% against 48%; a fall; one
+    reading; the lowest earlier baseline; BMI 39.9 against 40;
+  - the removed rules;
+  - "no model" in the banner, mismatch and gist;
+  - the readers and their mg/dL host;
+  - save, restore and Clear;
+  - live marking;
+  - the case-derived fixture (relative hours, no dates): the screen's 474 / 14.9 and 395 / 12.4; the priors at the
+    level time, 13.7 and 20.2; the line's 852 and 698;
+  - contrasting fictional patients: lean, CKD, AKI, pregnancy, class 3;
+  - the line's gates and placement;
+  - the version.
+- **Re-pinned to the new rule, none weakened:**
+  - SUITE 15's BMI 30–39.9 test, 45.3, 47.5 (Goti → Buelga);
+  - 40.9 (the six-argument call);
+  - 48.3 (narrowed to the one new reader);
+  - 57.3 (an explicit `ADDED` map for `b-vaso`, unticked);
+  - the version pins, widened by one minor.
+- **Mutants:** R17-1–R17-26. R14-19 and R15-6 were re-anchored and R16-9 retargeted.
+- **Browser:** five v4.5.0 checks.
+
+**Parity against v4.4.0 (`6c0b3d3`): 35 differences, all in `getModelRecommendation`.** The corpus calls it twice for
+each of five patients (1 level; 2 levels with ICU), and all 10 calls change.
+
+| Kind | Count | What |
+|---|---:|---|
+| New fields | 20 | `rule` and `renal`, on each of the 10 calls |
+| Reason text | 10 | Now "MHHS protocol: …" |
+| Suggestion | 5 | Goti → Buelga: BMI 32.1 at one level and at two levels with ICU; ICU with two levels at 55, 62 and 80 kg |
+
+No other engine call moves.
