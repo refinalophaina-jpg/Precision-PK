@@ -352,7 +352,10 @@ moves (parity 191 against `2f9c8ba`: 24 optimiser, 167 matrix; D32's 195 in reve
 - **Never toward underexposure:** both filters act only inside the set that already reaches the band or earns the change.
   A running regimen is judged as before (a charted 2 g q12h in range is continued; above 2 g is "above the conventional
   ceiling" again, U3).
-- SUITE 61 (61.1–61.6); SUITE 50.1–50.6 record the reversal; mutants R18-1–R18-5 (R7-1/3/4 retargeted).
+- **The trough-20 floor outranks it** (final review C1): the 2 g regimens are set aside only when the best exposure below
+  2 g keeps a trough under 20 (`bestTieSafe`); CL 1.70, V 130, target 580 stays 2 g q48h (17.8), not 1 g q24h (21.0).
+- Within the band an answer can be lower (a change can have 1–2 fewer in-range dots; D43 records it for the user).
+- SUITE 61 (61.1–61.7); SUITE 50.1–50.6 record the reversal; mutants R18-1–R18-7 (R7-1/3/4 retargeted).
 
 **v4.5.0 (D42): the suggested model follows the institutional flow chart (2026-12-21).** Not clinically validated. Minor:
 the suggestion, one quiet line and one box; no dose, default model, decision or confidence changes (parity: 35 differences,
@@ -708,10 +711,10 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **863/863 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **864/864 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **359 of 359 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **361 of 361 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |

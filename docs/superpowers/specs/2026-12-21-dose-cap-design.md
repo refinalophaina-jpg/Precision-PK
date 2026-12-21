@@ -23,7 +23,9 @@ actually uses this calculator ("maybe I can see 2 g q12h"). Shown a grid of firs
 - A regimen already running is continued by the same rules. A charted 2 g q12h in range is not moved to q8h for
   convenience. A charted dose above 2 g now breaches the ceiling, as it did before v3.20.0.
 - No rule moves exposure out of the band. The filter applies only inside the set that already reaches the band, or
-  that already earns the change, so the answer is never pushed toward underexposure.
+  that already earns the change. Within the band an answer can be lower (corrected after the final review; see D43).
+- The trough-20 floor outranks the rule: a 2 g dose stays when it is the only safe member of the best exposure (D43,
+  the final review's C1).
 - The Trough module (2 g since D26) and the dialysis paths (2 g) are unchanged.
 - U20 (the Dose Tinkerer's course figure) is unchanged.
 

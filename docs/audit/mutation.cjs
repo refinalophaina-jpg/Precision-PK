@@ -456,7 +456,7 @@ const MUTANTS = [
   { id: 'R7-3', what: 'the charted-regimen check reads a 2.5 g ceiling: 2.25 g q24h is not "above the conventional ceiling" [50.4]',
     find: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd, AUC_DOSE_MAX_PER_DOSE_MG);', replace: 'c.notRecommendable = doseCeilingBreaches(c.dose, c.tdd, 2500);' },
   { id: 'R7-4', what: 'the first-regimen rule reads a 2.5 g ceiling: 2 g q24h is chosen over 1 g q12h again [61.4; the 76 M test]',
-    find: '  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)', replace: '  const pool = inBand.some(r => r.dose < 2500) ? inBand.filter(r => r.dose < 2500)' },
+    find: 'const below2g = inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);', replace: 'const below2g = inBand.filter(r => r.dose < 2500);' },
   { id: 'R7-5', what: 'the decision layer\'s tie-break yields at 2 g again (U22)',
     find: '|| (a.dose >= AUC_DOSE_MAX_PER_DOSE_MG) - (b.dose >= AUC_DOSE_MAX_PER_DOSE_MG)', replace: '|| (a.dose >= DOSE_MAX_PER_DOSE_MG) - (b.dose >= DOSE_MAX_PER_DOSE_MG)' },
   { id: 'R7-6', what: 'the course figure is the first interval of the course, not the last [50.7]',
@@ -829,10 +829,12 @@ const MUTANTS = [
   { id: "R17-25", what: "runBayesian forgets the route [60.7, 40.9]", find: "sessions.length > 0, readModelRoute());", replace: "sessions.length > 0);" },
   { id: "R17-26", what: "the version goes back to 4.4.0 [60.14]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.4.0';" },
   // v4.6.0 (D43): a 2 g dose only when nothing smaller works (the user's ruling U23).
-  { id: "R18-1", what: "the first regimen no longer prefers an in-band dose below 2 g [61.2, 61.4]", find: "  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)\n    : inBand.length ? inBand : admissible;", replace: "  const pool = inBand.length ? inBand : admissible;" },
+  { id: "R18-1", what: "the first regimen no longer prefers an in-band dose below 2 g [61.2, 61.4]", find: "const pool = below2g.length && (bestTieSafe(below2g) || !bestTieSafe(inBand)) ? below2g", replace: "const pool = false ? below2g" },
   { id: "R18-2", what: "a change no longer prefers a dose below 2 g [43.4, 43.19, 61.5]", find: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n", replace: "" },
-  { id: "R18-3", what: "the first-regimen rule leaves the band: all admissible regimens below 2 g compete [61.3]", find: "inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)", replace: "admissible.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? admissible.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)" },
+  { id: "R18-3", what: "the first-regimen rule leaves the band: all admissible regimens below 2 g compete [61.3]", find: "const below2g = inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);", replace: "const below2g = admissible.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);" },
   { id: "R18-4", what: "a change prefers below 2 g before the margin, so it can lose the change that earns its place [61.5]", find: "  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));\n  // U23 (D43): among the changes that already earn their place, a 2 g dose only when none below it remains.\n  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);", replace: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));" },
+  { id: "R18-6", what: "the 2 g filter ignores the trough-20 floor: 1 g q24h at trough 21 beats 2 g q48h at 17.8 (the final review's C1) [61.7]", find: "below2g.length && (bestTieSafe(below2g) || !bestTieSafe(inBand)) ? below2g", replace: "below2g.length ? below2g" },
+  { id: "R18-7", what: "the floor's check reads any trough, not the best exposure's [61.7]", find: "return p.some(r => err(r) - m < 1e-9 && !(Number.isFinite(r.Ctrough) && r.Ctrough >= TROUGH_HIGH_MGL));", replace: "return p.some(r => !(Number.isFinite(r.Ctrough) && r.Ctrough >= TROUGH_HIGH_MGL));" },
   { id: "R18-5", what: "the version stays 4.5.0 [61.6]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.5.0';" },
 ];
 

@@ -14292,8 +14292,16 @@ function rankRegimenCandidates(results, targetAUC) {
   const admissible = results.filter(r => !r.hardFail.length);
   const inBand = admissible.filter(r => r.auc24 >= AUC24_TARGET_MIN && r.auc24 <= AUC24_TARGET_MAX);
   // U23 (D43): a 2 g dose competes only when no in-band regimen below it exists. Inside the band only, so the answer is
-  // never moved out of 400–600 by this rule.
-  const pool = inBand.some(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG) ? inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG)
+  // never moved out of 400–600 by this rule. The trough-20 floor outranks it (the final review's C1): the floor below
+  // sets a danger trough aside only among exact exposure ties, so the 2 g regimens are set aside only when the best
+  // exposure below 2 g still has a member under TROUGH_HIGH_MGL, or the band's own best has none. CL 1.70, V 130, target
+  // 580: 1 g q24h (trough 21.0) and 500 mg q12h (22.7) tie with 2 g q48h (17.8), and 2 g q48h is kept.
+  const bestTieSafe = (p) => {
+    const err = r => Math.abs(r.auc24 - targetAUC), m = p.reduce((x, r) => Math.min(x, err(r)), Infinity);
+    return p.some(r => err(r) - m < 1e-9 && !(Number.isFinite(r.Ctrough) && r.Ctrough >= TROUGH_HIGH_MGL));
+  };
+  const below2g = inBand.filter(r => r.dose < AUC_DOSE_MAX_PER_DOSE_MG);
+  const pool = below2g.length && (bestTieSafe(below2g) || !bestTieSafe(inBand)) ? below2g
     : inBand.length ? inBand : admissible;
 
   // THE FALLBACK IS GONE. It used to be `viable.length ? viable : results`, which
@@ -14614,7 +14622,7 @@ function regimenDecision(CLind, Vind, targetAUC, goti2comp, micMgL, doses, row, 
        Math.abs(intervalPosition(a.tau) - pos) - Math.abs(intervalPosition(b.tau) - pos)
     || Math.abs(a.tdd - cur.tdd) - Math.abs(b.tdd - cur.tdd)
     || Math.abs(a.auc24 - targetAUC) - Math.abs(b.auc24 - targetAUC)
-    || (a.dose >= AUC_DOSE_MAX_PER_DOSE_MG) - (b.dose >= AUC_DOSE_MAX_PER_DOSE_MG)   // the ceiling yields (U21)
+    || (a.dose >= AUC_DOSE_MAX_PER_DOSE_MG) - (b.dose >= AUC_DOSE_MAX_PER_DOSE_MG)   // the ceiling yields (U21); since U23 (D43) it reaches only a pool with no change below 2 g
     || rankOf(a.tau) - rankOf(b.tau))[0];
   // Ruling 3: under Low or Very low confidence this change — more dots, away from an
   // in-range, safe regimen — is not made. The regimen is continued, with the change it set
@@ -14948,7 +14956,7 @@ function regimenActionHTML(rec, targetAUC, part) {
   const h = `${ceilHTML}<p class="vx-action">${escHtml(head)}</p>`, w = `<p class="vx-why">${escHtml(why)}</p>`;
   return part === 'head' ? h : part === 'why' ? w : h + w;
 }
-// The ceiling caution on a continued regimen above 2.5 g a dose (U19; 2 g in the Trough module) or 4.5 g a day (D-a; final
+// The ceiling caution on a continued regimen above 2 g a dose (both modules since U23, D43; 2.5 g in AUC Precision under U19) or 4.5 g a day (D-a; final
 // review I6), one sentence for the answer, Copy summary and the announcement. '' otherwise.
 function ceilingCautionText(rec) {
   return ceilingCautionOf(rec && !rec.noSolution && rec.action === 'continue' ? (rec.notRecommendable || []) : []);

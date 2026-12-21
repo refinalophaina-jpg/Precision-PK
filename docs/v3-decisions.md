@@ -4903,14 +4903,32 @@ Not clinically validated. **Minor release:** the recommended dose changes. Desig
    - In `regimenDecision`, after the safety, band and margin filters, a 2 g candidate is dropped when one below 2 g
      remains.
 3. **On an exact tie the 2 g dose yields** (2 g q24h → 1 g q12h), as before U22.
+4. **The trough-20 floor outranks the rule** (the final review's C1). The first-regimen floor sets a danger trough
+   aside only among exact exposure ties, and the first build ran the 2 g filter before it. So at CL 1.70, V 130,
+   target 580 it answered 1 g q24h (trough 21.0) while 2 g q48h, the same AUC, had a trough of 17.8. It also carried an
+   alarm saying "consider extending the interval". The review found 150 of 46,032 1-comp and 182 of 35,964 2-comp grid
+   points like this, all at targets of about 560–600. Now the 2 g regimens are set aside only when the best exposure
+   below 2 g keeps a member under 20, or the band's best has none (`bestTieSafe`). 61.7 pins the case and a grid;
+   R18-6 and R18-7 are its mutants.
 
 ### What did not change
 
 - **A running regimen is judged as before.** A charted 2 g q12h in range is continued, not moved to q8h for
   convenience. A charted dose above 2 g is "above the conventional ceiling" again: not recommendable, not unsafe (U3).
-- **Nothing moves toward underexposure.** The filter acts only inside the set that already reaches 400–600, or that
-  already earns the change. On the grid every answer is in band unless the ceilings bind (61.3). Some answers move
-  lower within the band, e.g. CL 9: 1.25 g q8h (AUC 417) instead of 2 g q12h (444).
+- **Nothing leaves the band.** The filter acts only inside the set that already reaches 400–600, or that already earns
+  the change. On the grid every answer is in band unless the ceilings bind (61.3), and the review found no change that
+  moves farther from the band and no continue/change verdict that flips (0 of 48,600 decisions).
+- **Within the band, an answer can be lower** (the review's M1; corrected from "nothing moves toward underexposure").
+  - First regimens: CL 9 gives 1.25 g q8h (AUC 417) instead of 2 g q12h (444).
+  - Changes: removing 2 g lowers the pool's best, and "fewest interval steps" then keeps the same interval. Of 48,600
+    decisions the review sampled, 5,454 picks moved and 1,323 had 1 or 2 fewer plausible AUCs in range (of 20), with
+    AUC up to 64 lower.
+  - Example: charted 2.5 g q48h at CL 2 now changes to 1.75 g q48h (AUC 438, 10 of 20) where 1 g q24h (500, 11 of 20)
+    was also on offer; v4.5.0 gave 2 g q48h (500, 11 of 20).
+  - Each pick still beats the current regimen by the margin. Recorded for the user to rule on: whether a change should
+    prefer the most in-range dots below 2 g before the fewest interval steps.
+- **The lowest-trough tie is no longer always named** (the review's M3). When the safe 2 g member is not needed, 2 g
+  q48h (52 M case) and 2 g q24h (76 M case) leave "Same exposure, different shape"; they remain in the Regimens grid.
 - **Out of scope:** the Trough module and the dialysis paths (2 g already); U20, the Tinkerer's course figure.
 
 ### The user's examples
@@ -4922,7 +4940,7 @@ Not clinically validated. **Minor release:** the recommended dose changes. Desig
 | 9 | 2 g q12h | 1.25 g q8h | 444 → 417 |
 | 2.5 | 2.25 g q48h | 1.25 g q24h | 450 → 500 |
 
-### Parity against v4.5.0 (`2f9c8ba`): 191 differences
+### Parity against v4.5.0 (`2f9c8ba`): 191 differences (before and after the C1 fix: the corpus reaches no C1 case)
 
 D32's 195 in reverse:
 
@@ -4933,17 +4951,20 @@ D32's 195 in reverse:
 
 ### Tests
 
-- **SUITE 61** (61.1–61.6):
+- **SUITE 61** (61.1–61.7):
   - the ceiling;
   - no 2 g first regimen while an in-band regimen below 2 g exists, on a CL × target grid;
   - every answer in band unless cap-bound;
   - the user's cases;
   - each filter's place;
-  - the version.
+  - the version;
+  - the trough-20 floor over the rule (61.7, the final review's C1).
 - **SUITE 50.1–50.6 now record the reversal.** The ceiling-as-argument mechanism is still tested at 2,500 mg.
-- **The D32 re-pins are restored** to their values from before D32, each noted: the 52 M and 76 M tie tests, 43.1,
-  43.4, 43.6, 43.11, 43.19, 44.2, 44.14c–e. 44.21 and 44.33 quote the 2,000 mg limit.
+- **The D32 re-pins are restored** to their values from before D32, each noted: the 76 M tie test, 43.1, 43.4, 43.6,
+  43.11, 43.19, 44.2 and 44.14c–e. Two are re-pinned instead:
+  - the 52 M tie test now asserts the Q12H 500 mg tie (before D32 it asserted the Q48H one, which U23 sets aside);
+  - 44.21 and 44.33 keep their 2.75 g fixtures and quote the 2,000 mg limit.
 - **Mutants:**
   - R7-1, R7-3 and R7-4 are retargeted: with the ceiling at 2 g, their old form was equivalent to the code.
-  - R18-1 to R18-5 are new.
+  - R18-1 to R18-7 are new (R18-6 and R18-7 for the C1 fix); R7-4, R18-1 and R18-3 were re-anchored on it.
 - **Browser:** the D26 high-clearance change reads 1.5 g IV q8h again, and the D32 grid check reads "stops at 2 g".

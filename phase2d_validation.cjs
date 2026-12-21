@@ -11777,6 +11777,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(doses.includes(2250) && Math.max(...doses) === 2500, doses.join(','));
     const cell = (d, t) => mx25.rows.find(r => r.dose === d).cells.find(c => c.tau === t);
     assert(Math.round(cell(2250, 24).auc24) === 597 && cell(2250, 24).band === 'in', JSON.stringify(cell(2250, 24)));
+    assert(cell(2500, 12).blocked && cell(2500, 24).band === 'supra', 'TDD 5 g blocked; 2.5 g q24h AUC 663 above band');
     assert(/targetAUC, mic, isHD \? DOSE_MAX_PER_DOSE_MG : AUC_DOSE_MAX_PER_DOSE_MG\)/.test(src50), 'the render passes each module its ceiling');
   });
 
@@ -13906,10 +13907,31 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('61.5 the rule is one filter in each place, inside the in-band set (first regimen) and after the margin (a change)', () => {
-    assert(/const pool = inBand\.some\(r => r\.dose < AUC_DOSE_MAX_PER_DOSE_MG\) \? inBand\.filter\(r => r\.dose < AUC_DOSE_MAX_PER_DOSE_MG\)\s*: inBand\.length \? inBand : admissible;/.test(src61), 'rankRegimenCandidates');
+    assert(/const below2g = inBand\.filter\(r => r\.dose < AUC_DOSE_MAX_PER_DOSE_MG\);\s*const pool = below2g\.length && \(bestTieSafe\(below2g\) \|\| !bestTieSafe\(inBand\)\) \? below2g\s*: inBand\.length \? inBand : admissible;/.test(src61), 'rankRegimenCandidates');
     const at = src61.indexOf('function regimenDecision('), rd = src61.slice(at, src61.indexOf('\nfunction ', at + 10));
     const iMargin = rd.indexOf('if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots'), iTwo = rd.indexOf('if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);');
     assert(iMargin > 0 && iTwo > iMargin, `the 2 g filter follows the margin filter (${iMargin}, ${iTwo})`);
+  });
+
+  test('61.7 the trough-20 floor outranks U23: a 2 g dose stays when it is the only safe member of the best exposure (CL 1.70, V 130, target 580: 2 g q48h, trough 17.8, not 1 g q24h at 21.0)', () => {
+    // The final review's C1. The 2 g filter ran before the tie-break that sets a danger trough aside, so it removed the
+    // one safe regimen of an exposure-identical set and the answer carried a trough of 21 beside an alarm saying
+    // "consider extending the interval" (to the 2 g q48h it had just refused).
+    const opt = fn61('bayesDoseOptimizer'), ev = fn61('evalRegimen'), tinf = fn61('autoTinf');
+    const c = opt(1.70, 130, 580, null, 1);
+    assert(c.dose === 2000 && c.tau === 48 && c.Ctrough < 20, `${c.dose} mg q${c.tau}h trough ${c.Ctrough && c.Ctrough.toFixed(1)}`);
+    assert(c.tiedWith && c.tiedWith.some(x => x.dose === 1000 && x.tau === 24 && x.Ctrough >= 20), 'the danger-trough tie is named beside it');
+    // Grid, 1-comp and 2-comp: an answer with a trough of 20 or more never has a safe 2 g regimen of the same exposure.
+    let n = 0, bad = [];
+    for (const pk2 of [null, { Vc: 80, Vp: 40, Q: 7 }]) for (let CL = 1.4; CL <= 2.2001; CL += 0.05) for (let V = 90; V <= 170; V += 10)
+      for (let t = 540; t <= 600; t += 5) {
+        const r = opt(CL, V, t, pk2, 1); if (!r || !r.regimen) continue; n++;
+        if (!(r.Ctrough >= 20)) continue;
+        const safe2g = [8, 12, 24, 48].map(tau => ev(2000, tau, tinf(2000), CL, V, pk2, 1, 2000))
+          .find(e => e && !e.hardFail.length && Math.abs(e.auc24 - r.auc24) < 1e-6 && e.Ctrough < 20);
+        if (safe2g) bad.push(`CL ${CL.toFixed(2)} V ${V} t ${t}${pk2 ? ' 2-comp' : ''}: ${r.dose} q${r.tau}h tr ${r.Ctrough.toFixed(1)} vs 2 g q${safe2g.tau}h tr ${safe2g.Ctrough.toFixed(1)}`);
+      }
+    assert(n > 3000 && bad.length === 0, `${bad.length} of ${n}: ${bad.slice(0, 3).join('; ')}`);
   });
 
   test('61.6 the version is v4.6.0', () => {
@@ -13921,7 +13943,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 863;   // bump with every added or removed unit test (v4.6.0: + 61.1-61.6; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 864;   // bump with every added or removed unit test (v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);
