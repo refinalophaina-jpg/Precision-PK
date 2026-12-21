@@ -3847,6 +3847,8 @@ async function enterCourse(page) {
     await typeInto(u, '#scr', '62'); await typeInto(u, '#scr-baseline', '35'); await u.waitForTimeout(200);
     const banner = ((await u.locator('#aki-banner').textContent()) || '').replace(/\s+/g, ' ');
     ok('v3.23.0: the AKI banner reads the creatinine in µmol/L', /SCr 62 is 1\.8× baseline 35 µmol\/L \(KDIGO Stage 1\)/.test(banner), banner.slice(0, 200));
+    ok('v4.7.0 (U30): the AKI banner keeps a schedule, checked by an early level; no "avoid scheduled dosing"',
+       /A scheduled regimen can continue; check it with an early level: before the second dose on q24h or longer, the third on shorter intervals\./.test(banner.replace(/\s+/g, ' ')) && !/Avoid scheduled dosing/.test(banner), banner.replace(/\s+/g, ' ').slice(0, 400));
 
     // The preference survives a reload; the fields come back in it.
     await u.reload({ waitUntil: 'networkidle' });
@@ -3855,7 +3857,7 @@ async function enterCourse(page) {
       badges: [...document.querySelectorAll('.app-shell:not(#app-shell-bayesian) [data-unit-badge]')].map(b => b.textContent).join(','),
       min: document.getElementById('scr-u').getAttribute('min') }));
     ok('v3.23.0: the preference survives a reload, in both modules',
-       pref.stored === '{"scr":"umol","body":"us"}' && pref.pressed === 'body:us,scr:umol,body:us,scr:umol' && pref.badges === 'lb,in,µmol/L,µmol/L,lb' && pref.min === '9', JSON.stringify(pref));
+       pref.stored === '{"scr":"umol","body":"us"}' && pref.pressed === 'body:us,scr:umol,body:us,scr:umol' && pref.badges === 'lb,in,µmol/L,µmol/L,µmol/L,lb' && pref.min === '9', JSON.stringify(pref));   // + v4.7.0 (D44): the baseline range's upper end
 
     // 375 px: no horizontal scroll in either module, and each switch option is a 44 px target.
     await u.setViewportSize({ width: 375, height: 812 }); await u.waitForTimeout(300);
@@ -4389,8 +4391,16 @@ async function enterCourse(page) {
        JSON.stringify({ k0, k1, r1 }));
     await typeInto(k, '#b-scr-baseline-hi-u', '0.8'); await k.waitForTimeout(200);
     const r2 = await read();
-    ok('v4.7.0: a range 0.6–0.8 is staged at both ends ("Stage 1–2") and the gist names the range',
+    ok('v4.7.0: a range 0.6–0.8 flags at its upper end (1.5x, stage 1) and names the lower end\'s stage beside it ("Stage 1–2"); the gist names the range',
        /KDIGO AKI Stage 1–2/.test(r2.trend) && r2.gist === 'baseline 0.6–0.8 mg/dL' && r2.hostHi === '0.8', JSON.stringify(r2));
+    // Shared with Trough-Based (the user, 2026-12-21): switching carries the pair into the empty Trough column, and its banner reads it.
+    await k.locator('[data-onclick="k1"]').first().click(); await k.waitForTimeout(250);
+    const tr = await k.evaluate(() => ({ lo: document.getElementById('scr-baseline-u').value, hi: document.getElementById('scr-baseline-hi-u').value,
+      gist: document.getElementById('t-fold-renal-gist').textContent,
+      banner: (document.getElementById('aki-banner').style.display === 'block' ? document.getElementById('aki-banner').textContent : '').replace(/\s+/g, ' ') }));
+    await k.locator('[data-onclick="k2"]').first().click(); await k.waitForTimeout(250);
+    ok('v4.7.0: the baseline is shared: Trough-Based shows 0.6 to 0.8 after the switch, its fold names the range, and its banner flags at the upper end ("Stage 1–2")',
+       tr.lo === '0.6' && tr.hi === '0.8' && /Baseline SCr 0\.6–0\.8 mg\/dL/.test(tr.gist) && /1\.5× the baseline's upper end, 0\.6–0\.8 mg\/dL \(KDIGO Stage 1–2\)/.test(tr.banner), JSON.stringify(tr));
     await k.locator('.app-shell#app-shell-bayesian [data-arg="scr:umol"], #app-shell-bayesian [data-arg="scr:umol"]').first().click(); await k.waitForTimeout(200);
     const u = await k.evaluate(() => ({ vis: document.getElementById('b-scr-baseline-u').value, host: document.getElementById('b-scr-baseline').value,
       gist: document.getElementById('b-fold-scr-gist').textContent }));

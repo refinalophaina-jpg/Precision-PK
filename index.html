@@ -3240,7 +3240,16 @@
                 <span class="unit-badge" data-unit-badge>mg/dL</span>
                 <input type="hidden" id="scr-baseline" data-unit="scr" data-oninput="k17">
               </div>
+              <span class="baseline-to" aria-hidden="true">to</span>
+              <div class="input-row" style="flex:0 0 auto">
+                <input type="number" id="scr-baseline-hi-u" class="unit-vis" placeholder="—" min="0.1" max="20" step="0.1"
+                  style="width:90px" autocomplete="off" aria-label="Baseline SCr, highest, optional" aria-describedby="scr-baseline-hi-urb"
+                  data-oninput="k116">
+                <span class="unit-badge" data-unit-badge>mg/dL</span>
+                <input type="hidden" id="scr-baseline-hi" data-unit="scr" data-oninput="k17">
+              </div>
               <span class="unit-rb" id="scr-baseline-urb" hidden></span>
+              <span class="unit-rb" id="scr-baseline-hi-urb" hidden></span>
               <label style="display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:var(--fs-xs);color:var(--text-muted)">
                 <input type="checkbox" id="aki-manual" data-onchange="k17"
                   style="accent-color:var(--accent-amber);width:18px;height:18px;cursor:pointer">
@@ -4240,7 +4249,7 @@
               </div>
               <span class="unit-rb" id="b-scr-baseline-urb" hidden></span>
               <span class="unit-rb" id="b-scr-baseline-hi-urb" hidden></span>
-              <p class="field-hint">Staged by KDIGO against the newest creatinine (1.5×, 2×, 3×); a range is staged at both ends. Any AKI suggests Goti and asks for an early level; the dose is not changed.</p>
+              <p class="field-hint">Staged by KDIGO against the newest creatinine (1.5×, 2×, 3×); a range flags at its upper end. Any AKI suggests Goti and asks for an early level; the dose is not changed. Shared with Trough-Based.</p>
             </div>
             <p class="field-hint">Cockcroft-Gault · AdjBW auto if TBW &gt;20% above IBW · Used as fallback if no serial SCr entries below</p>
             <div>
@@ -4655,8 +4664,8 @@ const __ACT = {
   k117: (el, ev, arg) => { const [kind, value] = String(arg || '').split(':'); setUnitPref(kind, value); },   /* a unit switch: the page's preference (D35) */
   k118: (el, ev, arg) => { setCiChoice(arg); },   /* the dosing switch: Intermittent | Continuous infusion (D37) */
   k119: (el, ev, arg) => { runCiTinkerer(); },   /* the Dose Tinkerer's rate row (D37) */
-  k120: (el, ev, arg) => { addBayesInfusion(); focusNewRow('b-dose-tbody'); },
-  k121: (el, ev, arg) => { updateScrTrendDisplay(); markSuggestedModel(); },   /* the baseline SCr: the AKI stage and the suggestion (D44) */   /* + Add infusion: starts when the last row ends (D37) */
+  k120: (el, ev, arg) => { addBayesInfusion(); focusNewRow('b-dose-tbody'); },   /* + Add infusion: starts when the last row ends (D37) */
+  k121: (el, ev, arg) => { updateScrTrendDisplay(); markSuggestedModel(); },   /* the baseline SCr: the AKI stage and the suggestion (D44) */
   k99: (el, ev, arg) => { copyProfileConflicts(String(arg)); },   /* profile refusal: copy this module's conflicting values across (D26, R19) */
   k96: (el, ev, arg) => { const n = el.closest('.note'); if (!n) return; const open = n.classList.toggle('is-open'); el.setAttribute('aria-expanded', String(open)); el.textContent = open ? 'Show less' : `Read the rest: ${arg || ''}`; },   /* a long note, whole (D24) */
   k83: (el, ev, arg) => { const e = document.getElementById('b-first-edit'); if (!e) return; e.hidden = !e.hidden; el.setAttribute('aria-expanded', String(!e.hidden)); if (!e.hidden) { const d = document.getElementById('b-first-date'); if (d) d.focus(); } },   /* "change" on the first-dose line opens its date and time (v3.11.0) */
@@ -6136,7 +6145,10 @@ function renderCrrtResults(a, input, nowH) {
 // ── AKI Detection (RenalGuard) ──
 function checkAKI() {
   const scr      = parseFloat(document.getElementById('scr').value) || 0;
-  const baseline = parseFloat(document.getElementById('scr-baseline').value) || 0;
+  // v4.7.0 (D44): one value or a range, read as AUC Precision reads it (scrBaselineOf); a range flags at its upper end.
+  const range    = scrBaselineOf((document.getElementById('scr-baseline') || {}).value, (document.getElementById('scr-baseline-hi') || {}).value);
+  const baseline = range ? range.hi : 0;
+  const isRange  = !!range && range.lo !== range.hi;
   const manualAKI = document.getElementById('aki-manual').checked;
   const banner   = document.getElementById('aki-banner');
 
@@ -6150,22 +6162,27 @@ function checkAKI() {
     const rise = scr - baseline;
     // v4.7.0 (D44): the fold stage is kdigoFoldStage's, the one implementation AUC Precision reads too (rule 2), so the
     // banner names stage 2 and 3. The 0.3 mg/dL rise stays, worded as KDIGO dates it: the baseline here has no date.
-    const stage = kdigoFoldStage(scr, baseline);
-    if (stage >= 1 || rise >= KDIGO_ABS_RISE_MGDL - 1e-9) {
+    const stage = kdigoFoldStage(scr, baseline), stageMax = isRange ? Math.max(stage, kdigoFoldStage(scr, range.lo)) : stage;
+    if (stage >= 1 || scrAtLeast(rise, KDIGO_ABS_RISE_MGDL)) {
       aki = true;
       // In the switch's unit (D35); the comparison above stays in mg/dL. KDIGO's 0.3 mg/dL is its own 26.5 µmol/L.
+      const said = isRange ? `the baseline's upper end, ${scrShown(range.lo)}–${scrShown(range.hi)} ${scrUnit()}` : `baseline ${scrShown(baseline)} ${scrUnit()}`;
       const critera = stage >= 1
-        ? `SCr ${scrShown(scr)} is ${(scr / baseline).toFixed(1)}× baseline ${scrShown(baseline)} ${scrUnit()} (KDIGO Stage ${stage})`
-        : `SCr rise ${fmtScr(rise, 1)} ≥ ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} above baseline (KDIGO Stage 1 if within 48 h)`;
+        ? `SCr ${scrShown(scr)} is ${(scr / baseline).toFixed(1)}× ${said} (KDIGO Stage ${stage}${stageMax > stage ? `–${stageMax}` : ''})`
+        : `SCr rise ${fmtScr(rise, 1)} ≥ ${fmtScrKdigo(KDIGO_ABS_RISE_MGDL)} above ${isRange ? "the baseline's upper end" : 'baseline'} (KDIGO Stage 1 if within 48 h)`;
       reason = critera + '.';
     }
   }
 
   if (aki) {
     banner.style.display = 'block';
+    // v4.7.0 (D44, the user's ruling U30): a schedule checked by an early level, not levels alone (dosing by levels in a mild
+    // AKI with clearance still preserved risks underexposure). The timing is U26's, read from its constants (rule 2).
+    const ORD = { 2: 'second', 3: 'third' };
     banner.innerHTML = `${ICON.caution} <strong>AKI detected</strong> — ${reason}<br>
       Renal clearance may be changing between doses. <strong>Re-enter current SCr at each dosing decision</strong> to
-      keep recommendations accurate. Avoid scheduled dosing until renal trajectory is stable.`;
+      keep recommendations accurate. A scheduled regimen can continue; check it with an early level: before the
+      ${ORD[AKI_EARLY_LEVEL_DOSE_LONG_TAU]} dose on q${AKI_EARLY_LEVEL_LONG_TAU_H}h or longer, the ${ORD[AKI_EARLY_LEVEL_DOSE_SHORT_TAU]} on shorter intervals.`;
   } else {
     banner.style.display = 'none';
   }
@@ -10491,6 +10508,7 @@ function resetForm() {
     if (el) { el.innerHTML = ''; el.style.display = 'none'; }
   });
   document.getElementById('scr-baseline').value = '';
+  { const hi = document.getElementById('scr-baseline-hi'); if (hi) hi.value = ''; }   // D44
   document.getElementById('aki-manual').checked = false;
   document.getElementById('aki-banner').style.display = 'none';
   // The CrCl weight basis and amputation are this patient's too (R20, engine report M3): a save
@@ -10758,6 +10776,7 @@ function troughSevereRenalNote(crcl) {
 
 function updateBayesCrCl() {
   try { markSuggestedModel(); } catch (e) { /* advice only: never blocks the CrCl readout */ }
+  try { updateScrTrendDisplay(); } catch (e) { /* the AKI badge reads the main creatinine too (D44, final review 7) */ }
   const crcl = getBayesCrCl();
   const res  = document.getElementById('b-crcl-result');
   if (crcl) {
@@ -15368,7 +15387,7 @@ function nextLevelValue(auc24, nLevels, model, tau, CLind, fit) {
       : `This regimen sits below ${AUC24_TARGET_MIN}–${AUC24_TARGET_MAX} mg·h/L, and at this clearance no regimen ${ceilings} `
         + `reaches the band: ${f.action === 'start' ? 'this is the highest admissible regimen, and the ceiling binds' : 'the ceiling binds'}. `
         + `Confirm the clearance with a level before this regimen is acted on, and before considering a dose beyond the ceiling or another agent.`;
-  } else if (f.aki && f.aki.on && n === 0) {
+  } else if (f.aki && f.aki.on && (f.akiAwait !== undefined ? f.akiAwait : n === 0)) {
     // v4.7.0 (D44, U26): an AKI before any level. The dose stands; the early level is the guard either way.
     kind = 'management';
     headline = 'Draw an early level: renal function is changing';
@@ -15438,6 +15457,7 @@ function nextLevelFit(r, conf, plan) {
     action: rec && !rec.noSolution ? rec.action : undefined,
     reason: lead ? lead.text : '',
     aki: r && r.aki ? r.aki : null,   // v4.7.0 (D44)
+    akiAwait: akiAwaitsLevel(r),
     // D27: the fit reads the band simulated for levels before steady state; the Next line must quote it,
     // and say from when a further level would read the steady-state band (R47: the latest level decides).
     early: !!(r && fitUncertaintyRow(r).design === 'early'),
@@ -15576,13 +15596,14 @@ function nextLevelTiming(r, rec, plan) {
     return l.timeH - before.timeH > span / 2;
   }).filter(x => x !== null);
   const tinfH = rec.tinfH || autoTinf(rec.dose);
-  if (late.length && late.every(Boolean)) {
+  const akiAwait = akiAwaitsLevel(r);   // v4.7.0 (D44): the early level is a trough, whatever earlier levels were
+  if (!akiAwait && late.length && late.every(Boolean)) {
     const from = plan.firstH + tinfH + POST_DISTRIBUTION_MIN_H, to = from + 1;
     return { kind: 'peak', fromH: from, toH: to,
       text: `Best sample: a post-distribution level 1–2 h after the first dose's infusion ends (${fmtClock(from)}–${localDateStr(new Date(from * 3600000)) === localDateStr(new Date(to * 3600000)) ? localTimeStr(new Date(to * 3600000)) : fmtClock(to)}); the levels so far are late in the interval.` };
   }
   // v4.7.0 (D44, U26): with an AKI and no level yet, before the 2nd dose on q24h or longer, the 3rd on shorter intervals.
-  const k = r.aki && r.aki.on && !(r.levels || []).length ? akiEarlyLevelDose(rec.tau) : 2;
+  const k = akiAwait ? akiEarlyLevelDose(rec.tau) : 2;
   const due = plan.firstH + rec.tau * (k - 1);
   return { kind: 'trough', fromH: due - TROUGH_TIMING_WINDOW_H, toH: due,
     text: `Best sample: a level within ${Math.round(TROUGH_TIMING_WINDOW_H * 60)} min before the ${k === 2 ? 'second' : 'third'} dose (due ${fmtClock(due)}).` };
@@ -16289,11 +16310,19 @@ const KDIGO_STAGE3_SCR_MGDL = 4.0;
 // one implementation for a baseline (rule 2): the Trough module's banner and AUC Precision both read it.
 function kdigoFoldStage(scr, baseline) {
   if (!(Number.isFinite(scr) && scr > 0 && Number.isFinite(baseline) && baseline > 0)) return 0;
-  const fold = scr / baseline, eps = 1e-9;
-  let st = fold >= KDIGO_FOLD[2] - eps ? 3 : fold >= KDIGO_FOLD[1] - eps ? 2 : fold >= KDIGO_FOLD[0] - eps ? 1 : 0;
-  if (st >= 1 && scr >= KDIGO_STAGE3_SCR_MGDL - eps) st = 3;
+  const fold = scr / baseline;
+  let st = foldAtLeast(fold, KDIGO_FOLD[2]) ? 3 : foldAtLeast(fold, KDIGO_FOLD[1]) ? 2 : foldAtLeast(fold, KDIGO_FOLD[0]) ? 1 : 0;
+  if (st >= 1 && scrAtLeast(scr, KDIGO_STAGE3_SCR_MGDL)) st = 3;
   return st;
 }
+// Numerical, not clinical (final review 3, D44): a creatinine typed in µmol/L is stored in mg/dL to UNIT_HOST_DP (4) places,
+// so an exact threshold typed in µmol/L (105 against 70, 1.5x) arrives a hair under it (1.49994). Each host is within 5e-5
+// mg/dL of the value typed; at the smallest accepted creatinine (9 µmol/L, 0.10 mg/dL) a ratio of two moves by under 1e-3,
+// a difference of two by under 1e-4. Both are far below any assay's resolution (0.01 mg/dL, 1 µmol/L) and order nothing.
+const SCR_HOST_ROUND_REL = 1e-3;
+const SCR_HOST_ROUND_ABS_MGDL = 1e-4;
+function foldAtLeast(fold, t) { return fold >= t * (1 - SCR_HOST_ROUND_REL); }
+function scrAtLeast(x, t) { return x >= t - SCR_HOST_ROUND_ABS_MGDL; }
 // The baseline from the form's two fields (text, mg/dL hosts): one value, or a range ordered low to high. No lower
 // value, or a non-positive one, is no baseline; an upper value alone is ignored.
 function scrBaselineOf(loText, hiText) {
@@ -16309,27 +16338,30 @@ function readScrBaseline() {
 // The AKI the creatinine shows (KDIGO 2012, creatinine only: urine output is not entered). readings: the dated serial
 // creatinine; scrNow: the newest creatinine (the newest serial reading, else the main field); baseline: { lo, hi } or
 // null. The newest creatinine is staged against both ends of the baseline; the serial readings by kdigoStage (the
-// highest stage reached). stage: the higher of the serial stage and the baseline's upper end (the stage the whole range
-// agrees on); stageMax: against the lower end. on: any stage at either end, so a range never hides a possible AKI.
+// highest stage reached). stage: the higher of the serial stage and the stage at the baseline's upper end (the stage the whole range
+// agrees on); stageMax: against the lower end. on: an AKI at the upper end (the user, 2026-12-21: a range flags only on its
+// higher value, the stricter test); the lower end's stage is said beside it ("stage 1–2").
 // direction: 'rising' when the newest creatinine is the highest compared, else 'falling' (creatinine coming back down).
 function akiAssessment(readings, scrNow, baseline) {
   const rs = (readings || []).filter(r => r && Number.isFinite(r.scr) && r.scr > 0 && Number.isFinite(r.timeH)).slice().sort((a, b) => a.timeH - b.timeH);
   const newest = rs.length ? rs[rs.length - 1].scr : (Number.isFinite(scrNow) && scrNow > 0 ? scrNow : null);
-  const serialStage = rs.length >= 2 ? kdigoStage(rs) : 0;
+  const serialStage = rs.length >= 2 ? kdigoStageAt(rs, rs[rs.length - 1]) : 0;   // the newest reading's (final review 1)
   const b = baseline && baseline.lo > 0 ? baseline : null;
   const baselineStage = { lo: b && newest != null ? kdigoFoldStage(newest, b.lo) : 0, hi: b && newest != null ? kdigoFoldStage(newest, b.hi) : 0 };
   const stage = Math.max(serialStage, baselineStage.hi), stageMax = Math.max(serialStage, baselineStage.lo);
   const fromBase = baselineStage.lo >= 1, fromSerial = serialStage >= 1;
   const peak = rs.length ? Math.max(...rs.map(r => r.scr)) : newest;
-  return { on: stageMax >= 1, stage, stageMax, serialStage, baselineStage, baseline: b, scr: newest,
+  return { on: stage >= 1, stage, stageMax, serialStage, baselineStage, baseline: b, scr: newest,
     basis: fromBase && fromSerial ? 'both' : fromBase ? 'baseline' : fromSerial ? 'serial' : null,
-    direction: newest != null && newest >= peak - 1e-9 ? 'rising' : 'falling' };
+    scrTimeH: rs.length ? rs[rs.length - 1].timeH : null,   // the newest dated creatinine (final review 5)
+    // 'falling' only for a fall of KDIGO's smallest real change, 0.3 mg/dL, from the peak (final review 2): a dip of assay
+    // noise during a rising AKI must not say the regimen may be too low.
+    direction: newest != null && !scrAtLeast(peak - newest, KDIGO_ABS_RISE_MGDL) ? 'rising' : 'falling' };
 }
-// The stage in words: "stage 2", "stage 1–2" across a range, or "stage 1 against the baseline's lower end" when only the
-// lower end shows one; and its basis.
+// The stage in words: "stage 2", or "stage 1–2" when the baseline's lower end gives a higher one; and its basis.
 function akiStageText(a) {
   if (!a || !a.on) return '';
-  const st = a.stage === a.stageMax ? `stage ${a.stage}` : a.stage === 0 ? `stage ${a.stageMax} against the baseline's lower end` : `stage ${a.stage}–${a.stageMax}`;
+  const st = a.stage === a.stageMax ? `stage ${a.stage}` : `stage ${a.stage}–${a.stageMax}`;
   const b = a.baseline, base = b ? (b.lo === b.hi ? fmtScr(b.lo) : `${scrShown(b.lo)}–${fmtScr(b.hi)}`) : '';
   const basis = a.basis === 'serial' ? 'across the serial readings'
     : `SCr ${fmtScr(a.scr)} against a baseline of ${base}${a.basis === 'both' ? ', and across the serial readings' : ''}`;
@@ -16349,6 +16381,13 @@ function akiLagText(a) {
 const AKI_EARLY_LEVEL_DOSE_LONG_TAU = 2;
 const AKI_EARLY_LEVEL_DOSE_SHORT_TAU = 3;
 const AKI_EARLY_LEVEL_LONG_TAU_H = 24;
+// An AKI with no level drawn since its newest dated creatinine (any level at all when no serial reading dates it): the
+// early level is still owed (final review 5). A level from before the AKI does not answer it.
+function akiAwaitsLevel(r) {
+  const a = r && r.aki;
+  if (!a || !a.on) return false;
+  return !(r.levels || []).some(l => a.scrTimeH == null || l.timeH >= a.scrTimeH);
+}
 function akiEarlyLevelDose(tau) { return tau >= AKI_EARLY_LEVEL_LONG_TAU_H - 1e-9 ? AKI_EARLY_LEVEL_DOSE_LONG_TAU : AKI_EARLY_LEVEL_DOSE_SHORT_TAU; }
 
 // The SCr that sets CrCl and the prior (engine audit 2026-09-28). It used to be
@@ -16397,23 +16436,24 @@ function detectScrTrend(scrReadings) {
 
 function kdigoStage(readings) {
   const rs = [...readings].sort((a, b) => a.timeH - b.timeH);
-  const eps = 1e-9;
-  let stage = 0;
-  rs.forEach(r => {
-    const before = (w) => rs.filter(p => p.timeH < r.timeH && p.timeH >= r.timeH - w).map(p => p.scr);
-    const b48 = before(KDIGO_ABS_WINDOW_H), b7d = before(KDIGO_FOLD_WINDOW_H);
-    let st = 0;
-    if (b48.length && r.scr - Math.min(...b48) >= KDIGO_ABS_RISE_MGDL - eps) st = 1;
-    if (b7d.length) {
-      const fold = r.scr / Math.min(...b7d);
-      if (fold >= KDIGO_FOLD[2] - eps) st = 3;
-      else if (fold >= KDIGO_FOLD[1] - eps) st = Math.max(st, 2);
-      else if (fold >= KDIGO_FOLD[0] - eps) st = Math.max(st, 1);
-    }
-    if (st >= 1 && r.scr >= KDIGO_STAGE3_SCR_MGDL) st = 3;
-    stage = Math.max(stage, st);
-  });
-  return stage;
+  return rs.reduce((stage, r) => Math.max(stage, kdigoStageAt(rs, r)), 0);
+}
+// The stage one reading reaches against the readings before it (rs sorted by time): 0.3 mg/dL within 48 h, the folds within
+// 7 days, 4.0 mg/dL with an AKI. kdigoStage is its highest over the history (the trend badge); akiAssessment reads the newest
+// reading's only (final review 1, D44): an AKI resolved two weeks ago is not an AKI now.
+function kdigoStageAt(rs, r) {
+  const before = (w) => rs.filter(p => p.timeH < r.timeH && p.timeH >= r.timeH - w).map(p => p.scr);
+  const b48 = before(KDIGO_ABS_WINDOW_H), b7d = before(KDIGO_FOLD_WINDOW_H);
+  let st = 0;
+  if (b48.length && scrAtLeast(r.scr - Math.min(...b48), KDIGO_ABS_RISE_MGDL)) st = 1;
+  if (b7d.length) {
+    const fold = r.scr / Math.min(...b7d);
+    if (foldAtLeast(fold, KDIGO_FOLD[2])) st = 3;
+    else if (foldAtLeast(fold, KDIGO_FOLD[1])) st = Math.max(st, 2);
+    else if (foldAtLeast(fold, KDIGO_FOLD[0])) st = Math.max(st, 1);
+  }
+  if (st >= 1 && scrAtLeast(r.scr, KDIGO_STAGE3_SCR_MGDL)) st = 3;
+  return st;
 }
 
 function updateScrTrendDisplay() {
@@ -16455,19 +16495,19 @@ const MHHS_ONE_COMP_MAX_SCR_MGDL = 3;
 const MHHS_LEVELS_ONLY_SCR_MGDL = 6;
 // The newest dated serial creatinine against the lowest one before it (the baseline), in mg/dL. A fall is not an
 // increase. Fewer than two readings cannot show a rise: detectable is false and nothing is assumed.
-// v4.7.0 (D44): an entered baseline ({ lo, hi }, its lower end: the protocol's rise "from baseline") joins the earlier
+// v4.7.0 (D44): an entered baseline ({ lo, hi }, its upper end, as a range flags: the protocol's rise "from baseline") joins the earlier
 // readings, and with no serial reading the newest creatinine is scrNow (the main field), so a baseline and one
 // creatinine can show the rise.
 function renalInstability(readings, entered, scrNow) {
   const rs = (readings || []).filter(r => r && isFinite(r.scr) && r.scr > 0 && isFinite(r.timeH)).slice().sort((a, b) => a.timeH - b.timeH);
   const n = rs.length;
-  const base = entered && entered.lo > 0 ? entered.lo : null;
+  const base = entered && entered.hi > 0 ? entered.hi : null;
   const newestVal = n ? rs[n - 1].scr : (isFinite(scrNow) && scrNow > 0 ? scrNow : null);
   const earlier = rs.slice(0, -1).map(r => r.scr).concat(base != null ? [base] : []);
   if (newestVal == null || !earlier.length) return { n, detectable: false, unstable: false, newest: newestVal, baseline: null, rise: null, fraction: null };
   const newest = newestVal, baseline = Math.min(...earlier);
   const rise = newest - baseline, fraction = rise / baseline;
-  const unstable = rise >= MHHS_UNSTABLE_RISE_MGDL - 1e-9 || fraction >= MHHS_UNSTABLE_RISE_FRACTION - 1e-9;
+  const unstable = scrAtLeast(rise, MHHS_UNSTABLE_RISE_MGDL) || foldAtLeast(1 + fraction, 1 + MHHS_UNSTABLE_RISE_FRACTION);
   return { n, detectable: true, unstable, newest, baseline, rise, fraction };
 }
 
@@ -20377,7 +20417,6 @@ function snapshotBayesForm() {
                     height: val('b-height'), scr: val('b-scr'),
                     icu: document.getElementById('b-icu')?.checked || false,
                     vaso: document.getElementById('b-vaso')?.checked || false,   // D42
-                    scrBaseline: val('b-scr-baseline'), scrBaselineHi: val('b-scr-baseline-hi'),   // v4.7.0 (D44), mg/dL hosts
                     // dial means the Goti-HD tile and nothing else (R21; D28: on haemodialysis)
                     dial: bayesRrt() === 'ihd' && bayesTile() === 'gotihd' },
     model:   bState.model || 'buelga',
@@ -20403,6 +20442,9 @@ const PATIENT_CORE_FIELDS = [
   { key:'troughMin', trough:'trough-min',  bayes:null,           label:'trough target minimum' },
   { key:'troughMax', trough:'trough-max',  bayes:null,           label:'trough target maximum' },
   { key:'aucTarget', trough:null,          bayes:'b-auc-target', label:'AUC target' },
+  // v4.7.0 (D44): the baseline creatinine, one value or a range, the same in both modules (the user, 2026-12-21).
+  { key:'scrBaseline',   trough:'scr-baseline',    bayes:'b-scr-baseline',    label:'baseline SCr' },
+  { key:'scrBaselineHi', trough:'scr-baseline-hi', bayes:'b-scr-baseline-hi', label:'baseline SCr, upper end' },
 ];
 
 // v3.14.0 (D26), engine report I4: the core preferred the AUC column's value whichever module
@@ -20730,9 +20772,6 @@ function loadProfileIntoForm(id) {
   setBModel(document.getElementById('b-model-btn-' + cellKey), cellKey);
   const icuCb  = document.getElementById('b-icu');  if (icuCb)  icuCb.checked  = !!s.demographics.icu;
   const vasoCb = document.getElementById('b-vaso'); if (vasoCb) vasoCb.checked = !!s.demographics.vaso;   // absent before v4.5.0: unticked
-  // v4.7.0 (D44): absent before v4.7.0, so blank (no baseline), never left from the previous patient.
-  ['b-scr-baseline', 'b-scr-baseline-hi'].forEach((id, i) => { const el = document.getElementById(id);
-    if (el) el.value = s.demographics[i ? 'scrBaselineHi' : 'scrBaseline'] || ''; });
   SCOPE_FLAGS.forEach(f => { const cb = document.getElementById('b-scope-' + f.key); if (cb) cb.checked = (s.scope || []).indexOf(f.key) >= 0; });
 
   (s.doses || []).forEach(d => {
@@ -20783,7 +20822,7 @@ function loadProfileIntoForm(id) {
 // the engine, and change nothing. Open or closed is per visit (call), never stored.
 const FORM_FOLDS = [
   { id: 't-fold-amp',      gist: 'ampFoldGist',      inputs: ['amp-enabled'], other: [] },
-  { id: 't-fold-renal',    gist: 'renalFoldGist',    inputs: ['cysc', 'dosing-wt', 'crcl-override-on', 'crcl-override-val', 'scr-baseline', 'aki-manual'], other: [] },
+  { id: 't-fold-renal',    gist: 'renalFoldGist',    inputs: ['cysc', 'dosing-wt', 'crcl-override-on', 'crcl-override-val', 'scr-baseline', 'scr-baseline-hi', 'aki-manual'], other: [] },
   { id: 't-fold-model',    gist: 'modelFoldGist',    inputs: ['cl-model', 'vd-model'], other: [] },
   { id: 't-fold-profiles', gist: 'profilesFoldGist', inputs: [], other: ['profile-label-input', 'profile-import-input'] },
   { id: 'b-fold-scr',      gist: 'scrFoldGist',      inputs: ['b-scr-baseline', 'b-scr-baseline-hi'], rows: ['b-scr-u', 'b-scr-val', 'b-scr-date', 'b-scr-time'], other: [] },
@@ -20803,7 +20842,8 @@ function renalFoldGist(v) {
   if (foldText(v.cysc)) parts.push(`Cystatin C ${foldText(v.cysc)} mg/L`);
   if (foldText(v.dosingWt) && v.dosingWt !== 'auto') parts.push(`CrCl weight ${foldText(v.dosingWt)}`);
   if (v.overrideOn) parts.push(v.overrideApplied ? `CrCl override ${foldText(v.overrideVal)} mL/min` : 'CrCl override ticked, not applied');
-  if (foldText(v.baseline)) parts.push(`Baseline SCr ${foldText(v.baseline)} ${foldText(v.baselineUnit)}`.trim());
+  const hi = foldText(v.baselineHi);   // v4.7.0 (D44): a range
+  if (foldText(v.baseline)) parts.push(`Baseline SCr ${foldText(v.baseline)}${hi && hi !== foldText(v.baseline) ? `–${hi}` : ''} ${foldText(v.baselineUnit)}`.trim());
   if (v.aki) parts.push('Known AKI');
   return parts.length ? { text: parts.join(' · '), set: true } : { text: 'none set', set: false };
 }
@@ -20850,7 +20890,7 @@ function foldValues(id) {
     const unit = document.querySelector('#t-fold-renal [data-unit-badge]');
     return { cysc: el('cysc').value, dosingWt: el('dosing-wt').value, overrideOn: !!el('crcl-override-on').checked,
       overrideVal: el('crcl-override-val').value, overrideApplied: !!(crclOverride.on && crclOverride.value > 0),
-      baseline: el('scr-baseline-u').value, baselineUnit: unit ? unit.textContent : '', aki: !!el('aki-manual').checked };
+      baseline: el('scr-baseline-u').value, baselineHi: el('scr-baseline-hi-u').value, baselineUnit: unit ? unit.textContent : '', aki: !!el('aki-manual').checked };
   }
   if (id === 't-fold-model') return { cl: el('cl-model').value, vd: el('vd-model').value };
   if (id === 'b-fold-target') return { mic: el('b-mic').value, flags: readScopeFlags() };
@@ -22657,11 +22697,16 @@ function carryPatientDemographics(to) {
   const into = to === 'auc' ? 'bayes' : to === 'trough' ? 'trough' : null;
   if (!into) return [];
   const from = into === 'bayes' ? 'trough' : 'bayes';
-  const DEMOGRAPHICS = { age: 'age', tbw: 'weight', height: 'height', scr: 'SCr' };
+  const DEMOGRAPHICS = { age: 'age', tbw: 'weight', height: 'height', scr: 'SCr', scrBaseline: 'baseline SCr', scrBaselineHi: 'baseline SCr upper end' };
   const val = el => String(el && el.value != null ? el.value : '').trim();
+  // v4.7.0 (D44): the baseline moves as a pair, and only into a column with neither end typed, so a typed value never gains
+  // an upper end it was not entered with.
+  const BASELINE_PAIR = ['scrBaseline', 'scrBaselineHi'];
+  const pairEmpty = BASELINE_PAIR.every(k => { const f = PATIENT_CORE_FIELDS.find(x => x.key === k); return val(document.getElementById(f[into])) === ''; });
   const filled = [];
   for (const f of PATIENT_CORE_FIELDS) {
     if (!DEMOGRAPHICS[f.key] || !f[from] || !f[into]) continue;
+    if (BASELINE_PAIR.indexOf(f.key) >= 0 && !pairEmpty) continue;
     const src = document.getElementById(f[from]), dst = document.getElementById(f[into]);
     if (!src || !dst || val(src) === '' || val(dst) !== '') continue;
     dst.value = src.value;

@@ -8599,8 +8599,8 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
   test('45.12 checkAKI: SCr at least 1.5x baseline, or 0.3 mg/dL above it, shows the AKI banner [I4-15]', () => {
     const aki = (scr, base, manual) => {
-      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'aki-manual': { checked: !!manual },
-        'aki-banner': { style: { display: '' }, innerHTML: '' } };
+      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'scr-baseline-hi': { value: '' }, 'aki-manual': { checked: !!manual },
+        'aki-banner': { style: { display: '' }, innerHTML: '' } };   // v4.7.0 (D44): the range's upper end, blank
       const prev = sandbox.document.getElementById;
       sandbox.document.getElementById = (id) => els[id] || prev(id);
       try { fn45('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
@@ -12143,7 +12143,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     });
     // The AKI banner (checkAKI), from its own form fields.
     const aki = (scr, base) => {
-      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'aki-manual': { checked: false }, 'aki-banner': { style: { display: '' }, innerHTML: '' } };
+      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'scr-baseline-hi': { value: '' }, 'aki-manual': { checked: false }, 'aki-banner': { style: { display: '' }, innerHTML: '' } };
       const prev = sandbox.document.getElementById;
       sandbox.document.getElementById = (id) => els[id] || prev(id);
       try { fn53('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
@@ -13302,7 +13302,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const now = formSnapshot(src57);
     assert(was.ref === 'd216a88' && Object.keys(was.defaults).length > 100, 'the snapshot');
     // Inputs a later release added, each with the default it must have (v4.5.0, D42: the vasopressor box, unticked).
-    const ADDED = { 'b-vaso': 'unchecked', 'b-scr-baseline-u': '', 'b-scr-baseline': '', 'b-scr-baseline-hi-u': '', 'b-scr-baseline-hi': '' };   // + v4.7.0 (D44): the baseline SCr, blank
+    const ADDED = { 'b-vaso': 'unchecked', 'b-scr-baseline-u': '', 'b-scr-baseline': '', 'b-scr-baseline-hi-u': '', 'b-scr-baseline-hi': '', 'scr-baseline-hi-u': '', 'scr-baseline-hi': '' };   // + v4.7.0 (D44): the baseline SCr, blank
     const diff = Object.keys(was.defaults).filter(k => was.defaults[k] !== now.defaults[k]).concat(Object.keys(now.defaults).filter(k => !(k in was.defaults) && ADDED[k] !== now.defaults[k]));
     assert(!diff.length, `defaults changed or added: ${diff.join(', ')}`);
     const lost = was.ids.filter(i => now.ids.indexOf(i) < 0);
@@ -13956,6 +13956,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   console.log(`${'─'.repeat(60)}`);
   const fn62 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
   const src62 = fs.readFileSync(htmlPath, 'utf8');
+  const C62 = __extractConsts();
   const rd = (scr, h) => ({ scr, timeH: 1000 + h });
 
   test('62.1 kdigoFoldStage: against an undated baseline only the folds stage (1.5, 2.0, 3.0), and 4.0 mg/dL with an AKI is stage 3', () => {
@@ -13967,12 +13968,15 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(k(NaN, 1) === 0 && k(1, 0) === 0 && k(1, null) === 0, 'no number, no stage');
   });
 
-  test('62.2 akiAssessment: the newest creatinine against the baseline, the serial stage, the higher of the two, and a range at both ends', () => {
+  test('62.2 akiAssessment: the newest creatinine against the baseline, the serial stage, the higher of the two; a range flags only at its upper end (the user, 2026-12-21)', () => {
     const a = fn62('akiAssessment');
     const one = a([], 1.6, { lo: 0.8, hi: 0.8 });
     assert(one.on && one.stage === 2 && one.stageMax === 2 && one.basis === 'baseline' && one.scr === 1.6, JSON.stringify(one));
     const range = a([], 1.25, { lo: 0.8, hi: 1.0 });
-    assert(range.on && range.stage === 0 && range.stageMax === 1, `0.8–1.0, SCr 1.25: ${range.stage}–${range.stageMax}`);
+    assert(!range.on && range.stage === 0 && range.stageMax === 1, `0.8–1.0, SCr 1.25: no AKI against the upper end (1.25x): ${range.stage}–${range.stageMax}`);
+    const span = a([], 1.25, { lo: 0.6, hi: 0.8 });
+    assert(span.on && span.stage === 1 && span.stageMax === 2, `0.6–0.8, SCr 1.25: stage 1 at the upper end, 2 at the lower: ${span.stage}–${span.stageMax}`);
+    assert(a([rd(0.9, 0), rd(1.25, 24)], 1.25, { lo: 0.8, hi: 1.0 }).on, 'a serial AKI flags whatever the range says');
     const serial = a([rd(0.9, 0), rd(1.25, 24)], 1.25, null);
     assert(serial.on && serial.stage === 1 && serial.serialStage === 1 && serial.basis === 'serial', JSON.stringify(serial));
     const both = a([rd(1.0, 0), rd(1.4, 24)], 1.4, { lo: 0.6, hi: 0.6 });
@@ -13986,17 +13990,17 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(one.direction === 'rising' && a([rd(2.4, 0), rd(1.6, 30)], 1.6, { lo: 0.8, hi: 0.8 }).direction === 'falling', 'the direction');
   });
 
-  test('62.3 a baseline also feeds the MHHS rise (0.5 mg/dL or 50%), with the main creatinine when there is no serial reading', () => {
+  test('62.3 a baseline also feeds the MHHS rise (0.5 mg/dL or 50%), with the main creatinine when there is no serial reading; a range reads its upper end', () => {
     const ri = fn62('renalInstability');
     const r1 = ri([], { lo: 1.2, hi: 1.2 }, 1.7);
     assert(r1.detectable && r1.unstable && Math.abs(r1.rise - 0.5) < 1e-9 && r1.baseline === 1.2, JSON.stringify(r1));
     assert(!ri([], { lo: 1.2, hi: 1.2 }, 1.5).unstable, 'a 0.3 rise (25%) is not the protocol\'s instability');
     assert(ri([rd(1.0, 0), rd(1.3, 24)], { lo: 0.8, hi: 0.8 }).unstable, 'the baseline is the lowest earlier value: 1.3 against 0.8');
-    assert(ri([], { lo: 1.0, hi: 1.4 }, 1.55).unstable, 'a range reads its lower end (1.55 against 1.0 is 55%)');
+    assert(!ri([], { lo: 1.0, hi: 1.4 }, 1.55).unstable && ri([], { lo: 1.0, hi: 1.05 }, 1.55).unstable, 'a range reads its upper end (1.55 against 1.4 is 11%; against 1.05, a 0.5 rise)');
     assert(!ri([rd(1.0, 0)]).detectable && !ri([], null, 1.4).detectable, 'one value and no baseline cannot show a rise (v4.5.0)');
   });
 
-  test('62.4 routing: any AKI suggests Goti, named in the reason; HD, vasopressors, pregnancy and SCr above 6 still come first', () => {
+  test('62.4 routing: any AKI suggests Goti, named in the reason; HD and SCr above 6 still come first (vasopressors and pregnancy precede it in the same branch order, SUITE 60)', () => {
     const g = (route, hd) => fn62('getModelRecommendation')(0, false, 70, 175, !!hd, route);
     const b = { lo: 0.8, hi: 0.8 };
     const aki = g({ scr: 1.25, scrReadings: [], baseline: b });
@@ -14020,8 +14024,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       && /overstate/.test(up[0].text) && /Table 2 recommendation 4/.test(up[0].text), up[0].text);
     const down = al(rec, { aki: a([rd(2.4, 0), rd(1.6, 30)], 1.6, { lo: 0.8, hi: 0.8 }) }).find(x => x.word === 'AKI');
     assert(/understate/.test(down.text) && !/overstate/.test(down.text), down.text);
-    const span = al(rec, { aki: a([], 1.25, { lo: 0.8, hi: 1.0 }) }).find(x => x.word === 'AKI');
-    assert(/stage 1 against the baseline's lower end/.test(span.text), span.text);
+    const span = al(rec, { aki: a([], 1.25, { lo: 0.6, hi: 0.8 }) }).find(x => x.word === 'AKI');
+    assert(/KDIGO stage 1–2 \(SCr 1\.25 mg\/dL against a baseline of 0\.6–0\.8 mg\/dL/.test(span.text) && !/lower end/.test(span.text), span.text);
+    assert(!al(rec, { aki: a([], 1.25, { lo: 0.8, hi: 1.0 }) }).some(x => x.word === 'AKI'), 'no AKI at the upper end, no caution');
     assert(!al(rec, { aki: a([], 1.0, { lo: 0.9, hi: 0.9 }) }).some(x => x.word === 'AKI') && !al(rec, {}).some(x => x.word === 'AKI'), 'no AKI, no caution');
     assert(rec.dose === 1000 && rec.tau === 12, 'the regimen object is untouched');
   });
@@ -14106,6 +14111,114 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(hd === 'ihd' && /r\.aki = !isHD && bayesRrt\(\) === 'none' \?/.test(src62), 'dialysis: no AKI flag');
   });
 
+  test('62.13 the baseline is shared by both modules: one pair of core fields, carried into an empty column as a pair, never over a typed one', () => {
+    const block = src62.slice(src62.indexOf('const PATIENT_CORE_FIELDS = ['), src62.indexOf('];', src62.indexOf('const PATIENT_CORE_FIELDS = [')));
+    assert(/\{ key:'scrBaseline',\s+trough:'scr-baseline',\s+bayes:'b-scr-baseline',/.test(block) && /\{ key:'scrBaselineHi',\s+trough:'scr-baseline-hi',\s+bayes:'b-scr-baseline-hi',/.test(block), block.slice(-400));
+    assert(!/demographic:true[^}]*scrBaseline|scrBaseline[^}]*demographic:true/.test(block), 'not a demographic: a profile with no baseline still carries a course across (R18)');
+    const prevGet = sandbox.document.getElementById;
+    const run = (vals, to) => {
+      const els = {}; for (const [k, v] of Object.entries(vals)) els[k] = { id: k, value: v };
+      sandbox.document.getElementById = (id) => els[id] || prevGet(id);
+      try { return { out: sandbox.carryPatientDemographics(to), els }; } finally { sandbox.document.getElementById = prevGet; }
+    };
+    const t = run({ 'b-scr-baseline': '0.6', 'b-scr-baseline-hi': '0.8', 'scr-baseline': '', 'scr-baseline-hi': '' }, 'trough');
+    assert(t.els['scr-baseline'].value === '0.6' && t.els['scr-baseline-hi'].value === '0.8' && t.out.includes('scr-baseline') && t.out.includes('scr-baseline-hi'), JSON.stringify(t.out));
+    const kept = run({ 'b-scr-baseline': '0.6', 'b-scr-baseline-hi': '0.8', 'scr-baseline': '0.7', 'scr-baseline-hi': '' }, 'trough');
+    assert(kept.els['scr-baseline'].value === '0.7' && kept.els['scr-baseline-hi'].value === '', 'a typed baseline keeps its pair: no upper end is carried in beside it');
+    const back = run({ 'scr-baseline': '0.9', 'scr-baseline-hi': '', 'b-scr-baseline': '', 'b-scr-baseline-hi': '' }, 'auc');
+    assert(back.els['b-scr-baseline'].value === '0.9' && back.els['b-scr-baseline-hi'].value === '', 'Trough-Based to AUC Precision');
+    // The AUC Precision profile carries it through the core only (one mapping, rule 2).
+    assert(!/scrBaseline: val\('b-scr-baseline'\)/.test(src62) && !/s\.demographics\[i \? 'scrBaselineHi' : 'scrBaseline'\]/.test(src62), 'no second copy in the demographics');
+  });
+
+  test('62.14 the Trough module takes a range too, flags only at its upper end, names the span, and its fold says so', () => {
+    assert(/<input type="hidden" id="scr-baseline-hi" data-unit="scr" data-oninput="k17">/.test(src62) && /id="scr-baseline-hi-u"/.test(src62), 'the upper-end host');
+    assert(/inputs: \['cysc', 'dosing-wt', 'crcl-override-on', 'crcl-override-val', 'scr-baseline', 'scr-baseline-hi', 'aki-manual'\]/.test(src62), 'FORM_FOLDS');
+    const aki = (scr, base, hi) => {
+      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'scr-baseline-hi': { value: hi == null ? '' : String(hi) },
+        'aki-manual': { checked: false }, 'aki-banner': { style: { display: '' }, innerHTML: '' } };
+      const prev = sandbox.document.getElementById;
+      sandbox.document.getElementById = (id) => els[id] || prev(id);
+      try { fn62('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
+      return els['aki-banner'].style.display === 'block' ? els['aki-banner'].innerHTML : '';
+    };
+    const r = aki(1.25, 0.6, 0.8);
+    assert(r.includes('SCr 1.25 is 1.6× the baseline\'s upper end, 0.6–0.8 mg/dL (KDIGO Stage 1–2).'), r);
+    assert(aki(1.25, 0.8, 1.0) === '', 'no AKI against the upper end (1.25x, a 0.25 rise): no banner');
+    assert(aki(1.35, 0.8, 1.0).includes('SCr rise 0.4 mg/dL ≥ 0.3 mg/dL above the baseline\'s upper end (KDIGO Stage 1 if within 48 h).'), aki(1.35, 0.8, 1.0));
+    assert(aki(0.75, 0.5).includes('SCr 0.75 is 1.5× baseline 0.5 mg/dL (KDIGO Stage 1).'), 'one value: v4.7.0\'s words');
+    const g = fn62('renalFoldGist');
+    const base = { cysc: '', dosingWt: 'auto', overrideOn: false, overrideVal: '', overrideApplied: false, baselineUnit: 'mg/dL', aki: false };
+    assert(g(Object.assign({}, base, { baseline: '0.6', baselineHi: '0.8' })).text === 'Baseline SCr 0.6–0.8 mg/dL', g(Object.assign({}, base, { baseline: '0.6', baselineHi: '0.8' })).text);
+    assert(g(Object.assign({}, base, { baseline: '0.6', baselineHi: '' })).text === 'Baseline SCr 0.6 mg/dL', 'one value');
+  });
+
+  test('62.15 (final review 1) a resolved AKI earlier in the history is not an AKI now: the serial stage is the newest reading\'s', () => {
+    const a = fn62('akiAssessment');
+    const old = [rd(1.0, 0), rd(1.6, 24), rd(0.95, 240), rd(0.9, 336)];
+    const x = a(old, 0.9, null);
+    assert(!x.on && x.serialStage === 0, JSON.stringify(x));
+    assert(fn62('getModelRecommendation')(0, false, 70, 175, false, { scr: 0.9, scrReadings: old }).recommended === 'buelga', 'stable for two weeks: Buelga, as v4.6.0');
+    const recovering = a([rd(0.8, 0), rd(2.4, 24), rd(1.6, 72)], 1.6, null);
+    assert(recovering.on && recovering.serialStage === 2 && recovering.direction === 'falling', `still 2x the 7-day low: ${JSON.stringify(recovering)}`);
+    assert(fn62('kdigoStage')(old) === 1, 'the trend badge\'s history stage (kdigoStage) is unchanged');
+  });
+
+  test('62.16 (final review 2) "falling" needs a fall of KDIGO\'s 0.3 mg/dL from the peak; a smaller dip is still rising', () => {
+    const a = fn62('akiAssessment');
+    assert(a([rd(0.8, 0), rd(1.6, 24), rd(1.58, 36)], 1.58, null).direction === 'rising', 'a 0.02 dip');
+    assert(a([rd(0.8, 0), rd(1.6, 24), rd(1.31, 36)], 1.31, null).direction === 'rising', 'a 0.29 dip');
+    assert(a([rd(0.8, 0), rd(1.9, 24), rd(1.6, 48)], 1.6, null).direction === 'falling', 'a 0.3 fall');
+  });
+
+  test('62.17 (final review 3) an exact KDIGO or MHHS threshold typed in µmol/L stages as it reads, through the 4-place mg/dL host', () => {
+    const host = (u) => Number((u / C62.SCR_UMOL_PER_MGDL).toFixed(C62.UNIT_HOST_DP));
+    const k = fn62('kdigoFoldStage'), ri = fn62('renalInstability');
+    let miss = [];
+    for (let b = 9; b <= 400; b++) for (const [f, want] of [[1.5, 1], [2, 2], [3, 3]]) {
+      const sc = b * f; if (!Number.isInteger(sc) || host(sc) >= 4 - 1e-9) continue;
+      if (k(host(sc), host(b)) !== want) miss.push(`${sc}/${b}`);
+    }
+    assert(!miss.length, `${miss.length} exact folds lose a stage: ${miss.slice(0, 8).join(', ')}`);
+    assert(ri([], { lo: host(70), hi: host(70) }, host(105)).unstable, '105 against 70 µmol/L is a 50% rise');
+    assert(k(host(104), host(70)) === 0, '104 against 70 (1.486x) is not stage 1');
+  });
+
+  test('62.18 (final review 5) a level drawn before the newest dated creatinine leaves the early level asked for; one drawn after it does not', () => {
+    const a = fn62('akiAssessment'), nf = fn62('nextLevelFit'), nv = fn62('nextLevelValue'), t = fn62('nextLevelTiming');
+    const aki = a([rd(0.8, 0), rd(1.6, 30)], 1.6, null);
+    assert(aki.scrTimeH === 1030, `the newest creatinine's time: ${aki.scrTimeH}`);
+    const before = { aki, levels: [{ conc: 12, timeH: 1020 }], doses: [{ timeH: 1000, mg: 1000, tinfH: 1 }], rec: { dose: 1000, tau: 12 } };
+    const after = Object.assign({}, before, { levels: [{ conc: 12, timeH: 1031 }] });
+    const fb = nf(before, null, null), fa = nf(after, null, null);
+    assert(fb.akiAwait === true && fa.akiAwait === false, JSON.stringify({ b: fb.akiAwait, a: fa.akiAwait }));
+    assert(nv(480, 1, 'goti', 12, 4, fb).headline === 'Draw an early level: renal function is changing', 'a level before the AKI');
+    assert(nv(480, 1, 'goti', 12, 4, fa).headline !== 'Draw an early level: renal function is changing', 'a level after it: the usual line');
+    const plan = { firstH: 1040 };
+    assert(Math.abs(t(before, { dose: 1000, tau: 12, tinfH: 1 }, plan).toH - (1040 + 24)) < 1e-9, 'its time, before the third dose on q12h');
+  });
+
+  test('62.19 (final review 7) typing the main creatinine redraws the AKI badge, as the tile mark is', () => {
+    const at = src62.indexOf('function updateBayesCrCl('), body = src62.slice(at, src62.indexOf('\n}', at));
+    assert(/updateScrTrendDisplay\(\)/.test(body), body.slice(0, 300));
+  });
+
+  test('62.20 the Trough AKI banner asks for a schedule checked by an early level, not levels alone (the user, 2026-12-21), timed from the same constants', () => {
+    const aki = (scr, base) => {
+      const els = { scr: { value: String(scr) }, 'scr-baseline': { value: String(base) }, 'scr-baseline-hi': { value: '' }, 'aki-manual': { checked: false }, 'aki-banner': { style: { display: '' }, innerHTML: '' } };
+      const prev = sandbox.document.getElementById;
+      sandbox.document.getElementById = (id) => els[id] || prev(id);
+      try { fn62('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
+      return els['aki-banner'].innerHTML.replace(/\s+/g, ' ');
+    };
+    const b = aki(1.2, 0.6);
+    assert(!/Avoid scheduled dosing/.test(b), 'the old advice is gone');
+    assert(/A scheduled regimen can continue; check it with an early level: before the second dose on q24h or longer, the third on shorter intervals\./.test(b), b);
+    assert(/Re-enter current SCr at each dosing decision/.test(b), 'the re-entry advice stays');
+    const at = src62.indexOf('function checkAKI('), body = src62.slice(at, src62.indexOf('\n}', at));
+    assert(/AKI_EARLY_LEVEL_DOSE_LONG_TAU/.test(body) && /AKI_EARLY_LEVEL_DOSE_SHORT_TAU/.test(body) && /AKI_EARLY_LEVEL_LONG_TAU_H/.test(body), 'one source for the timing (rule 2)');
+  });
+
   test('62.11 the version is v4.7.0', () => {
     assert(/const APP_VERSION = '4\.7\.0';/.test(src62) && /Vancomycin TDM v4\.7\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.7\.0</.test(src62), 'v4.7.0');
   });
@@ -14115,7 +14228,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 876;   // bump with every added or removed unit test (v4.7.0: + 62.1-62.12; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 884;   // bump with every added or removed unit test (v4.7.0: + 62.1-62.20; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

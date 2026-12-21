@@ -4984,7 +4984,7 @@ random level at 24 h" can leave a patient who still clears well subtherapeutic, 
 clears poorly. **U26** (the timing): "early level before the second or third dose is fine (depending on schedule q12h,
 q24h)". The design (`docs/superpowers/specs/2026-12-21-aki-baseline-design.md`) was approved as "yes, build it as v4.7.0".
 
-Rybak 2020 summary recommendation 4 (B-II; Table 2) recommends monitoring "for … patients with unstable (ie,
+Rybak 2020 Table 2 recommendation 4 (B-II; the section summary's item 5, as D36 records) recommends monitoring "for … patients with unstable (ie,
 deteriorating or significantly improving) renal function". It leaves the frequency to clinical judgment and sets no
 time. So U26's timing is a PREFERENCE (rule 8): `AKI_EARLY_LEVEL_DOSE_LONG_TAU` (2, q24h or longer),
 `AKI_EARLY_LEVEL_DOSE_SHORT_TAU` (3), `AKI_EARLY_LEVEL_LONG_TAU_H` (24). It times a level and never moves a dose.
@@ -5033,8 +5033,9 @@ time. So U26's timing is a PREFERENCE (rule 8): `AKI_EARLY_LEVEL_DOSE_LONG_TAU` 
 
 ### Rulings made while building (for the user's review)
 
-- **R-a, a range:** `on` at either end, so a range never hides a possible AKI; the stage shown is the span ("stage 1–2"),
-  or "stage N against the baseline's lower end" when only that end shows one. Cost if wrong: a wide range flags more often.
+- **U27, a range (the user, 2026-12-21, replacing the build's first ruling R-a, "either end"):** "maybe it should just flag on
+  the higher end". A range flags only when the creatinine is an AKI against its upper value; the lower end's stage is said beside
+  it ("stage 1–2"). The MHHS rise reads the upper end too. Cost: an AKI that only the lower end shows is not flagged.
 - **R-b, an undated baseline:** folds only. KDIGO's 0.3 mg/dL criterion is timed (within 48 h); it comes only from dated
   serial readings. Cost if wrong: a 0.3–0.4 mg/dL rise against a recent baseline goes unflagged unless entered as a dated
   reading (the Trough banner keeps its 0.3 rule, now worded "KDIGO Stage 1 if within 48 h").
@@ -5042,8 +5043,12 @@ time. So U26's timing is a PREFERENCE (rule 8): `AKI_EARLY_LEVEL_DOSE_LONG_TAU` 
   (recovery) gets the mirror sentence, since Rybak's "significantly improving" is the same recommendation and the opposite
   risk (underexposure). Cost if wrong: one sentence.
 - **R-d, not on dialysis.**
-- **R-e, the Trough module's baseline is not shared** through `PATIENT_CORE_FIELDS` (its own field, `scr-baseline`, stays
-  its own). A profile carries AUC Precision's in its demographics. Cost: retyping when switching modules.
+- **U28, shared (the user, 2026-12-21, replacing R-e):** "The 2 modules should share it unless there's a downside". Two core
+  fields (`scrBaseline`, `scrBaselineHi`) in `PATIENT_CORE_FIELDS`: profiles fill both modules (and a save with two different
+  baselines is refused, naming both, as every shared field is), and a module switch carries the pair into a column with neither
+  end typed (`carryPatientDemographics`). The one downside, a range meeting the Trough module's single field, is removed by
+  giving the Trough module the same optional upper value (`scr-baseline-hi`); its banner flags at the upper end and names the
+  span. AUC Precision's profile no longer keeps a second copy in its demographics (rule 2).
 - **R-f, "the 2nd or 3rd dose"** counts from the regimen's first dose (`plan.firstH`), as the existing "before the second
   dose" does.
 
@@ -5066,3 +5071,48 @@ The 225-call corpus passes no baseline and no `route.baseline`, and `renalInstab
 - **Browser:** six checks (typing the baseline marks Goti and shows stage 2; a range shows "Stage 1–2"; µmol/L shows 53 with
   the host 0.6; the answer's Next line, detail, one caution and Copy summary; clearing the baseline leaves the regimen as it
   was; 375 px), and the v3.23.0 banner check re-pinned.
+
+### The final review (fresh reviewer, 2026-12-21) and the fix pass
+
+The review read `aaa0f57`. Its Important findings, each fixed test-first (RED, then GREEN, then the whole suite):
+
+1. **A resolved AKI from any time in the history flagged** (`kdigoStage` is the highest stage ever reached). Now the serial
+   stage is the newest reading's (`kdigoStageAt`, which `kdigoStage` now uses, rule 2): 1.0, 1.6, then 0.95 and 0.9 two weeks
+   later is no AKI and Buelga, as v4.6.0; 0.8, 2.4, 1.6 within 7 days is still stage 2. The badge keeps the history. 62.15.
+2. **A dip of assay noise read as "falling back"** (and so "may understate clearance"). "Falling" now needs a fall of
+   `KDIGO_ABS_RISE_MGDL` (0.3 mg/dL, KDIGO's smallest change it treats as real) from the peak. 62.16.
+3. **An exact threshold typed in µmol/L lost a stage** (105 against 70 µmol/L reached the 4-place mg/dL host as 1.49994×;
+   101 exact pairs from 30 to 300 µmol/L). `foldAtLeast` / `scrAtLeast` absorb the host's rounding (`SCR_HOST_ROUND_REL` 1e-3,
+   `SCR_HOST_ROUND_ABS_MGDL` 1e-4: numerical, below any assay's resolution, ordering nothing) in `kdigoFoldStage`,
+   `kdigoStageAt`, the MHHS rise and the Trough banner. 62.17 sweeps 9–400 µmol/L.
+5. **A level drawn before the AKI turned the early level off**, beside a caution that asked for one. The early level is now
+   owed until a level is drawn after the newest dated creatinine (`akiAwaitsLevel`; with no dated reading, any level answers
+   it); its time is a trough even after earlier late levels. 62.18.
+7 (re-graded Important: the code's own rule says a stale AKI stage is a clinical read). **Typing the main creatinine left the
+   badge stale**: `updateBayesCrCl` now redraws it. 62.19.
+
+**Finding 4, ruled by the user (U29, 2026-12-21): "keep it as built".** U26 reads q24h or longer → before the 2nd dose,
+shorter → before the 3rd (both about 24 h after the regimen's first dose), the doses counted from the first maintenance dose
+(a loading dose is not counted). The reviewer's parallel reading (q12h → 2nd, q24h → 3rd) was put to the user and declined;
+on q12h the AKI's level therefore comes 12 h later than the level asked for without an AKI, by the user's choice.
+
+**U30 (the user, 2026-12-21): the Trough banner's "Avoid scheduled dosing until renal trajectory is stable" is reworded.** It
+contradicted the user's approach (schedule conservatively and check with an early level; levels-only dosing in a mild AKI with
+preserved clearance risks underexposure). The banner now says a scheduled regimen can continue, checked by an early level at
+U26's time, read from the same constants (rule 2). 62.20.
+
+**Deferred minors** (in the report to the user): the Trough banner's `toFixed(1)` fold can read "2.0× … Stage 1" at 1.96×,
+and a rise to 4.0 mg/dL or more reads "Stage 1 if within 48 h"; the baseline has no range refusal (a unit slip, 80 under
+mg/dL, silently means no AKI); the routing reason nests parentheses and credits a KDIGO AKI to "MHHS protocol:"; "a measured
+level corrects it" slightly overclaims for a level before steady state; SCr > 6 never mentions the AKI; under a continuous
+infusion the early-level rule does not apply (Next is CI's own line); 62.4's title names vasopressors and pregnancy but asserts
+only HD and SCr > 6; the dialysis case in 62.12 is a source check.
+
+**Tests and mutants after the pass:** SUITE 62 is 62.1–62.19 (62.13 sharing, 62.14 the Trough range, 62.15–62.19 the
+findings); 45.12 and 53.4's stubs name the new field blank; the v3.23.0 browser check counts the new unit badge. Mutants
+R19-1–R19-29 (R19-3, R19-7, R19-11, R19-13, R19-18 retargeted; R8-4 and R14-5 re-anchored); one browser check for the sharing.
+Parity against `1e7bf35` is still 0. U30 adds 62.20, mutant R19-30 and one browser check (the banner).
+
+**Gates on the final tree:** phase2d 884/884 (also `TZ=Pacific/Auckland`), phase3 21/21, phase4 49/49, syntax OK, browser flows
+353/353 with 0 console problems, engine parity 0 against `1e7bf35`, mutation 391/391.
+

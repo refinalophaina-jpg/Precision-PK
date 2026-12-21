@@ -29,7 +29,8 @@ strong evidence behind that".
   - against the baseline (undated, so the fold criteria only: 1.5–1.9× stage 1, 2.0–2.9× stage 2, ≥3.0× stage 3, and
     ≥4.0 mg/dL with an AKI is stage 3), using the newest creatinine (the newest serial reading, else the main field);
   - across the dated serial readings, as today (`kdigoStage`: 0.3 mg/dL within 48 h, the folds within 7 days);
-  - the stage is the higher of the two; a range is staged at both ends and reported as a span.
+  - the stage is the higher of the two; a range flags only at its upper value (the user, U27) and names the lower end's
+    stage beside it ("stage 1–2"); the serial stage is the newest reading's (final review).
 - **Routing:** any AKI is unstable renal function, so Goti 2018 is suggested (after HD, vasopressors, pregnancy and
   SCr > 6, as the flow chart orders them). The entered baseline also feeds the MHHS 0.5 mg/dL / 50% rise.
 - **The dose is not changed.** No lower target, no withheld schedule.
@@ -39,7 +40,8 @@ strong evidence behind that".
 - **Next:** with no level yet, "Draw an early level": before the 2nd dose on q24h or q48h, before the 3rd on q12h or q8h
   (the user's ruling U26, a PREFERENCE under rule 8: the guideline gives no timing). With levels, the Next line is
   today's; the caution stays.
-- **The Trough module** stages its own baseline through the same function (rule 2), so its banner names stage 2 and 3.
+- **Shared by both modules** (the user, U28): one pair of core fields; the Trough module gains the same optional upper value,
+  and stages it through the same function (rule 2), so its banner names stage 2 and 3.
 - Not on any dialysis path (dialysis replaces the kidney's clearance; the flag would mislead).
 
 ## Not built
