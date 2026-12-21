@@ -5388,7 +5388,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(sandbox.getModelRecommendation(0, false, 130, 160, false).recommended === 'hughes', 'class 3 obesity');
     assert(/Buelga 1-comp is often the more reliable choice/.test(sandbox.getModelRecommendation(1, false, 80, 175, false).oneLevelGotiNote), 'the non-HD note unchanged');
     // Wiring: told about dialysis from the model or logged sessions; the banner compares against Goti-HD.
-    assert(/getModelRecommendation\(filteredLevels\.length, isICU, tbw, htCm, rrt === 'ihd' \|\| sessions\.length > 0\)/.test(bodyOf40('runBayesian')), 'runBayesian tells it');   // D28: rrt replaced bState.dial here
+    assert(/getModelRecommendation\(filteredLevels\.length, isICU, tbw, htCm, rrt === 'ihd' \|\| sessions\.length > 0, readModelRoute\(\)\)/.test(bodyOf40('runBayesian')), 'runBayesian tells it');   // D28: rrt replaced bState.dial here; D42 adds the route
     assert(/renderModelBanner\(p2c\.modelRec, isHD \? 'gotihd' : r\.model\)/.test(bodyOf40('renderBayesianResults')), 'the banner knows Goti-HD');
   });
 }
@@ -13289,7 +13289,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const was = JSON.parse(fs.readFileSync(path.join(__dirname, 'docs/audit/v4.2.0-form-snapshot.json'), 'utf8'));
     const now = formSnapshot(src57);
     assert(was.ref === 'd216a88' && Object.keys(was.defaults).length > 100, 'the snapshot');
-    const diff = Object.keys(was.defaults).filter(k => was.defaults[k] !== now.defaults[k]).concat(Object.keys(now.defaults).filter(k => !(k in was.defaults)));
+    // Inputs a later release added, each with the default it must have (v4.5.0, D42: the vasopressor box, unticked).
+    const ADDED = { 'b-vaso': 'unchecked' };
+    const diff = Object.keys(was.defaults).filter(k => was.defaults[k] !== now.defaults[k]).concat(Object.keys(now.defaults).filter(k => !(k in was.defaults) && ADDED[k] !== now.defaults[k]));
     assert(!diff.length, `defaults changed or added: ${diff.join(', ')}`);
     const lost = was.ids.filter(i => now.ids.indexOf(i) < 0);
     assert(JSON.stringify(lost) === JSON.stringify(['mode-btn-pd']), `ids lost: ${lost}`);
@@ -13721,13 +13723,68 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/renal function read as stable: no serial creatinine to show a rise/.test(rec60({ sr: sr(0.9) }).reason), rec60({ sr: sr(0.9) }).reason);
     assert(/stable across 3 serial creatinine readings/.test(rec60({ sr: sr(0.9, 1.0, 0.95) }).reason), rec60({ sr: sr(0.9, 1.0, 0.95) }).reason);
   });
+
+  const body60 = (name) => { const i = src60.indexOf(`function ${name}(`); if (i < 0) throw new Error(`${name} missing`); return src60.slice(i, src60.indexOf('\nfunction ', i + 10)); };
+  // A stub form: values by id, checkboxes by id, the four model tiles, and the serial creatinine reader swapped.
+  const form60 = (vals, checks, readings, fn) => {
+    const tiles = ['buelga', 'goti', 'hughes', 'gotihd'].map(k => { const cls = new Set(); return { id: `b-model-btn-${k}`, cls,
+      classList: { toggle(c, on) { on ? cls.add(c) : cls.delete(c); }, add(c) { cls.add(c); }, remove(c) { cls.delete(c); }, contains(c) { return cls.has(c); } },
+      querySelector: () => null, insertAdjacentHTML() {} }; });
+    const el = (id) => ({ id, value: vals[id] != null ? String(vals[id]) : '', checked: !!checks[id] });
+    const keep = { document: sandbox.document, readSerialScr: sandbox.readSerialScr, bayesRrt: sandbox.bayesRrt };
+    sandbox.document = { getElementById: el, querySelector: () => null,
+      querySelectorAll: (q) => /model-opt/.test(q) ? tiles : [] };
+    sandbox.readSerialScr = () => readings || [];
+    sandbox.bayesRrt = () => 'none';
+    try { return fn(tiles); } finally { Object.assign(sandbox, keep); }
+  };
+
+  test('60.6 the vasopressor box routes; the ICU box no longer claims to; the Buelga tile names its population', () => {
+    assert(/<input type="checkbox" id="b-vaso" data-onchange="k98"[^>]*>\s*On vasopressors/.test(src60), 'the On vasopressors box, wired to k98');
+    const icuRow = src60.slice(src60.indexOf('id="b-icu"'), src60.indexOf('id="b-icu"') + 600);
+    assert(!/favors 2-comp/.test(src60) && /sets the loading dose/.test(icuRow), 'the ICU hint says what it does now: ' + icuRow.slice(0, 300));
+    const tile = src60.slice(src60.indexOf('id="b-model-btn-buelga"') - 80, src60.indexOf('id="b-model-btn-goti"'));
+    assert(/1-comp · haematology cohort/.test(tile) && /title="[^"]*haematological malignanc[^"]*faster[^"]*"/.test(tile), tile);
+  });
+
+  test('60.7 one reader for the route; the ICU loading dose is untouched; creatinine read in mg/dL whatever unit is shown', () => {
+    assert(/readModelRoute\(\)/.test(body60('markSuggestedModel')), 'markSuggestedModel reads the route');
+    assert(/getModelRecommendation\(filteredLevels\.length, isICU, tbw, htCm, rrt === 'ihd' \|\| sessions\.length > 0, readModelRoute\(\)\)/.test(body60('runBayesian')), 'runBayesian passes it sixth');
+    assert(/startLoadingDose\(\{[^}]*icu: isICU/.test(body60('runBayesian')), 'ICU still sets the loading dose');
+    // Under µmol/L the visible field shows 265.2; the host the engine reads holds mg/dL.
+    const r = form60({ 'b-scr': '3', 'b-scr-u': '265.2' }, { 'b-vaso': true, 'b-scope-pregnancy': true }, [], () => fn60('readModelRoute')());
+    assert(r.scr === 3 && r.vaso === true && r.pregnant === true && Array.isArray(r.scrReadings), JSON.stringify(r));
+    const rs = [{ scr: 0.9, timeH: 1 }, { scr: 1.6, timeH: 20 }];
+    const r2 = form60({ 'b-scr': '0.9' }, {}, rs, () => fn60('readModelRoute')());
+    assert(r2.scr === 1.6 && r2.scrReadings.length === 2 && !r2.vaso && !r2.pregnant, 'the newest serial reading wins: ' + JSON.stringify(r2));
+  });
+
+  test('60.8 the vasopressor box is in the fingerprint, saved, restored (absent restores unticked) and cleared', () => {
+    assert(/vaso: !!\(document\.getElementById\('b-vaso'\) \|\| \{\}\)\.checked/.test(body60('bayesInputFingerprint')), 'fingerprint');
+    assert(/vaso: document\.getElementById\('b-vaso'\)\?\.checked \|\| false/.test(src60), 'saved with the demographics');
+    assert(/vasoCb\.checked\s*=\s*!!s\.demographics\.vaso/.test(src60), 'restored, unticked when absent');
+    assert(/demographics: \{ age: core\.age,[^}]*icu: false, vaso: false,/.test(src60), 'a core-only profile carries it unticked');
+    const clr = src60.slice(src60.indexOf('// Uncheck ICU'), src60.indexOf('// Uncheck ICU') + 400);
+    assert(/b-vaso'\);\s*if \(vasoCb\) vasoCb\.checked = false/.test(clr), 'Clear unticks it: ' + clr);
+  });
+
+  test('60.9 the tile mark moves at once with the vasopressor box and the serial creatinine, never selecting a model', () => {
+    assert(/syncFormFolds\(\);[^\n]*\n?[^\n]*markSuggestedModel\(\)/.test(src60.slice(src60.indexOf("if (type !== 'focusout')"), src60.indexOf("if (type !== 'focusout')") + 300)), 'the dispatcher marks after every input');
+    const marked = (checks, rs) => form60({ 'b-tbw': '76.6', 'b-height': '175', 'b-scr': '0.9' }, checks, rs, (tiles) => {
+      fn60('markSuggestedModel')(); return tiles.filter(t => t.cls.has('is-suggested')).map(t => t.id); });
+    assert(String(marked({}, [])) === 'b-model-btn-buelga', String(marked({}, [])));
+    assert(String(marked({ 'b-vaso': true }, [])) === 'b-model-btn-goti', 'vasopressors');
+    assert(String(marked({}, [{ scr: 1.0, timeH: 1 }, { scr: 1.6, timeH: 20 }])) === 'b-model-btn-goti', 'a rise');
+    assert(String(marked({}, [{ scr: 1.0, timeH: 1 }, { scr: 7.0, timeH: 20 }])) === '', 'one-time doses: no tile marked');
+    assert(!/setBModel\(/.test(body60('markSuggestedModel')), 'never selects');
+  });
 }
 
 // ════════════════════════════════════════════════════════════════════
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 848;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.5; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 852;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.9; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);
