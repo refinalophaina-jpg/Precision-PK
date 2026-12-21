@@ -356,7 +356,8 @@ all in `getModelRecommendation`).
   files and sessions; the tile mark follows every delegated input (beside `syncFormFolds`).
 - **Quiet line** (`preLevelModelsText`, `.vx-premodels` in `.vx-conf`, Copy summary, print): before a level on Buelga, Goti's
   (and Crass's) AUC₂₄ for the same regimen. Not an alert, not spoken; `agPrior`'s second reader (R115 superseded in part).
-- SUITE 60 (60.1–60.14, a case-derived fixture in relative hours), mutants R17-1–R17-26, five browser checks.
+- SUITE 60 (60.1–60.14, a case-derived fixture in relative hours), mutants R17-1–R17-27, five browser checks. The quiet
+  line never shows under the severe-renal hold; under "no model" the class-3 and BMI 30–39.9 cautions still show.
 
 **v4.4.0 (D41): Fit vs measured leads with the clinical reading (2026-12-02).** Not clinically validated. Minor,
 wording only (engine parity 0). From the user's review of a one-level Goti case.
@@ -700,7 +701,7 @@ node phase2d_validation.cjs
 | `phase2d_validation.cjs` | **857/857 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **353 of 353 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **354 of 354 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |

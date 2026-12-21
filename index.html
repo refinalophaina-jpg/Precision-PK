@@ -16425,9 +16425,9 @@ function renderModelBanner(rec, currentModel) {
       ${ICON.info} <strong>Model matches patient profile:</strong> ${rec.reason}.
     </span>`);
   }
-  // On dialysis nothing points away from the one model that carries it (v3.11.0, D22); under one-time doses by
-  // levels (D42) no model is suggested, so nothing points at one.
-  if (rec.recommended === 'gotihd' || !rec.recommended) {
+  // On dialysis nothing points away from the one model that carries it (v3.11.0, D22). Under one-time doses by
+  // levels (D42) no model is suggested, but the population cautions below still stand.
+  if (rec.recommended === 'gotihd') {
     // the suggestion or the match above is the whole advice
   } else if (rec.isClass3 && currentModel !== 'hughes') {
     lines.push(`<div class="model-rec-banner model-rec-obese" style="margin-top:4px">
@@ -16460,7 +16460,6 @@ const MODEL_NAME = { buelga: 'Buelga 2005', goti: 'Goti 2018', hughes: 'Hughes 2
 // at the usual precision, or with more decimals when that rounding would land on or inside the range.
 function modelMismatchText(rec, model, hughes) {
   if (!rec || rec.recommended === 'gotihd' || model === 'gotihd') return null;
-  if (!rec.recommended && model !== 'hughes') return null;   // D42: one-time doses by levels; no model to mismatch
   if (rec.isClass3 && model !== 'hughes')
     return `Hughes 2024 is fitted to class 3 obesity (BMI ${rec.bmi.toFixed(1)}); this result uses ${MODEL_NAME[model] || model}.`;
   if (model !== 'hughes') return null;
@@ -18746,7 +18745,7 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   const confReason = confidenceLead(conf);
   // On Hughes the covariates the fit used are checked against the built range too (D27); the Models
   // gist reads modelSuggestedName, the choice of model only.
-  const preModels = !isHD && agPrior ? preLevelModelsText(agPrior, r.model, rec) : null;   // D42: quiet, before a level, on Buelga
+  const preModels = !isHD && !r.lowCrClHold && agPrior ? preLevelModelsText(agPrior, r.model, rec) : null;   // D42: quiet, before a level, on Buelga; never beside a withheld regimen
   const mismatch = p2c && p2c.modelRec ? modelMismatchText(p2c.modelRec, isHD ? 'gotihd' : r.model,
     r.model === 'hughes' && r.goti ? r.goti.hughesCov : null) : null;
   const confBlock = `

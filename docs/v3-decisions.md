@@ -4842,7 +4842,7 @@ beside Buelga's 474.
   - 48.3 (narrowed to the one new reader);
   - 57.3 (an explicit `ADDED` map for `b-vaso`, unticked);
   - the version pins, widened by one minor.
-- **Mutants:** R17-1–R17-26. R14-19 and R15-6 were re-anchored and R16-9 retargeted.
+- **Mutants:** R17-1–R17-27. R14-19 and R15-6 were re-anchored and R16-9 retargeted.
 - **Browser:** five v4.5.0 checks.
 
 **Parity against v4.4.0 (`6c0b3d3`): 35 differences, all in `getModelRecommendation`.** The corpus calls it twice for
@@ -4855,3 +4855,22 @@ each of five patients (1 level; 2 levels with ICU), and all 10 calls change.
 | Suggestion | 5 | Goti → Buelga: BMI 32.1 at one level and at two levels with ICU; ICU with two levels at 55, 62 and 80 kg |
 
 No other engine call moves.
+
+### Final review (fresh reviewer, whole branch)
+
+No critical findings. Two important findings, both fixed test-first:
+
+1. **The quiet line appeared under the severe-renal hold** (CrCl below the hold threshold, no level). It quoted an
+   AUC₂₄ for the regimen the card deliberately withholds. Now it is gated on `!r.lowCrClHold` (48.3 and 60.12; R17-27).
+2. **"No model" also dropped the class-3 obesity caution.** With SCr above 6 and BMI 40 or more, the answer card lost
+   "Hughes 2024 is fitted to class 3 obesity …" and the banner lost "Consider switching to Hughes" and the BMI 30–39.9
+   advisory, all present in v4.4.0. The spec forbids changing an existing caution, so they are back; only the
+   "Suggested" part is absent (60.3; R17-12 and R17-13 retargeted).
+
+**Deferred minors:**
+- The quiet line prints twice: the printed summary and the confidence block both carry it, as confidence already did.
+- "One-time doses by levels" shows only in the Models section after a run. Before a run, no tile is marked and the form
+  says nothing.
+- The banner reads "Suggested: MHHS protocol: … no model is suggested".
+- Ticking vasopressors after a run marks the answer stale, as pregnancy and creatinine already do.
+- With no SCr entered, the stored reason says "SCr under 3"; it is not shown before a run.

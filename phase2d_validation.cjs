@@ -11648,7 +11648,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const uses = src48.split('\n').filter(l => /agPrior/.test(l) && !/^\s*\/\//.test(l));
     // v4.5.0 (D42) adds one reader: the quiet sentence on a Buelga answer (preLevelModelsText). It is words beside the
     // estimate and in the Copy summary; confidence (above) and the decision never read it.
-    assert(uses.length === 4 && uses.every(l => /const agPrior = nLev \? null : agRun;|else if \(agPrior && isFinite\(agPrior\.diffPct\)\)|priorComparisonHTML\(agPrior, |const preModels = !isHD && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(l)),
+    assert(uses.length === 4 && uses.every(l => /const agPrior = nLev \? null : agRun;|else if \(agPrior && isFinite\(agPrior\.diffPct\)\)|priorComparisonHTML\(agPrior, |const preModels = !isHD && !r\.lowCrClHold && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(l)),
       `agPrior is read only by the Models panel and the D42 sentence: ${JSON.stringify(uses)}`);
     const pm = src48.split('\n').filter(l => /\bpreModels\b/.test(l) && !/^\s*\/\//.test(l));
     assert(pm.length === 4 && !pm.some(l => /finalizeDecision|regimenDecision|confidenceAssessment|answerAlerts/.test(l)), `preModels reaches only words: ${JSON.stringify(pm)}`);
@@ -13712,8 +13712,15 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(fn60('modelMismatchText')(lo, 'buelga') === null && fn60('modelSuggestedName')(lo, 'buelga') === null, 'no mismatch against no model');
     const b = fn60('renderModelBanner')(lo, 'buelga');
     assert(typeof b === 'string' && /one-time doses by levels/.test(b) && !/switching to/.test(b), b);
-    const lo45 = rec60({ bmi: 45, scr: 7 });   // class 3 and SCr above 6: still no model, and Hughes is not pushed
-    assert(lo45.recommended === null && fn60('modelMismatchText')(lo45, 'buelga') === null && !/switching to/.test(fn60('renderModelBanner')(lo45, 'buelga')), 'no model at BMI 45 either');
+    // Class 3 and SCr above 6: no model is suggested, but the v4.4.0 population cautions stay (final review I2): the
+    // answer card still says Buelga is outside its population, and the banner still names Hughes.
+    const lo45 = rec60({ bmi: 45, scr: 7 });
+    const mm45 = fn60('modelMismatchText')(lo45, 'buelga'), b45 = fn60('renderModelBanner')(lo45, 'buelga');
+    assert(lo45.recommended === null && /^Hughes 2024 is fitted to class 3 obesity \(BMI 45\.0\); this result uses Buelga 2005\.$/.test(mm45)
+      && /Class 3 obesity \(BMI 45\.0\)/.test(b45) && /switching to <strong>Hughes 2024/.test(b45) && fn60('modelSuggestedName')(lo45, 'buelga') === null,
+      JSON.stringify({ mm45, b45 }));
+    const b34 = fn60('renderModelBanner')(rec60({ bmi: 34, scr: 7 }), 'buelga');
+    assert(/Obesity class I \(BMI 34\.0\)/.test(b34) && /No vancomycin population model is validated/.test(b34), 'the BMI 30–39.9 advisory stays under no model: ' + b34);
   });
 
   test('60.4 the reason names the protocol and the rule', () => {
@@ -13833,7 +13840,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const noGoti = { rows: fx60.ag.rows.map(r => r.key === 'goti' ? Object.assign({}, r, { comparator: true }) : r) };
     assert(f(noGoti, 'buelga', q8(1500)) === null, 'a comparator Goti row is not a peer');
     const rb = body60('renderBayesianResults');
-    assert(/const preModels = !isHD && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(rb), 'read from agPrior only, never agAll');
+    assert(/const preModels = !isHD && !r\.lowCrClHold && agPrior \? preLevelModelsText\(agPrior, r\.model, rec\) : null;/.test(rb), 'read from agPrior only, never agAll, and never under the severe-renal hold, whose regimen is withheld');
     const conf = rb.slice(rb.indexOf('const confBlock = `'), rb.indexOf('</p>`;', rb.indexOf('const confBlock = `')));
     assert(/<span class="vx-muted vx-premodels">\$\{escHtml\(preModels\)\}<\/span>/.test(conf), 'inside .vx-conf, so print carries it: ' + conf.slice(-400));
     const alerts = rb.slice(rb.indexOf('const alertList = answerAlerts('), rb.indexOf('const alertsBlock'));
