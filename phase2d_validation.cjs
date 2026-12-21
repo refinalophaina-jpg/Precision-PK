@@ -1639,7 +1639,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   test('BMI 30-39.9 never points the clinician at Hughes', ()=>{
     [30.1, 32, 35, 37.5, 39.9].forEach(bmi => {
       const r = rec(bmi);
-      assert(r.recommended === 'goti', `BMI ${bmi}: recommended '${r.recommended}', expected goti`);
+      assert(r.recommended === 'buelga', `BMI ${bmi}: recommended '${r.recommended}', expected buelga (v4.5.0, D42: BMI 30–39.9 no longer routes to Goti)`);
       const html = renderModelBanner(r, 'buelga');
       assert(!/switching to <strong>Hughes/.test(html),
         `BMI ${bmi}: the banner still tells the clinician to switch to Hughes`);
@@ -5760,7 +5760,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const c1 = rec({ tbw: 100, ht: 175 });                       // BMI 32.7
     // v3.15.0 (D27): the Hughes line names the built range (Table 1) and the direction.
     assert(/BMI 40–70\.3; this patient's BMI \(32\.7\) is below that range\./.test(mm(c1, 'hughes') || ''), String(mm(c1, 'hughes')));
-    assert(mm(rec({ n: 2, tbw: 70, ht: 175 }), 'buelga') === null, 'two levels suggest Goti, but that is not a population mismatch');
+    assert(mm(rec({ n: 2, tbw: 70, ht: 175 }), 'buelga') === null, 'two levels no longer suggest Goti (D42), and a level count is never a population mismatch');
     assert(/BMI \(39\.9\) is below/.test(mm(rec({ tbw: 129.43, ht: 180 }), 'hughes') || ''), 'BMI 39.95 on Hughes never reads "40.0": ' + mm(rec({ tbw: 129.43, ht: 180 }), 'hughes'));
     assert(mm(rec({ tbw: 70, ht: 175, hd: true }), 'buelga') === null, 'dialysis has its own handling (D16)');
     const v = code42.slice(code42.indexOf('const confBlock = `'), code42.indexOf('const nextBlock'));
@@ -8388,7 +8388,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(typeof sug === 'function', 'modelSuggestedName() is missing');
     assert(sug(c3(75), 'hughes') === null && sug(r200, 'hughes') === null, `Hughes on Hughes: ${sug(c3(75), 'hughes')}`);
     assert(sug(r200, 'buelga') === 'Hughes 2024', `class 3 on Buelga: ${sug(r200, 'buelga')}`);
-    assert(sug(rec(100, 175), 'hughes') === 'Goti 2018', `BMI 32.7 on Hughes: ${sug(rec(100, 175), 'hughes')}`);
+    assert(sug(rec(100, 175), 'hughes') === 'Buelga 2005', `BMI 32.7 on Hughes (v4.5.0, D42: the 1-compartment model under the MHHS flow chart): ${sug(rec(100, 175), 'hughes')}`);
     assert(sug(rec(70, 175), 'buelga') === null && sug(rec(70, 175), 'goti') === null, 'no population mismatch, no suggestion');
   });
 
@@ -11509,9 +11509,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   test('47.5 the BMI 30–40 advice still says Hughes is not recommended; from BMI 39 it adds that Hughes is shown as a comparator', () => {
     const rec = (tbw) => fn47('getModelRecommendation')(1, false, tbw, ht47, false);
     const r39 = rec(119), r35 = rec(35 * Math.pow(ht47 / 100, 2));
-    assert(r39.recommended === 'goti' && /NOT recommended/.test(r39.advisory) && /comparator/.test(r39.advisory) && /not counted/.test(r39.advisory), r39.advisory);
+    assert(r39.recommended === 'buelga' && /NOT recommended/.test(r39.advisory) && /comparator/.test(r39.advisory) && /not counted/.test(r39.advisory), r39.advisory);
     assert(/recommended here; at BMI 39\.9 it is shown in Models/.test(r39.advisory), 'v3.18.1: one sentence, no capital after the semicolon');
-    assert(r35.recommended === 'goti' && /NOT recommended/.test(r35.advisory) && !/comparator/.test(r35.advisory), r35.advisory);
+    assert(r35.recommended === 'buelga' && /NOT recommended/.test(r35.advisory) && !/comparator/.test(r35.advisory), r35.advisory);
   });
 
   test('47.6 the version', () => {
@@ -13641,10 +13641,93 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 }
 
 // ════════════════════════════════════════════════════════════════════
+// SUITE 60 — v4.5.0 (D42): the suggested model follows the user's institutional flow chart (MHHS 2024 vancomycin
+// protocol, p. 5), in its order: HD first (Goti-HD), then vasopressors or pregnancy (2-comp), unstable renal function
+// (a 0.5 mg/dL or 50% rise from baseline; SCr above 6 → one-time doses by levels, no model), SCr ≥ 3 (2-comp), BMI ≥ 40
+// (Hughes), else the 1-compartment model (Buelga). The BMI 30–39.9, ICU and two-level rules are gone. Fictional patients
+// and one case-derived fixture in relative hours only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 60 — v4.5.0: the suggested model follows the MHHS flow chart');
+  console.log(`${'─'.repeat(60)}`);
+  const fn60 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src60 = fs.readFileSync(htmlPath, 'utf8');
+  const H60 = 175, kg60 = (bmi) => bmi * (H60 / 100) ** 2;
+  const sr = (...v) => v.map((scr, i) => ({ scr, timeH: 1000 + 12 * i }));
+  const rec60 = (o = {}) => fn60('getModelRecommendation')(o.n || 0, !!o.icu, o.tbw != null ? o.tbw : kg60(o.bmi || 25), o.ht || H60, !!o.hd,
+    { vaso: !!o.vaso, pregnant: !!o.preg, scr: o.scr != null ? o.scr : 0.9, scrReadings: o.sr || [] });
+
+  test('60.1 the flow chart, in its order', () => {
+    const want = [
+      [{ hd: true, vaso: true }, 'gotihd', 'hd'],
+      [{ vaso: true }, 'goti', 'vaso'],
+      [{ preg: true }, 'goti', 'pregnancy'],
+      [{ sr: sr(1.0, 7.0) }, null, 'levels-only'],
+      [{ sr: sr(1.0, 1.5) }, 'goti', 'unstable'],
+      [{ scr: 3.0 }, 'goti', 'scr3'],
+      [{ scr: 2.99 }, 'buelga', 'one-comp'],
+      [{ bmi: 40 }, 'hughes', 'hughes'],
+      [{ bmi: 39.9 }, 'buelga', 'one-comp'],
+      [{}, 'buelga', 'one-comp'],
+      [{ vaso: true, bmi: 45 }, 'goti', 'vaso'],
+      [{ scr: 3.5, bmi: 45 }, 'goti', 'scr3'],
+      [{ scr: 6.0 }, 'goti', 'scr3'],
+      [{ scr: 7.0 }, null, 'levels-only'],
+      [{ scr: 0.9, sr: sr(5.0, 5.6) }, 'goti', 'unstable'],
+      [{ scr: 0.9, sr: sr(5.5, 6.2) }, null, 'levels-only'],
+    ];
+    for (const [o, m, rule] of want) {
+      const r = rec60(o);
+      assert(r.recommended === m && r.rule === rule, `${JSON.stringify(o)} → ${r.recommended}/${r.rule}, want ${m}/${rule}`);
+    }
+  });
+
+  test('60.2 unstable renal function is a 0.5 mg/dL or 50% rise from the lowest earlier reading', () => {
+    const ri = fn60('renalInstability');
+    const u = (...v) => ri(sr(...v)).unstable;
+    assert(!u(1.0, 1.49) && u(0.8, 1.3) && u(2.0, 2.5), 'the absolute rule: +0.49 stable, +0.5 unstable (2.0 → 2.5 is only 25%)');
+    assert(u(0.4, 0.6) && !u(0.5, 0.74), 'the fraction alone: 0.4 → 0.6 is +50%; 0.5 → 0.74 is +48%');
+    assert(!u(2.0, 1.0), 'a fall is not an increase');
+    assert(u(1.2, 0.9, 1.4), 'the baseline is the lowest earlier reading (0.9), not the first');
+    const one = ri(sr(1.1));
+    assert(one.detectable === false && one.unstable === false && one.n === 1 && one.rise == null, JSON.stringify(one));
+    const two = ri(sr(1.0, 1.6));
+    assertClose(two.rise, 0.6, 1e-9, 'rise'); assertClose(two.fraction, 0.6, 1e-9, 'fraction');
+    assert(two.baseline === 1.0 && two.newest === 1.6 && two.detectable, JSON.stringify(two));
+    assert(ri([{ scr: 1.6, timeH: 2000 }, { scr: 1.0, timeH: 1000 }]).unstable, 'order is by time, not by entry');
+  });
+
+  test('60.3 BMI 30–39.9, ICU and two levels no longer route to Goti; "no model" is safe everywhere', () => {
+    const r = fn60('getModelRecommendation')(2, true, 119.3, 188, false, { scr: 0.8, scrReadings: [] });
+    assert(r.recommended === 'buelga' && r.rule === 'one-comp', `${r.recommended}/${r.rule}`);
+    assert(/No vancomycin population model is validated/.test(r.advisory) && /NOT recommended/.test(r.advisory) && !/Goti/.test(r.advisory), r.advisory);
+    const lo = rec60({ sr: sr(1.0, 7.0) });
+    assert(fn60('modelMismatchText')(lo, 'buelga') === null && fn60('modelSuggestedName')(lo, 'buelga') === null, 'no mismatch against no model');
+    const b = fn60('renderModelBanner')(lo, 'buelga');
+    assert(typeof b === 'string' && /one-time doses by levels/.test(b) && !/switching to/.test(b), b);
+  });
+
+  test('60.4 the reason names the protocol and the rule', () => {
+    for (const o of [{ vaso: true }, { preg: true }, { sr: sr(1.0, 7.0) }, { sr: sr(1.0, 1.5) }, { scr: 3.2 }, { bmi: 42 }, {}])
+      assert(/^MHHS protocol: /.test(rec60(o).reason), `${JSON.stringify(o)}: ${rec60(o).reason}`);
+    assert(!/MHHS/.test(rec60({ hd: true }).reason), 'haemodialysis keeps its own reason');
+    assert(/stable renal function with SCr under 3 mg\/dL → 1-compartment model \(Buelga 2005\)/.test(rec60({}).reason), rec60({}).reason);
+    assert(/SCr 3\.2 mg\/dL/.test(rec60({ scr: 3.2 }).reason) && /rise of 0\.5 mg\/dL/.test(rec60({ sr: sr(1.0, 1.5) }).reason), 'the patient\'s own figure');
+    assert(/rise of 0\.7 mg\/dL \(78%\) from 0\.9 mg\/dL/.test(rec60({ sr: sr(0.9, 1.6) }).reason) && !/\d{5,}/.test(rec60({ sr: sr(0.9, 1.6) }).reason), 'no float artefact: ' + rec60({ sr: sr(0.9, 1.6) }).reason);
+  });
+
+  test('60.5 with fewer than two serial creatinine readings the reason says stability was not shown', () => {
+    assert(/renal function read as stable: no serial creatinine to show a rise/.test(rec60({ sr: sr(0.9) }).reason), rec60({ sr: sr(0.9) }).reason);
+    assert(/stable across 3 serial creatinine readings/.test(rec60({ sr: sr(0.9, 1.0, 0.95) }).reason), rec60({ sr: sr(0.9, 1.0, 0.95) }).reason);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 843;   // bump with every added or removed unit test (v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 848;   // bump with every added or removed unit test (v4.5.0: + 60.1-60.5; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

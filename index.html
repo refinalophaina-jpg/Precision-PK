@@ -16303,49 +16303,84 @@ function updateScrTrendDisplay() {
 // onHD: Goti-HD selected or haemodialysis sessions logged (v3.11.0, D22). Only Goti-HD
 // carries dialysis, so on HD the advice names it and suggests nothing else: before, it
 // was never told, and an HD patient read "Standard adult — Buelga 2005 is appropriate".
-function getModelRecommendation(nLevels, isICU, tbw, htCm, onHD) {
+// The user's institutional protocol (MHHS 2024 vancomycin protocol, flow chart p. 5) routes a patient to a model
+// before any level. v4.5.0 (D42) follows it, in its order, so the suggested tile is the one used at work. Sourced
+// thresholds, each from that page:
+//   unstable renal function = "a 0.5 mg/dL or 50% increase from baseline" (the page's footnote);
+//   "Stable renal function with SCr < 3 mg/dL" → the 1-compartment model; "SCr > 3 mg/dL → 2-compartment model";
+//   "SCr > 6 mg/dL → one-time doses and levels" (the protocol's FAQ puts exactly 6 with the 2-compartment model).
+const MHHS_UNSTABLE_RISE_MGDL = 0.5;
+const MHHS_UNSTABLE_RISE_FRACTION = 0.5;
+const MHHS_ONE_COMP_MAX_SCR_MGDL = 3;
+const MHHS_LEVELS_ONLY_SCR_MGDL = 6;
+// The newest dated serial creatinine against the lowest one before it (the baseline), in mg/dL. A fall is not an
+// increase. Fewer than two readings cannot show a rise: detectable is false and nothing is assumed.
+function renalInstability(readings) {
+  const rs = (readings || []).filter(r => r && isFinite(r.scr) && r.scr > 0 && isFinite(r.timeH)).slice().sort((a, b) => a.timeH - b.timeH);
+  const n = rs.length;
+  if (n < 2) return { n, detectable: false, unstable: false, newest: n ? rs[0].scr : null, baseline: null, rise: null, fraction: null };
+  const newest = rs[n - 1].scr, baseline = Math.min(...rs.slice(0, -1).map(r => r.scr));
+  const rise = newest - baseline, fraction = rise / baseline;
+  const unstable = rise >= MHHS_UNSTABLE_RISE_MGDL - 1e-9 || fraction >= MHHS_UNSTABLE_RISE_FRACTION - 1e-9;
+  return { n, detectable: true, unstable, newest, baseline, rise, fraction };
+}
+
+// getModelRecommendation(nLevels, isICU, tbw, htCm, onHD, route). route: { vaso, pregnant, scr, scrReadings }, scr in
+// mg/dL (the effective creatinine; the newest serial reading wins when there is one). isICU is accepted and no longer
+// routes (D42): ICU sets only a start's loading dose (Rybak 2020 Rec 10). The suggestion marks a tile; it never chooses.
+function getModelRecommendation(nLevels, isICU, tbw, htCm, onHD, route) {
   const htM  = htCm && htCm > 0 ? htCm / 100 : null;
   const bmi  = htM ? tbw / (htM * htM) : null;
   // HUGHES IS A CLASS-3 MODEL. Hughes 2024 enrolled only patients with
-  // "a BMI of at least 40 kg/m2" (median 46.3, range 40-70.3). Recommending it
-  // from BMI 30 put every class-1 and class-2 patient on a model never fitted to
-  // anyone like them — and its FFM-scaled clearance diverges most exactly where
-  // FFM and total weight diverge. The threshold is now the paper's own.
+  // "a BMI of at least 40 kg/m2" (median 46.3, range 40-70.3). The protocol's own obese model ("BMI > 40") is a
+  // conference poster that cannot be reproduced; Hughes stays, at its paper's floor.
   const isObese    = bmi ? bmi >= 30 : (tbw > 115);
   const isClass3   = bmi ? bmi >= HUGHES_MIN_BMI : false;
   const isObeseSub40 = bmi ? (bmi >= 30 && bmi < HUGHES_MIN_BMI) : false;
+  const rt = route || {};
+  const renal = renalInstability(rt.scrReadings);
+  const scr = renal.newest != null ? renal.newest : (isFinite(rt.scr) && rt.scr > 0 ? rt.scr : null);
+  const scrSaid = scr != null ? `SCr ${fmtScr(scr)}` : null;
+  const riseSaid = renal.detectable ? `a rise of ${fmtScr(+renal.rise.toFixed(2))} (${Math.round(renal.fraction * 100)}%) from ${fmtScr(renal.baseline)}` : '';
+  const P = 'MHHS protocol: ';
 
-  let recommended = 'buelga';
-  let reason      = 'Standard adult — Buelga 2005 (1-comp) is appropriate';
-  let advisory    = null;
+  let recommended = 'buelga', rule = 'one-comp', reason, advisory = null;
 
   if (onHD) {
-    recommended = 'gotihd';
+    // First, ahead of the chart's vasopressor question: the protocol's 2-compartment model "cannot be used for
+    // hemodialysis patients", and Goti-HD is the only model here that carries dialysis.
+    recommended = 'gotihd'; rule = 'hd';
     reason = 'On intermittent haemodialysis — Goti 2018 · HD is the only model here that carries dialysis';
+  } else if (rt.vaso) {
+    recommended = 'goti'; rule = 'vaso';
+    reason = `${P}vasopressor therapy → 2-compartment model (Goti 2018)`;
+  } else if (rt.pregnant) {
+    recommended = 'goti'; rule = 'pregnancy';
+    reason = `${P}pregnant (up to 14 days after delivery) → 2-compartment model (Goti 2018)`;
+  } else if (scr != null && scr > MHHS_LEVELS_ONLY_SCR_MGDL + 1e-9) {
+    recommended = null; rule = 'levels-only';
+    reason = `${P}${renal.unstable ? 'unstable renal function with ' : ''}SCr above ${fmtScr(MHHS_LEVELS_ONLY_SCR_MGDL)} (${scrSaid}) → one-time doses by levels; no model is suggested`;
+  } else if (renal.unstable) {
+    recommended = 'goti'; rule = 'unstable';
+    reason = `${P}unstable renal function (${riseSaid}) → 2-compartment model (Goti 2018)`;
+  } else if (scr != null && scr >= MHHS_ONE_COMP_MAX_SCR_MGDL - 1e-9) {
+    recommended = 'goti'; rule = 'scr3';
+    reason = `${P}${scrSaid}, ${fmtScr(MHHS_ONE_COMP_MAX_SCR_MGDL)} or more → 2-compartment model (Goti 2018)`;
   } else if (isClass3) {
-    recommended = 'hughes';
-    reason = `Class 3 obesity (BMI ${bmi.toFixed(1)} ≥ ${HUGHES_MIN_BMI}) — Hughes 2024 is fitted to exactly this population`;
-  } else if (isObeseSub40) {
-    // No published vancomycin model is specific to BMI 30-39.9. Goti is the best
-    // available compromise: much the largest development dataset (n=1,812), a
-    // weight covariate on central volume, and the best predictive performance of
-    // eight models in independent evaluation (Duong 2024). Say plainly that no
-    // model is validated here rather than implying one is.
-    recommended = 'goti';
-    reason = `Obesity class ${bmi < 35 ? 'I' : 'II'} (BMI ${bmi.toFixed(1)}) — Goti 2018 (2-comp) carries a weight covariate and the largest dataset`;
+    recommended = 'hughes'; rule = 'hughes';
+    reason = `${P}BMI over 40 → obese model; here Hughes 2024, fitted to BMI ≥ ${HUGHES_MIN_BMI} (this patient ${bmi.toFixed(1)})`;
+  } else {
+    reason = `${P}stable renal function with SCr under ${fmtScr(MHHS_ONE_COMP_MAX_SCR_MGDL)} → 1-compartment model (Buelga 2005); `
+      + (renal.detectable ? `stable across ${renal.n} serial creatinine readings` : 'renal function read as stable: no serial creatinine to show a rise');
+  }
+  if (isObeseSub40) {
+    // No published vancomycin model is specific to BMI 30-39.9. Say so plainly rather than implying one is.
     advisory = `No vancomycin population model is validated specifically for BMI 30–${HUGHES_MIN_BMI}. `
       + `Hughes 2024 was developed only in class 3 obesity (BMI ≥ ${HUGHES_MIN_BMI}, median 46.3) and is NOT recommended here; `
       + (bmi >= HUGHES_COMPARATOR_MIN_BMI
         ? `at BMI ${bmi.toFixed(1)} it is shown in Models as a comparator, not counted in the spread. `
         : '')
       + `Buelga 2005 came from a lean population (mean weight 64.7 kg). Obtain levels early and let the Bayesian fit do the work.`;
-  } else if (isICU) {
-    recommended = 'goti';
-    reason = 'ICU / critically ill — Goti 2018 (2-comp) preferred for complex PK';
-  } else if (nLevels >= 2) {
-    recommended = 'goti';
-    reason = `${nLevels} concentrations available — individual parameter precision improves with ≥ 2, `
-           + `which a 2-compartment model needs; Goti 2018 is the best-evaluated of them`;
   }
 
   // Advisory for 1-level Goti (Cunio 2021)
@@ -16362,7 +16397,7 @@ function getModelRecommendation(nLevels, isICU, tbw, htCm, onHD) {
             + 'resolves this far better than changing model.')
     : null;
 
-  return { recommended, reason, advisory, isObese, isClass3, bmi, oneLevelGotiNote };
+  return { recommended, rule, reason, advisory, isObese, isClass3, bmi, renal, oneLevelGotiNote };
 }
 
 function renderModelBanner(rec, currentModel) {
@@ -16382,8 +16417,9 @@ function renderModelBanner(rec, currentModel) {
       ${ICON.info} <strong>Model matches patient profile:</strong> ${rec.reason}.
     </span>`);
   }
-  // On dialysis nothing points away from the one model that carries it (v3.11.0, D22).
-  if (rec.recommended === 'gotihd') {
+  // On dialysis nothing points away from the one model that carries it (v3.11.0, D22); under one-time doses by
+  // levels (D42) no model is suggested, so nothing points at one.
+  if (rec.recommended === 'gotihd' || !rec.recommended) {
     // the suggestion or the match above is the whole advice
   } else if (rec.isClass3 && currentModel !== 'hughes') {
     lines.push(`<div class="model-rec-banner model-rec-obese" style="margin-top:4px">
@@ -16416,6 +16452,7 @@ const MODEL_NAME = { buelga: 'Buelga 2005', goti: 'Goti 2018', hughes: 'Hughes 2
 // at the usual precision, or with more decimals when that rounding would land on or inside the range.
 function modelMismatchText(rec, model, hughes) {
   if (!rec || rec.recommended === 'gotihd' || model === 'gotihd') return null;
+  if (!rec.recommended && model !== 'hughes') return null;   // D42: one-time doses by levels; no model to mismatch
   if (rec.isClass3 && model !== 'hughes')
     return `Hughes 2024 is fitted to class 3 obesity (BMI ${rec.bmi.toFixed(1)}); this result uses ${MODEL_NAME[model] || model}.`;
   if (model !== 'hughes') return null;
@@ -16449,7 +16486,7 @@ function modelMismatchText(rec, model, hughes) {
 // patient's population points away from the model in use, else null. A Hughes patient on Hughes
 // outside the built range is never told Hughes is suggested (D27).
 function modelSuggestedName(rec, model) {
-  if (!rec || rec.recommended === model || !modelMismatchText(rec, model)) return null;
+  if (!rec || !rec.recommended || rec.recommended === model || !modelMismatchText(rec, model)) return null;
   return MODEL_NAME[rec.recommended] || null;
 }
 // The suggested model's tile is marked as soon as the patient is known (weight and
