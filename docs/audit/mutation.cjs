@@ -121,7 +121,7 @@ const MUTANTS = [
   { id: 'I4-14', what: 'kdigoStage: the 0.3 mg/dL rise read over 7 days, not 48 h',
     find: 'const b48 = before(KDIGO_ABS_WINDOW_H)', replace: 'const b48 = before(KDIGO_FOLD_WINDOW_H)' },
   { id: 'I4-15', what: 'checkAKI: thresholds 1.5x / 0.3 changed to 2.0x / 0.5',
-    find: 'if (fold >= 1.5 || rise >= 0.3) {', replace: 'if (fold >= 2.0 || rise >= 0.5) {' },
+    find: 'if (stage >= 1 || rise >= KDIGO_ABS_RISE_MGDL - 1e-9) {', replace: 'if (stage >= 2 || rise >= 0.5) {' },   // re-anchored v4.7.0 (D44): the fold stage is kdigoFoldStage's
   { id: 'I4-16', what: 'computeGuidelineDose: dose cap 2500 changed to 4000 (retargeted to the named PREFERENCE, Task 21)',
     find: 'const GUIDELINE_DOSE_CAP_MG = 2500;', replace: 'const GUIDELINE_DOSE_CAP_MG = 4000;' },
   // D28 Task 25: pdLoadingDose reads the one cap rule (doseCapOf), so the mutant follows it there, same meaning.
@@ -730,7 +730,7 @@ const MUTANTS = [
   { id: "R14-12", what: "amputation segments are not named [57.7]",
     find: "return chosen.length ? { text: chosen.join(' · '), set: true } : { text: 'none', set: false };", replace: "return { text: 'none', set: false };" },
   { id: "R14-13", what: "serial SCr rows read as none entered [57.7]",
-    find: "  if (!n) return { text: 'none entered', set: false };\n", replace: "  if (n >= 0) return { text: 'none entered', set: false };\n" },
+    find: "  if (!n) return base ? { text: base, set: true } : { text: 'none entered', set: false };\n", replace: "  if (n >= 0) return base ? { text: base, set: true } : { text: 'none entered', set: false };\n" },   // re-anchored v4.7.0 (D44)
   { id: "R14-14", what: "an override of the current regimen is not named [57.7, 57.8]",
     find: "  if (o === 'auto') return { text: 'current regimen detected from the doses', set: false };", replace: "  if (o) return { text: 'current regimen detected from the doses', set: false };" },
   { id: "R14-15", what: "the profiles' gist counts nothing [57.7, 57.8]",
@@ -780,7 +780,7 @@ const MUTANTS = [
   { id: "R15-5", what: "a start forms without a height (readBayesPatient no longer needs one) [58.1]",
     find: "if (!(age > 0) || !(scr > 0) || !(tbw > 0) || !(ht > 0)) return null;", replace: "if (!(age > 0) || !(scr > 0) || !(tbw > 0)) return null;" },
   { id: "R15-6", what: "the version falls back to 4.3.0 [58.5]",
-    find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.3.0';" },
+    find: "const APP_VERSION = '4.7.0';", replace: "const APP_VERSION = '4.3.0';" },
   // ── v4.4.0: Fit vs measured, clinical reading first (SUITE 59) ──
   { id: "R16-1", what: "the closed line says the miss the wrong way round [59.1, 59.5]",
     find: "${many ? 'A level' : 'Level'} ${fd.worst.resid > 0 ? 'higher' : 'lower'} than predicted", replace: "${many ? 'A level' : 'Level'} ${fd.worst.resid > 0 ? 'lower' : 'higher'} than predicted" },
@@ -799,16 +799,16 @@ const MUTANTS = [
   { id: "R16-8", what: "on dialysis the clearance is said to come from renal function [59.5]",
     find: "const basis = dial ? 'than the model predicts for this patient' : 'than predicted from the entered renal function';", replace: "const basis = 'than predicted from the entered renal function';" },
   { id: "R16-9", what: "the version falls back to 4.3.1 [59.9, 60.14]",
-    find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.3.1';" },
+    find: "const APP_VERSION = '4.7.0';", replace: "const APP_VERSION = '4.3.1';" },
   // v4.5.0 (D42): the suggested model follows the MHHS flow chart; the quiet pre-level line on Buelga.
   { id: "R17-1", what: "vasopressors no longer route [60.1, 60.9]", find: "  } else if (rt.vaso) {", replace: "  } else if (false && rt.vaso) {" },
   { id: "R17-2", what: "pregnancy no longer routes [60.1]", find: "  } else if (rt.pregnant) {", replace: "  } else if (false && rt.pregnant) {" },
   { id: "R17-3", what: "SCr above 6 no longer goes to one-time doses [60.1, 60.3]", find: "scr > MHHS_LEVELS_ONLY_SCR_MGDL + 1e-9)", replace: "scr > MHHS_LEVELS_ONLY_SCR_MGDL + 100)" },
   { id: "R17-4", what: "the levels-only threshold moves to 7 [60.1]", find: "const MHHS_LEVELS_ONLY_SCR_MGDL = 6;", replace: "const MHHS_LEVELS_ONLY_SCR_MGDL = 7;" },
-  { id: "R17-5", what: "unstable renal function no longer routes [60.1, 60.9]", find: "  } else if (renal.unstable) {", replace: "  } else if (false && renal.unstable) {" },
+  { id: "R17-5", what: "unstable renal function no longer routes [60.1, 60.9]", find: "  } else if (renal.unstable || aki.on) {", replace: "  } else if ((false && renal.unstable) || aki.on) {" },   // re-anchored v4.7.0 (D44)
   { id: "R17-6", what: "the absolute rise becomes 0.6 mg/dL [60.2]", find: "const MHHS_UNSTABLE_RISE_MGDL = 0.5;", replace: "const MHHS_UNSTABLE_RISE_MGDL = 0.6;" },
   { id: "R17-7", what: "the fractional rise becomes 60% [60.2]", find: "const MHHS_UNSTABLE_RISE_FRACTION = 0.5;", replace: "const MHHS_UNSTABLE_RISE_FRACTION = 0.6;" },
-  { id: "R17-8", what: "the baseline is the first reading, not the lowest [60.2]", find: "baseline = Math.min(...rs.slice(0, -1).map(r => r.scr))", replace: "baseline = rs[0].scr" },
+  { id: "R17-8", what: "the baseline is the first reading, not the lowest [60.2]", find: "const newest = newestVal, baseline = Math.min(...earlier);", replace: "const newest = newestVal, baseline = earlier[0];" },   // re-anchored v4.7.0 (D44)
   { id: "R17-9", what: "SCr exactly 3 stays on the 1-compartment model [60.1]", find: "scr >= MHHS_ONE_COMP_MAX_SCR_MGDL - 1e-9", replace: "scr > MHHS_ONE_COMP_MAX_SCR_MGDL + 1e-9" },
   { id: "R17-10", what: "vasopressors outrank haemodialysis [60.1]", find: "  if (onHD) {\n    // First, ahead", replace: "  if (onHD && !rt.vaso) {\n    // First, ahead" },
   { id: "R17-11", what: "a fall counts as a rise [60.2]", find: "const rise = newest - baseline,", replace: "const rise = Math.abs(newest - baseline)," },
@@ -827,7 +827,7 @@ const MUTANTS = [
   { id: "R17-23", what: "the pregnancy box is not the one read [60.7]", find: "pregnant: !!(document.getElementById('b-scope-pregnancy')", replace: "pregnant: !!(document.getElementById('b-scope-ecmo')" },
   { id: "R17-24", what: "the tile mark no longer follows every input [60.9]", find: "\n        try { markSuggestedModel(); } catch (e) { /* display only: the suggested tile follows every input (D42) */ } }", replace: " }" },
   { id: "R17-25", what: "runBayesian forgets the route [60.7, 40.9]", find: "sessions.length > 0, readModelRoute());", replace: "sessions.length > 0);" },
-  { id: "R17-26", what: "the version goes back to 4.4.0 [60.14]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.4.0';" },
+  { id: "R17-26", what: "the version goes back to 4.4.0 [60.14]", find: "const APP_VERSION = '4.7.0';", replace: "const APP_VERSION = '4.4.0';" },
   // v4.6.0 (D43): a 2 g dose only when nothing smaller works (the user's ruling U23).
   { id: "R18-1", what: "the first regimen no longer prefers an in-band dose below 2 g [61.2, 61.4]", find: "const pool = below2g.length && (bestTieSafe(below2g) || !bestTieSafe(inBand)) ? below2g", replace: "const pool = false ? below2g" },
   { id: "R18-2", what: "a change no longer prefers a dose below 2 g [43.4, 43.19, 61.5]", find: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n", replace: "" },
@@ -835,7 +835,26 @@ const MUTANTS = [
   { id: "R18-4", what: "a change prefers below 2 g before the margin, so it can lose the change that earns its place [61.5]", find: "  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));\n  // U23 (D43): among the changes that already earn their place, a 2 g dose only when none below it remains.\n  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);", replace: "  if (pool.some(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG)) pool = pool.filter(c => c.dose < AUC_DOSE_MAX_PER_DOSE_MG);\n  if (!cur.unsafe) pool = pool.filter(c => c.dots >= cur.dots + (cur.inBand ? CONTINUE_MARGIN_DOTS : 1));" },
   { id: "R18-6", what: "the 2 g filter ignores the trough-20 floor: 1 g q24h at trough 21 beats 2 g q48h at 17.8 (the final review's C1) [61.7]", find: "below2g.length && (bestTieSafe(below2g) || !bestTieSafe(inBand)) ? below2g", replace: "below2g.length ? below2g" },
   { id: "R18-7", what: "the floor's check reads any trough, not the best exposure's [61.7]", find: "return p.some(r => err(r) - m < 1e-9 && !(Number.isFinite(r.Ctrough) && r.Ctrough >= TROUGH_HIGH_MGL));", replace: "return p.some(r => !(Number.isFinite(r.Ctrough) && r.Ctrough >= TROUGH_HIGH_MGL));" },
-  { id: "R18-5", what: "the version stays 4.5.0 [61.6]", find: "const APP_VERSION = '4.6.0';", replace: "const APP_VERSION = '4.5.0';" },
+  { id: "R18-5", what: "the version stays 4.5.0 [61.6]", find: "const APP_VERSION = '4.7.0';", replace: "const APP_VERSION = '4.5.0';" },  // v4.7.0 (D44): baseline creatinine, KDIGO AKI staging and an early level (the user's design, U26).
+  { id: "R19-1", what: "stage 2 against a baseline is lost (2.0x reads stage 1) [62.1]", find: "fold >= KDIGO_FOLD[1] - eps ? 2", replace: "fold >= KDIGO_FOLD[2] - eps ? 2" },
+  { id: "R19-2", what: "4.0 mg/dL is stage 3 without an AKI [62.1]", find: "if (st >= 1 && scr >= KDIGO_STAGE3_SCR_MGDL - eps) st = 3;", replace: "if (scr >= KDIGO_STAGE3_SCR_MGDL - eps) st = 3;" },
+  { id: "R19-3", what: "a range hides an AKI seen only against its lower end [62.2]", find: "return { on: stageMax >= 1, stage, stageMax,", replace: "return { on: stage >= 1, stage, stageMax," },
+  { id: "R19-4", what: "the serial stage no longer counts [62.2]", find: "const stage = Math.max(serialStage, baselineStage.hi), stageMax = Math.max(serialStage, baselineStage.lo);", replace: "const stage = baselineStage.hi, stageMax = baselineStage.lo;" },
+  { id: "R19-5", what: "the newest creatinine is the main field even with serial readings [62.2]", find: "const newest = rs.length ? rs[rs.length - 1].scr : (Number.isFinite(scrNow)", replace: "const newest = (Number.isFinite(scrNow)" },
+  { id: "R19-6", what: "the entered baseline does not feed the MHHS rise [62.3]", find: ".concat(base != null ? [base] : []);", replace: ".concat([]);" },
+  { id: "R19-7", what: "the MHHS rise reads the baseline's upper end [62.3]", find: "const base = entered && entered.lo > 0 ? entered.lo : null;", replace: "const base = entered && entered.lo > 0 ? entered.hi : null;" },
+  { id: "R19-8", what: "an AKI no longer routes to Goti [62.4]", find: "} else if (renal.unstable || aki.on) {", replace: "} else if (renal.unstable) {" },
+  { id: "R19-9", what: "the answer carries no AKI caution [62.5, 62.12]", find: "  if (p.aki && p.aki.on) out.push({ tier: 'caution', word: 'AKI',", replace: "  if (false) out.push({ tier: 'caution', word: 'AKI'," },
+  { id: "R19-10", what: "the lag reads the wrong way [62.5]", find: "return a && a.direction === 'falling'", replace: "return a && a.direction === 'rising'" },
+  { id: "R19-11", what: "the early level is asked for with a level already in [62.6]", find: "} else if (f.aki && f.aki.on && n === 0) {", replace: "} else if (f.aki && f.aki.on) {" },
+  { id: "R19-12", what: "the early level's dose is swapped (3rd on q24h, 2nd on q12h) [62.6, 62.7]", find: "? AKI_EARLY_LEVEL_DOSE_LONG_TAU : AKI_EARLY_LEVEL_DOSE_SHORT_TAU;", replace: "? AKI_EARLY_LEVEL_DOSE_SHORT_TAU : AKI_EARLY_LEVEL_DOSE_LONG_TAU;" },
+  { id: "R19-13", what: "the AKI timing applies with levels in [62.7]", find: "const k = r.aki && r.aki.on && !(r.levels || []).length ? akiEarlyLevelDose(rec.tau) : 2;", replace: "const k = r.aki && r.aki.on ? akiEarlyLevelDose(rec.tau) : 2;" },
+  { id: "R19-14", what: "a reversed range is not ordered [62.9]", find: "return { lo: Math.min(lo, h), hi: Math.max(lo, h) };", replace: "return { lo, hi: h };" },
+  { id: "R19-15", what: "the fold gist drops the range's upper end [62.8]", find: "const base = lo ? `baseline ${lo}${hi && hi !== lo ? `–${hi}` : ''}", replace: "const base = lo ? `baseline ${lo}${false ? `–${hi}` : ''}" },
+  { id: "R19-16", what: "runBayesian never assesses an AKI [62.12]", find: "r.aki = !isHD && bayesRrt() === 'none' ? akiAssessment(", replace: "r.aki = false ? akiAssessment(" },
+  { id: "R19-17", what: "the Next line is not told of the AKI [62.12]", find: "aki: r && r.aki ? r.aki : null,   // v4.7.0 (D44)", replace: "aki: null," },
+  { id: "R19-18", what: "the Trough banner names no stage 2 or 3 [53.4, 62.10]", find: "(KDIGO Stage ${stage})`", replace: "(KDIGO Stage 1)`" },
+  { id: "R19-19", what: "the version stays 4.6.0 [62.11]", find: "const APP_VERSION = '4.7.0';", replace: "const APP_VERSION = '4.6.0';" },
 ];
 
 const SUITES = ['phase2d_validation.cjs', 'phase3_simulation.cjs', 'phase4_regimen_validation.cjs'];

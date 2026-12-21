@@ -5859,7 +5859,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-6])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-7])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6075,7 +6075,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-6])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-7])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9445,7 +9445,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-6])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-7])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11307,7 +11307,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-6])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-7])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11516,7 +11516,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-6])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-7])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11656,7 +11656,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-6])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-7])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11746,7 +11746,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-6])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-7])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11848,7 +11848,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-6])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-7])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11920,7 +11920,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-6])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-7])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11952,7 +11952,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-6])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-7])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12013,7 +12013,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-6])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-7])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12149,10 +12149,12 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       try { fn53('checkAKI')(); } finally { sandbox.document.getElementById = prev; }
       return els['aki-banner'].innerHTML;
     };
-    assert(aki(1.3, 1.0).includes('SCr rise 0.3 mg/dL ≥ 0.3 mg/dL above baseline (KDIGO Stage 1).') && aki(0.75, 0.5).includes('SCr 0.75 ≥ 1.5× baseline 0.5 mg/dL (KDIGO Stage 1+).'), 'mg/dL banner');
+    // v4.7.0 (D44): the banner names the KDIGO stage (kdigoFoldStage) and dates the 0.3 mg/dL rise as KDIGO does; the numbers
+    // are v3.22.0's ("SCr 0.75 ≥ 1.5× baseline … (KDIGO Stage 1+)" and "… (KDIGO Stage 1)." before).
+    assert(aki(1.3, 1.0).includes('SCr rise 0.3 mg/dL ≥ 0.3 mg/dL above baseline (KDIGO Stage 1 if within 48 h).') && aki(0.75, 0.5).includes('SCr 0.75 is 1.5× baseline 0.5 mg/dL (KDIGO Stage 1).'), 'mg/dL banner');
     under(UMOL, () => {
       const r = aki(1.3, 1.0), f = aki(0.75, 0.5);
-      assert(r.includes('SCr rise 27 µmol/L ≥ 26.5 µmol/L above baseline (KDIGO Stage 1).') && f.includes('SCr 66 ≥ 1.5× baseline 44 µmol/L (KDIGO Stage 1+).'), r + ' | ' + f);
+      assert(r.includes('SCr rise 27 µmol/L ≥ 26.5 µmol/L above baseline (KDIGO Stage 1 if within 48 h).') && f.includes('SCr 66 is 1.5× baseline 44 µmol/L (KDIGO Stage 1).'), r + ' | ' + f);
     });
     // The serial-SCr trend.
     const trend = () => withBayesForm({ scrRows: [['0.8', '2026-11-10', '06:00'], ['1.2', '2026-11-11', '06:00']] }, (env) => { fn53('updateScrTrendDisplay')(); return env.el('b-scr-trend-display').innerHTML; });
@@ -12286,7 +12288,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-6])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-7])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12562,7 +12564,11 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
       const tv = run54(model, Object.assign({}, extra, { scrRows: rows })), newest = run54(model, Object.assign({}, extra, { scrRows: [rows[3]] }));
       const r = tv.r, s = r.clSched;
       if (model === 'goti') {
-        assert(s === null && JSON.stringify(numbersOf(tv)) === JSON.stringify(numbersOf(newest)), 'Goti: the most recent creatinine, as v3.23.0 (R124)');
+        // v4.7.0 (D44): these readings (0.9 → 1.6 in 24 h) are an AKI, so the summary carries its caution; the fit, the
+        // regimen and every number are the most recent creatinine's, as before.
+        const bare = (o) => Object.assign({}, numbersOf(o), { summary: undefined });
+        assert(s === null && JSON.stringify(bare(tv)) === JSON.stringify(bare(newest)), 'Goti: the most recent creatinine, as v3.23.0 (R124)');
+        assert(/AKI: KDIGO stage/.test(tv.summary) && !/AKI:/.test(newest.summary), 'the AKI caution is the serial readings\' only addition');
         continue;
       }
       const dm = s && s.draws.map(x => x.m);
@@ -12682,7 +12688,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-6]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-7]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12972,7 +12978,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[1-6]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-6]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-7]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-7]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13223,7 +13229,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
-    assert(/const APP_VERSION = '4\.[2-6]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-6]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-6]\.\d+</.test(src56), 'v4.2.0 or its successor');
+    assert(/const APP_VERSION = '4\.[2-7]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-7]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-7]\.\d+</.test(src56), 'v4.2.0 or its successor');
   });
 }
 
@@ -13296,7 +13302,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const now = formSnapshot(src57);
     assert(was.ref === 'd216a88' && Object.keys(was.defaults).length > 100, 'the snapshot');
     // Inputs a later release added, each with the default it must have (v4.5.0, D42: the vasopressor box, unticked).
-    const ADDED = { 'b-vaso': 'unchecked' };
+    const ADDED = { 'b-vaso': 'unchecked', 'b-scr-baseline-u': '', 'b-scr-baseline': '', 'b-scr-baseline-hi-u': '', 'b-scr-baseline-hi': '' };   // + v4.7.0 (D44): the baseline SCr, blank
     const diff = Object.keys(was.defaults).filter(k => was.defaults[k] !== now.defaults[k]).concat(Object.keys(now.defaults).filter(k => !(k in was.defaults) && ADDED[k] !== now.defaults[k]));
     assert(!diff.length, `defaults changed or added: ${diff.join(', ')}`);
     const lost = was.ids.filter(i => now.ids.indexOf(i) < 0);
@@ -13442,7 +13448,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.[3-6]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-6]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-6]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+    assert(/const APP_VERSION = '4\.[3-7]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-7]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-7]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
   });
 }
 
@@ -13489,7 +13495,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('58.5 the version is v4.3.1 or its successor (v4.4.0)', () => {
-    assert(/const APP_VERSION = '4\.(3\.1|[4-6]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-6]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-6]\.\d+)</.test(src58), 'v4.3.1 or its successor');
+    assert(/const APP_VERSION = '4\.(3\.1|[4-7]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-7]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-7]\.\d+)</.test(src58), 'v4.3.1 or its successor');
   });
 }
 
@@ -13644,7 +13650,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('59.9 the version is v4.4.0 or its successor (v4.5.0)', () => {
-    assert(/const APP_VERSION = '4\.(4\.0|[56]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[56]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[56]\.\d+)</.test(src59), 'v4.4.0');
+    assert(/const APP_VERSION = '4\.(4\.0|[5-7]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[5-7]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[5-7]\.\d+)</.test(src59), 'v4.4.0');
   });
 }
 
@@ -13850,7 +13856,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('60.14 the version is v4.5.0 or its successor (v4.6.0)', () => {
-    assert(/const APP_VERSION = '4\.(5\.0|6\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|6\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|6\.\d+)</.test(src60), 'v4.5.0');
+    assert(/const APP_VERSION = '4\.(5\.0|[67]\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|[67]\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|[67]\.\d+)</.test(src60), 'v4.5.0');
   });
 
   test('60.13 Copy summary carries it (and k82 keeps it); a continuous infusion is read from its rate', () => {
@@ -13934,8 +13940,174 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 3000 && bad.length === 0, `${bad.length} of ${n}: ${bad.slice(0, 3).join('; ')}`);
   });
 
-  test('61.6 the version is v4.6.0', () => {
-    assert(/const APP_VERSION = '4\.6\.0';/.test(src61) && /Vancomycin TDM v4\.6\.0</.test(src61) && /Clinical Pharmacist Tool · v4\.6\.0</.test(src61), 'v4.6.0');
+  test('61.6 the version is v4.6.0 or its successor (v4.7.0)', () => {
+    assert(/const APP_VERSION = '4\.(6\.\d+|7\.\d+)';/.test(src61) && /Vancomycin TDM v4\.(6|7)\.\d+</.test(src61) && /Clinical Pharmacist Tool · v4\.(6|7)\.\d+</.test(src61), 'v4.6.0 or its successor (v4.7.0)');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 62 — v4.7.0 (D44): baseline creatinine, KDIGO AKI staging and an early level in AUC Precision (the user's
+// rulings U26, 2026-12-21). Any AKI routes to Goti; the dose is never changed; with no level yet the Next line asks for
+// an early level (before the 2nd dose on q24h or longer, the 3rd on shorter intervals). Fictional values only.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 62 — v4.7.0: baseline creatinine and AKI');
+  console.log(`${'─'.repeat(60)}`);
+  const fn62 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const src62 = fs.readFileSync(htmlPath, 'utf8');
+  const rd = (scr, h) => ({ scr, timeH: 1000 + h });
+
+  test('62.1 kdigoFoldStage: against an undated baseline only the folds stage (1.5, 2.0, 3.0), and 4.0 mg/dL with an AKI is stage 3', () => {
+    const k = fn62('kdigoFoldStage');
+    const cases = [[1.19, 0.8, 0], [1.2, 0.8, 1], [1.59, 0.8, 1], [1.6, 0.8, 2], [2.39, 0.8, 2], [2.4, 0.8, 3],
+      [1.3, 1.0, 0], [4.0, 2.5, 3], [4.0, 2.7, 0], [3.99, 2.5, 1], [0.6, 0.8, 0]];
+    for (const [s, b, want] of cases) assert(k(s, b) === want, `SCr ${s} vs baseline ${b}: stage ${k(s, b)}, want ${want}`);
+    assert(k(1.3, 1.0) === 0, 'a 0.3 rise against an undated baseline is not stage 1 (KDIGO times it within 48 h)');
+    assert(k(NaN, 1) === 0 && k(1, 0) === 0 && k(1, null) === 0, 'no number, no stage');
+  });
+
+  test('62.2 akiAssessment: the newest creatinine against the baseline, the serial stage, the higher of the two, and a range at both ends', () => {
+    const a = fn62('akiAssessment');
+    const one = a([], 1.6, { lo: 0.8, hi: 0.8 });
+    assert(one.on && one.stage === 2 && one.stageMax === 2 && one.basis === 'baseline' && one.scr === 1.6, JSON.stringify(one));
+    const range = a([], 1.25, { lo: 0.8, hi: 1.0 });
+    assert(range.on && range.stage === 0 && range.stageMax === 1, `0.8–1.0, SCr 1.25: ${range.stage}–${range.stageMax}`);
+    const serial = a([rd(0.9, 0), rd(1.25, 24)], 1.25, null);
+    assert(serial.on && serial.stage === 1 && serial.serialStage === 1 && serial.basis === 'serial', JSON.stringify(serial));
+    const both = a([rd(1.0, 0), rd(1.4, 24)], 1.4, { lo: 0.6, hi: 0.6 });
+    assert(both.stage === 2 && both.basis === 'both', `serial 1, baseline 2: ${both.stage} ${both.basis}`);
+    const none = a([], 1.0, { lo: 0.9, hi: 0.9 });
+    assert(!none.on && none.stage === 0 && none.stageMax === 0, JSON.stringify(none));
+    assert(!a([], 1.0, null).on && !a([], null, { lo: 0.8, hi: 0.8 }).on, 'no baseline and no serial rise, or no creatinine, is no AKI');
+    // The newest serial reading is the one compared with the baseline, not the main field.
+    assert(a([rd(1.7, 0), rd(1.1, 24)], 1.7, { lo: 0.8, hi: 0.8 }).baselineStage.hi === 0, 'the newest serial reading (1.1), not the main field (1.7), against 0.8 is stage 0');
+    // Direction: rising when the newest is the highest compared value, else falling back.
+    assert(one.direction === 'rising' && a([rd(2.4, 0), rd(1.6, 30)], 1.6, { lo: 0.8, hi: 0.8 }).direction === 'falling', 'the direction');
+  });
+
+  test('62.3 a baseline also feeds the MHHS rise (0.5 mg/dL or 50%), with the main creatinine when there is no serial reading', () => {
+    const ri = fn62('renalInstability');
+    const r1 = ri([], { lo: 1.2, hi: 1.2 }, 1.7);
+    assert(r1.detectable && r1.unstable && Math.abs(r1.rise - 0.5) < 1e-9 && r1.baseline === 1.2, JSON.stringify(r1));
+    assert(!ri([], { lo: 1.2, hi: 1.2 }, 1.5).unstable, 'a 0.3 rise (25%) is not the protocol\'s instability');
+    assert(ri([rd(1.0, 0), rd(1.3, 24)], { lo: 0.8, hi: 0.8 }).unstable, 'the baseline is the lowest earlier value: 1.3 against 0.8');
+    assert(ri([], { lo: 1.0, hi: 1.4 }, 1.55).unstable, 'a range reads its lower end (1.55 against 1.0 is 55%)');
+    assert(!ri([rd(1.0, 0)]).detectable && !ri([], null, 1.4).detectable, 'one value and no baseline cannot show a rise (v4.5.0)');
+  });
+
+  test('62.4 routing: any AKI suggests Goti, named in the reason; HD, vasopressors, pregnancy and SCr above 6 still come first', () => {
+    const g = (route, hd) => fn62('getModelRecommendation')(0, false, 70, 175, !!hd, route);
+    const b = { lo: 0.8, hi: 0.8 };
+    const aki = g({ scr: 1.25, scrReadings: [], baseline: b });
+    assert(aki.recommended === 'goti' && aki.rule === 'unstable' && /AKI stage 1/.test(aki.reason) && /baseline/.test(aki.reason), aki.reason);
+    const s48 = g({ scr: 1.25, scrReadings: [rd(0.95, 0), rd(1.25, 24)] });
+    assert(s48.recommended === 'goti' && /AKI stage 1/.test(s48.reason), `a KDIGO 0.3 rise in 48 h (31%) is an AKI and routes: ${s48.reason}`);
+    assert(g({ scr: 1.0, scrReadings: [], baseline: b }).recommended === 'buelga', 'no AKI: Buelga, as v4.5.0');
+    // The MHHS rise still routes on its own: 1.2 → 1.7 over 72 h is a 0.5 mg/dL rise but no KDIGO AKI (1.42x; 0.3 not within 48 h).
+    const mh = g({ scr: 1.7, scrReadings: [rd(1.2, 0), rd(1.7, 72)] });
+    assert(mh.recommended === 'goti' && mh.rule === 'unstable' && !/AKI/.test(mh.reason) && fn62('akiAssessment')([rd(1.2, 0), rd(1.7, 72)], 1.7, null).on === false, mh.reason);
+    assert(g({ scr: 2.0, scrReadings: [], baseline: b }, true).recommended === 'gotihd', 'HD first');
+    assert(g({ scr: 7, scrReadings: [], baseline: { lo: 1, hi: 1 } }).recommended === null, 'SCr above 6 first');
+  });
+
+  test('62.5 the answer carries one "AKI" caution naming the stage, its basis and the direction; the dose is not changed', () => {
+    const al = fn62('answerAlerts'), a = fn62('akiAssessment');
+    const rec = { dose: 1000, tau: 12, auc24: 480 };
+    const up = al(rec, { aki: a([], 1.6, { lo: 0.8, hi: 0.8 }) }).filter(x => x.word === 'AKI');
+    assert(up.length === 1 && up[0].tier === 'caution', JSON.stringify(up));
+    assert(/KDIGO stage 2/.test(up[0].text) && /creatinine only/.test(up[0].text) && /baseline/.test(up[0].text)
+      && /overstate/.test(up[0].text) && /Table 2 recommendation 4/.test(up[0].text), up[0].text);
+    const down = al(rec, { aki: a([rd(2.4, 0), rd(1.6, 30)], 1.6, { lo: 0.8, hi: 0.8 }) }).find(x => x.word === 'AKI');
+    assert(/understate/.test(down.text) && !/overstate/.test(down.text), down.text);
+    const span = al(rec, { aki: a([], 1.25, { lo: 0.8, hi: 1.0 }) }).find(x => x.word === 'AKI');
+    assert(/stage 1 against the baseline's lower end/.test(span.text), span.text);
+    assert(!al(rec, { aki: a([], 1.0, { lo: 0.9, hi: 0.9 }) }).some(x => x.word === 'AKI') && !al(rec, {}).some(x => x.word === 'AKI'), 'no AKI, no caution');
+    assert(rec.dose === 1000 && rec.tau === 12, 'the regimen object is untouched');
+  });
+
+  test('62.6 Next: with an AKI and no level, "Draw an early level"; with a level, the usual Next line; a hold still leads', () => {
+    const nv = fn62('nextLevelValue'), a = fn62('akiAssessment');
+    const aki = a([], 1.6, { lo: 0.8, hi: 0.8 });
+    const e = nv(480, 0, 'goti', 12, 4, { aki });
+    assert(e.kind === 'management' && e.headline === 'Draw an early level: renal function is changing', JSON.stringify(e.headline));
+    assert(/KDIGO stage 2/.test(e.detail) && /third dose/.test(e.detail) && /Table 2 recommendation 4/.test(e.detail), e.detail);
+    assert(/second dose/.test(nv(480, 0, 'goti', 24, 4, { aki }).detail), 'q24h: before the second dose');
+    assert(nv(480, 0, 'goti', 12, 4, {}).headline === 'A first level may substantially change the regimen', 'no AKI: v4.6.0');
+    assert(nv(480, 1, 'goti', 12, 4, { aki }).headline !== 'Draw an early level: renal function is changing', 'a level is in: the usual line');
+    assert(nv(480, 0, 'goti', 12, 4, { aki, hold: true }).kind === 'hold', 'a hold leads');
+  });
+
+  test('62.7 the early level\'s time: before the 2nd dose on q24h and q48h, the 3rd on q12h and q8h (U26); no AKI, the 2nd as before', () => {
+    const t = fn62('nextLevelTiming'), a = fn62('akiAssessment');
+    const aki = a([], 1.6, { lo: 0.8, hi: 0.8 });
+    const plan = { firstH: 100 };
+    const at = (tau, r) => t(Object.assign({ doses: [], levels: [] }, r), { dose: 1000, tau, tinfH: 1 }, plan);
+    for (const [tau, k] of [[8, 3], [12, 3], [24, 2], [48, 2]]) {
+      const x = at(tau, { aki });
+      assert(x.kind === 'trough' && Math.abs(x.toH - (100 + tau * (k - 1))) < 1e-9 && new RegExp(k === 2 ? 'second dose' : 'third dose').test(x.text), `q${tau}h: ${x.toH} ${x.text}`);
+    }
+    assert(Math.abs(at(12, {}).toH - 112) < 1e-9 && /second dose/.test(at(12, {}).text), 'no AKI: before the second dose, as v4.6.0');
+    assert(Math.abs(at(12, { aki, levels: [{ conc: 10, timeH: 92 }], doses: [{ timeH: 90 }] }).toH - 112) < 1e-9, 'with a level: as v4.6.0');
+    assert(/const AKI_EARLY_LEVEL_DOSE_SHORT_TAU = 3;/.test(src62) && /const AKI_EARLY_LEVEL_DOSE_LONG_TAU = 2;/.test(src62)
+      && /PREFERENCE \(rule 8\)[\s\S]{0,800}AKI_EARLY_LEVEL_DOSE_SHORT_TAU = 3/.test(src62), 'the timing constants are named PREFERENCES');
+  });
+
+  test('62.8 the form: baseline hosts in the Serial SCr fold (unit hosts, in the fold\'s inputs), the fingerprint, the profile and Clear read them', () => {
+    for (const id of ['b-scr-baseline', 'b-scr-baseline-hi'])
+      assert(new RegExp(`<input type="hidden" id="${id}" data-unit="scr"`).test(src62) && new RegExp(`id="${id}-u"`).test(src62), id);
+    const fold = src62.slice(src62.indexOf('<details class="form-fold" id="b-fold-scr">'), src62.indexOf('</details>', src62.indexOf('id="b-fold-scr"')));
+    assert(/id="b-scr-baseline-u"/.test(fold) && /id="b-scr-baseline-hi-u"/.test(fold), 'inside the fold');
+    assert(/id: 'b-fold-scr',\s+gist: 'scrFoldGist',\s+inputs: \['b-scr-baseline', 'b-scr-baseline-hi'\]/.test(src62), 'FORM_FOLDS lists them');
+    assert(/scrBaseline: readScrBaseline\(\)/.test(src62), 'the fingerprint');
+    assert((src62.match(/readScrBaseline\(\)/g) || []).length >= 4, 'readScrBaseline is the one reader');
+    const g = fn62('scrFoldGist');
+    assert(g({ rows: 0, latest: null, baseline: '0.8', baselineHi: '', unit: 'mg/dL' }).text === 'baseline 0.8 mg/dL', JSON.stringify(g({ rows: 0, baseline: '0.8', unit: 'mg/dL' })));
+    assert(g({ rows: 0, latest: null, baseline: '0.8', baselineHi: '1', unit: 'mg/dL' }).text === 'baseline 0.8–1 mg/dL', 'a range');
+    assert(g({ rows: 0, latest: null, baseline: '', baselineHi: '', unit: 'mg/dL' }).text === 'none entered', 'nothing');
+  });
+
+  test('62.9 readScrBaseline: one value or a range, ordered; an upper value alone or a non-positive one is ignored', () => {
+    const p = fn62('scrBaselineOf');
+    assert(JSON.stringify(p('0.8', '')) === '{"lo":0.8,"hi":0.8}', JSON.stringify(p('0.8', '')));
+    assert(JSON.stringify(p('1.0', '0.8')) === '{"lo":0.8,"hi":1}', 'a reversed range is ordered');
+    assert(p('', '1.0') === null && p('0', '') === null && p('x', '') === null, 'no lower value, no baseline');
+  });
+
+  test('62.10 the Trough module stages its baseline through kdigoFoldStage (rule 2) and names the stage', () => {
+    const at = src62.indexOf('function checkAKI('), body = src62.slice(at, src62.indexOf('\n}', at));
+    assert(/kdigoFoldStage\(scr, baseline\)/.test(body) && /KDIGO Stage \$\{/.test(body), body.slice(0, 400));
+    assert(!/fold >= 1\.5/.test(body), 'no second copy of the fold thresholds');
+  });
+
+  test('62.12 through runBayesian: a baseline of 0.6 with SCr 1.2 and no level is KDIGO stage 2; the regimen is the one without a baseline; the answer, Next and Copy summary say so', () => {
+    const NOW62 = new Date('2026-11-14T12:00').getTime();
+    const run = (extra) => withBayesForm(Object.assign({ 'b-age': '62', 'b-tbw': '80', 'b-height': '178', 'b-scr': '1.2', 'b-auc-target': '500', 'b-mic': '1',
+      doses: [[1500, 1.5, '2026-11-14', '08:00']], levels: [], scrRows: [] }, extra), (env) => {
+      const keep = { setTimeout: sandbox.setTimeout, announceResult: sandbox.announceResult }, realNow = Date.now;
+      sandbox.setTimeout = () => 0; sandbox.announceResult = () => {}; Date.now = () => NOW62;
+      env.document.body = env.el('body');
+      vm.runInContext(`bState.model = 'goti'; bState.tile = 'goti'; bState.rrt = 'none'; bState.dial = false; bState.sex = 'M';`, sandbox);
+      try {
+        fn62('runBayesian')();
+        const r = vm.runInContext('bState.result', sandbox), html = (env.els['b-results'] || {}).innerHTML || '';
+        return { r, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), summary: vm.runInContext('bState.summaryText', sandbox) || '' };
+      } finally { Date.now = realNow; Object.assign(sandbox, keep); }
+    });
+    const base = run({}), aki = run({ 'b-scr-baseline': '0.6' });
+    assert(base.r && base.r.rec && aki.r && aki.r.rec, 'both ran');
+    assert(aki.r.aki && aki.r.aki.on && aki.r.aki.stage === 2 && !(base.r.aki && base.r.aki.on), JSON.stringify(aki.r.aki));
+    assert(aki.r.rec.dose === base.r.rec.dose && aki.r.rec.tau === base.r.rec.tau && aki.r.rec.auc24 === base.r.rec.auc24, `the dose is not changed: ${aki.r.rec.dose} q${aki.r.rec.tau} vs ${base.r.rec.dose} q${base.r.rec.tau}`);
+    assert(/Draw an early level: renal function is changing/.test(aki.text) && !/Draw an early level/.test(base.text), 'the Next line');
+    assert(/AKI: KDIGO stage 2/.test(aki.summary) && !/AKI:/.test(base.summary), aki.summary.slice(0, 600));
+    assert(/dose of this regimen/.test(aki.text) && new RegExp(`before the ${aki.r.rec.tau >= 24 ? 'second' : 'third'} dose`).test(aki.text), 'the early level\'s dose');
+    // On dialysis the flag is not raised.
+    const hd = withBayesForm({ 'b-scr': '1.2', 'b-scr-baseline': '0.6' }, () => { vm.runInContext(`bState.rrt = 'ihd';`, sandbox); return fn62('bayesRrt')(); });
+    assert(hd === 'ihd' && /r\.aki = !isHD && bayesRrt\(\) === 'none' \?/.test(src62), 'dialysis: no AKI flag');
+  });
+
+  test('62.11 the version is v4.7.0', () => {
+    assert(/const APP_VERSION = '4\.7\.0';/.test(src62) && /Vancomycin TDM v4\.7\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.7\.0</.test(src62), 'v4.7.0');
   });
 }
 
@@ -13943,7 +14115,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 864;   // bump with every added or removed unit test (v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 876;   // bump with every added or removed unit test (v4.7.0: + 62.1-62.12; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

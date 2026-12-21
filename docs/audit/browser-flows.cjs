@@ -3846,7 +3846,7 @@ async function enterCourse(page) {
     // The AKI banner in µmol/L, KDIGO's fold criterion.
     await typeInto(u, '#scr', '62'); await typeInto(u, '#scr-baseline', '35'); await u.waitForTimeout(200);
     const banner = ((await u.locator('#aki-banner').textContent()) || '').replace(/\s+/g, ' ');
-    ok('v3.23.0: the AKI banner reads the creatinine in µmol/L', /SCr 62 ≥ 1\.5× baseline 35 µmol\/L \(KDIGO Stage 1\+\)/.test(banner), banner.slice(0, 200));
+    ok('v3.23.0: the AKI banner reads the creatinine in µmol/L', /SCr 62 is 1\.8× baseline 35 µmol\/L \(KDIGO Stage 1\)/.test(banner), banner.slice(0, 200));
 
     // The preference survives a reload; the fields come back in it.
     await u.reload({ waitUntil: 'networkidle' });
@@ -4365,6 +4365,68 @@ async function enterCourse(page) {
     results.cloudflareInjected = (results.cloudflareInjected || 0) + mAttr.injected;
     results.problems.push(...mAttr.kept);
     await mctx.close();
+  }
+  // ── v4.7.0 (D44): a baseline creatinine in AUC Precision stages a KDIGO AKI, routes to Goti and asks for an early level; the dose
+  // is not changed. Fictional: 62 M, 80 kg, 178 cm, SCr 1.2 (baseline 0.6, then 0.6–0.8), one 1.5 g dose, no level.
+  {
+    const kctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const k = await kctx.newPage();
+    const kProblems = watch(k, 'v4.7.0');
+    await k.goto(BASE + '?v=pw470-' + Date.now(), { waitUntil: 'networkidle' });
+    await k.locator('[data-onclick="k2"]').click();
+    await typeInto(k, '#b-age', '62'); await k.locator('[data-onclick="k39"]').click();
+    await typeInto(k, '#b-tbw', '80'); await typeInto(k, '#b-height', '178'); await typeInto(k, '#b-scr', '1.2');
+    const marked = () => k.evaluate(() => [...document.querySelectorAll('#b-model-toggle .model-opt.is-suggested')].map(b => b.id.replace('b-model-btn-', '')).join());
+    const read = () => k.evaluate(() => ({ gist: (document.getElementById('b-fold-scr-gist') || {}).textContent || '',
+      trend: ((document.getElementById('b-scr-trend-display') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      host: document.getElementById('b-scr-baseline').value, hostHi: document.getElementById('b-scr-baseline-hi').value }));
+    const k0 = await marked();
+    await k.locator('#b-fold-scr > summary').click();
+    await typeInto(k, '#b-scr-baseline-u', '0.6'); await k.waitForTimeout(200);
+    const k1 = await marked(), r1 = await read();
+    ok('v4.7.0: a baseline of 0.6 against SCr 1.2 is typed into the Serial SCr fold, shows "KDIGO AKI Stage 2", names the baseline in the fold\'s gist and moves the mark to Goti',
+       k0 === 'buelga' && k1 === 'goti' && r1.host === '0.6' && /KDIGO AKI Stage 2/.test(r1.trend) && /creatinine only/.test(r1.trend) && r1.gist === 'baseline 0.6 mg/dL',
+       JSON.stringify({ k0, k1, r1 }));
+    await typeInto(k, '#b-scr-baseline-hi-u', '0.8'); await k.waitForTimeout(200);
+    const r2 = await read();
+    ok('v4.7.0: a range 0.6–0.8 is staged at both ends ("Stage 1–2") and the gist names the range',
+       /KDIGO AKI Stage 1–2/.test(r2.trend) && r2.gist === 'baseline 0.6–0.8 mg/dL' && r2.hostHi === '0.8', JSON.stringify(r2));
+    await k.locator('.app-shell#app-shell-bayesian [data-arg="scr:umol"], #app-shell-bayesian [data-arg="scr:umol"]').first().click(); await k.waitForTimeout(200);
+    const u = await k.evaluate(() => ({ vis: document.getElementById('b-scr-baseline-u').value, host: document.getElementById('b-scr-baseline').value,
+      gist: document.getElementById('b-fold-scr-gist').textContent }));
+    await k.locator('#app-shell-bayesian [data-arg="scr:mgdl"]').first().click(); await k.waitForTimeout(200);
+    ok('v4.7.0: under µmol/L the baseline field shows 53 and the gist says µmol/L; the stored host stays 0.6 mg/dL',
+       u.vis === '53' && u.host === '0.6' && /µmol\/L/.test(u.gist), JSON.stringify(u));
+    await typeInto(k, '#b-scr-baseline-hi-u', ''); await k.locator('#b-scr-baseline-hi-u').dispatchEvent('input'); await k.waitForTimeout(150);
+    await k.locator('[data-onclick="k43"]').click();
+    await typeInto(k, '#b-dose-mg-1', '1500'); await typeInto(k, '#b-dose-tinf-1', '1.5');
+    await k.locator('#b-dose-date-1').fill(day(-1)); await typeInto(k, '#b-dose-time-1', '20:00');
+    await k.locator('[data-onclick="k47"]').click(); await k.waitForSelector('#b-results .vx-conf', { timeout: 20000 }); await k.waitForTimeout(400);
+    const a = await k.evaluate(() => ({ next: ((document.getElementById('b-next') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      alerts: ((document.querySelector('#b-results .vx-alerts') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      voi: ((document.querySelector('#b-results .voi') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      summary: bState.summaryText || '', regimen: ((document.querySelector('#b-results .rec-dose') || {}).textContent || '').trim() }));
+    ok('v4.7.0: the answer leads Next with "Draw an early level: renal function is changing" and its time, the detail names the dose, one AKI caution, and the Copy summary says it',
+       /Draw an early level: renal function is changing/.test(a.next) && /before the (second|third) dose \(due /.test(a.next) && /before the (second|third) dose of this regimen/.test(a.voi)
+       && (a.alerts.match(/KDIGO stage 2/g) || []).length === 1 && /AKI: KDIGO stage 2/.test(a.summary), JSON.stringify(a).slice(0, 900));
+    await k.locator('#b-fold-scr > summary').click().catch(() => {});
+    if (!(await k.locator('#b-fold-scr').evaluate(d => d.open))) await k.locator('#b-fold-scr > summary').click();
+    await typeInto(k, '#b-scr-baseline-u', ''); await k.locator('#b-scr-baseline-u').dispatchEvent('input');
+    await k.locator('[data-onclick="k47"]').click(); await k.waitForTimeout(800);
+    const b = await k.evaluate(() => ({ next: ((document.getElementById('b-next') || {}).textContent || '').replace(/\s+/g, ' ').trim(),
+      regimen: ((document.querySelector('#b-results .rec-dose') || {}).textContent || '').trim() }));
+    ok('v4.7.0: clearing the baseline removes the early-level line and leaves the regimen as it was (the dose is not changed)',
+       !/Draw an early level/.test(b.next) && b.regimen === a.regimen && !!a.regimen, JSON.stringify({ a: a.regimen, b }));
+    await k.setViewportSize({ width: 375, height: 812 }); await k.waitForTimeout(300);
+    await k.evaluate(() => { const e = document.getElementById('b-scr-baseline-u'); if (e) e.scrollIntoView({ behavior: 'instant', block: 'center' }); });
+    const wide = await k.evaluate(() => document.scrollingElement.scrollWidth);
+    const tgt = await k.evaluate(() => ['b-scr-baseline-u', 'b-scr-baseline-hi-u'].map(id => Math.round(document.getElementById(id).getBoundingClientRect().height)));
+    await k.screenshot({ path: path.join(OUT, 'v470-baseline-375.png') });
+    ok('v4.7.0: at 375 px the baseline row scrolls nothing sideways and its fields are 44 px targets', wide <= 375 && tgt.every(h => h >= 44), JSON.stringify({ wide, tgt }));
+    const kAttr = await attributeInjected(k, kProblems);
+    results.cloudflareInjected = (results.cloudflareInjected || 0) + kAttr.injected;
+    results.problems.push(...kAttr.kept);
+    await kctx.close();
   }
   await browser.close();
 

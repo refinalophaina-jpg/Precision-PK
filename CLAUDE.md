@@ -15,7 +15,7 @@ central pharmacy), desktop first — not at the bedside.
 
 `index.html` — the entire application. Vanilla JS, no framework, no build step, **no
 JavaScript dependencies**. The only external reference is a Google Fonts stylesheet.
-~22,590 lines / ~1.44 MB (2026-12-21, v4.6.0).
+~22,740 lines / ~1.45 MB (2026-12-21, v4.7.0).
 
 `index.html` is both the canonical source **and** what GitHub Pages serves. They cannot
 diverge. After any change, confirm the deployed blob still matches:
@@ -343,6 +343,21 @@ level-based CRRT answer and a haemodialysis reading from your settings. Not clin
 - **The Trough result placeholder** says what each renal-replacement mode gives, with no CrCl or AUC₂₄ promise off
   None (`RESULTS_PLACEHOLDER`, `syncResultsPlaceholder`, R106).
 - **Parity against v3.15.0 (`bcee5dd`): 0 differences.** The corpus reaches no dialysis path; SUITE 46 is the record.
+
+**v4.7.0 (D44): baseline creatinine and AKI in AUC Precision (2026-12-21).** Not clinically validated. Minor: an input and an
+answer line; the dose never moves (engine parity 0 against `1e7bf35`).
+- **Input:** "Baseline SCr" in the Serial SCr fold, one value or a range (`b-scr-baseline`, `b-scr-baseline-hi`, unit hosts; one
+  reader `scrBaselineOf` / `readScrBaseline`); in `FORM_FOLDS`, the gist, the fingerprint, profiles, Clear (`k121` redraws).
+- **Staging, KDIGO creatinine only:** `kdigoFoldStage` (an undated baseline: folds only; 4.0 mg/dL is stage 3 only with an AKI;
+  the Trough banner reads it too, rule 2) and `akiAssessment` (the newest serial reading, else the main field, against both ends;
+  the serial `kdigoStage`; `stage` / `stageMax`, `on` at either end, `direction`).
+- **Routing:** any AKI is unstable renal function → Goti, in the flow chart's place; the baseline's lower end also joins the MHHS
+  rise (`renalInstability(readings, entered, scrNow)`), which still routes alone.
+- **The answer:** one "AKI" caution (`answerAlerts`, `akiLagText`: rising may overstate clearance, falling back may understate
+  it; Rybak 2020 Table 2 recommendation 4, B-II). With no level, Next is "Draw an early level: renal function is changing",
+  timed before the 2nd dose on q24h or longer, the 3rd on shorter intervals (U26, PREFERENCE: `AKI_EARLY_LEVEL_DOSE_*`). Off
+  dialysis only (`r.aki`).
+- SUITE 62 (62.1–62.12), mutants R19-1–R19-19 (R17-5, R17-8, I4-15, R14-13 re-anchored), six browser checks.
 
 **v4.6.0 (D43): a 2 g dose only when nothing smaller works (2026-12-21).** Not clinically validated. Minor: the dose
 moves (parity 191 against `2f9c8ba`: 24 optimiser, 167 matrix; D32's 195 in reverse).
@@ -686,7 +701,9 @@ Bayesian dosing for peritoneal dialysis, paediatrics, neonates.
      `CI_CONTIGUOUS_H` (15 min), the CI detection, which sets the switch's default and the current rate (so it can change
      which answer is given); and `CI_SS_FRACTION` (0.9), which times the Next line's "a level at any time from", never a rate;
      and, v4.2.0 (D38): `START_LOAD_RANGE_POINT` (0.5, the middle of each sourced loading-dose range: 27.5, 22.5 and 17.5
-     mg/kg), which sets a start's loading dose, so it can change a dose.
+     mg/kg), which sets a start's loading dose, so it can change a dose; and, v4.7.0 (D44): `AKI_EARLY_LEVEL_DOSE_LONG_TAU` (2), `AKI_EARLY_LEVEL_DOSE_SHORT_TAU` (3) and
+     `AKI_EARLY_LEVEL_LONG_TAU_H` (24 h), the user's ruling U26: with an AKI and no level, the early level before the 2nd dose on q24h
+     or longer, the 3rd on shorter intervals; it times a level, never a dose.
 
    Everything they sit beside is sourced: sigma is each model's published residual error, the AUC
    band is Rybak 2020 Rec 1, the 250 mg step is the dispensing increment, the hold threshold is the
@@ -711,14 +728,14 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **864/864 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **876/876 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **361 of 361 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **380 of 380 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |
-| `docs/audit/browser-flows.cjs` | **345/345** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
+| `docs/audit/browser-flows.cjs` | **351/351** — real clicks and keystrokes under the production CSP, desktop and 375px. Needs Playwright (not a dependency of this repo): `python3 docs/audit/serve-csp.py &` then `PLAYWRIGHT=<path>/node_modules/playwright node docs/audit/browser-flows.cjs` |
 
 **Version.** `APP_VERSION` (and the header and print-header markup, SUITE 36) is bumped every
 release: minor for a clinical behaviour change or a new feature, patch for fixes and wording, major
