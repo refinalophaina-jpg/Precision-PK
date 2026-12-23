@@ -5196,3 +5196,80 @@ hold, both renders, the Pre-HD read-out, the repeats caveat, a planned dose, the
 failed on v4.7.0 before the code; 63.3 (the anchored control) passed, as it should; 63.10 was added after its code and
 checked to fail with that code reverted. Mutants R20-1–R20-16 (the five version mutants re-pointed at 4.8.0). One browser check accepts the
 new heading.
+
+## D46 — the session-aware haemodialysis model (v4.9.0, 2026-12-23)
+
+**The request.** After D45 the calculator refused to size a dose when a haemodialysis session lay between the
+newest level and the dose point, because Goti 2018 removes almost nothing across a session. The user asked for the
+underlying model instead: "build the session-aware dialysis model."
+
+**Two rulings the user made (2026-12-23), both binding.**
+
+- **The removal rate: Hui 2019's 3.86 L/h.** Offered against the directly measured dialyser clearances
+  (6–8 L/h: Pollard 1994 F-80 120 mL/min, Touchette 1995 108.5, Hudson 2004 135) and against Hui's bootstrap
+  interval. The user chose the published model estimate. It is the conservative end: on the audited case it
+  reproduces a 23% fall across 4 h, where measured plasma falls on high-flux dialysers are 30–44% (Allawati
+  34.1%, Zamoner 39.9%, Freitas 43%, Aberger 44%). Recorded here because the choice, not the evidence, sets it.
+- **How it ships: on when sessions are logged.** With no sessions entered nothing changes from v4.8.0; a
+  non-dialysis fit is untouched; the result is labelled a **modified** model, never "Goti 2018".
+
+**Why adding a session clearance is not double counting.** Goti 2018's DIAL covariate is a subject-level binary
+(CL ×0.7, 95% CI 0.6–0.7; Vc ×0.5, CI 0.3–0.7; Table 2 p.27) fitted on 336 of 1,812 patients, and its authors
+state that actual dialysis times were unavailable (p.18) — session timing was never in the model. For this
+patient Goti-HD gives CL = 4.5·(9.16/120)^0.8·0.7 = 0.40 L/h, which sits inside the published **between-session**
+clearances (Oda 2023 0.316, Hui 2019 0.443, Westra 2019 0.473, Tsai 2026 0.54 L/h). So Goti-HD's clearance
+behaves like an interdialytic clearance and a session term goes on top of it. The overlap cannot be quantified
+from the paper; that is a stated limitation, not a cleared one.
+
+**The structure is published.** Hui 2019 (J Antimicrob Chemother 74:1319–21) is a two-compartment model with
+CLHD switched on during each session and off between them — exactly what is built. Two independent models agree
+on the size: Tsai 2026 adds 4.30 L/h during 4 h Helixone sessions (0.54 off, 4.84 on), and Westra 2019's
+Qec·Eec gives ≈3.7 L/h at a 17 L/h blood flow.
+
+**Counter-evidence, recorded.** Ji 2025's external evaluation in 274 high-flux HD patients found Hui and Oda
+badly underpredicted samples drawn *during* a session (PRED MDPE −91.7% and −96.2%), while Goti gave the best
+individual predictions (MDPE −1.44%, MDAPE 16.20%). Off dialysis Hui was fine (−3.59%). This calculator predicts
+between and after sessions, not during one, and Ji still recommends adding haemodialysis as a clearance
+component — but the finding stands against any claim that Hui's CLHD is validated for intradialytic sampling.
+
+**What was built.** No new integrator. D36's piecewise clearance kernel already applies k10·m on each piece with
+exact two-compartment propagation at arbitrary breakpoints, so a session is a multiplier window:
+`m = (CL + CLHD)/CL` during a session, 1 outside it. `hdSessionSched(sessions, CL)` builds that window list —
+sorted, overlaps merged so no window ever doubles the clearance, null when there is nothing to apply. Because m
+depends on the individual clearance, the schedule is rebuilt for every candidate fit inside `burtonObj3D` (new
+tenth argument) and stored after the fit as `r.hdSched`. `fitSchedOf(r)` returns `r.clSched || r.hdSched`: the
+creatinine schedule is never built on dialysis (`clDrawsFor` returns null there, D36), so the two cannot
+collide, and `clSched` keeps meaning creatinine-only at every wording site. `hdModelLabel(true)` is
+"Goti 2018 + session clearance (modified)"; the answer's basis line says the model removes drug during each
+logged session and names Hui 2019 and 3.86 L/h.
+
+**The D45 gate, narrowed.** D45 refused to size a dose across a session the model could not see. A **logged**
+session is now accounted for, so the refusal is lifted for it; an **assumed** session (no schedule entered) is
+still unseen and still refused. One line carries the rule: `if (!hit.assumed && r.hdSched) return null;`.
+
+**Reversal of D15.** D15 held that sessions label the fit and never change it. That is now false for Goti-HD with
+sessions logged, and test 34.6 was rewritten to the new rule: every other objective (`burtonObjective`,
+`burtonObj3D_hughes`, `mapFit`) still never sees sessions, and `burtonObj3D` sees them only as
+`hdSessionSched` at the candidate clearance, with a creatinine schedule still winning.
+
+**On the audited case.** Fitted with the sessions, the curve enters session 2 at 19.6 mg/L and leaves it at
+15.1 — a 23% fall — and the answer gives **500 mg after session 2**, next pre-HD 17.9 mg/L. That sits inside the
+500–750 mg the user's own protocol table gives for a pre-HD level of 16.0 mg/L (UC Davis 2017, adapted from
+Heintz, Matzke & Dager, Pharmacotherapy 2009), and beside Rybak 2020 Rec 13's 750 mg high-flux / 500 mg low-flux
+for 78 kg.
+
+**Not addressed.** Dialyser permeability is not a setting: 3.86 L/h is a high-flux estimate, and the low-flux
+evidence is contradictory (old cuprophane 0.58–0.9 L/h against Aberger's modern low-flux 5.9 L/h), so no
+low-flux option is offered rather than offering a number that cannot be defended. The overlap between Goti's
+DIAL covariate and the added term is unquantified. This remains an unvalidated modification: no prospective
+comparison against measured post-HD levels has been run.
+
+**Tests.** New SUITE 64 (64.1–64.11) in `phase2d_validation.cjs`: the constant and its source; the schedule's
+shape, ordering, merging and null cases; agreement with an independent RK4 integration of the same equations;
+the 15–35% fall where the averaged model lost under 3%; byte-identical behaviour with no sessions logged; the
+creatinine path and the one-compartment objective untouched; the fit no longer inflating volume; the fitted
+curve, residuals and answer following the sessions; a logged session sized and an assumed one still refused; the
+version. Test 34.6 rewritten (stricter) and 54.8's wiring assertions updated. 19 new mutants R21-1…R21-19, four pre-existing mutants repointed (R11-15, R11-17, R11-26, R20-14), and one new browser
+check. Tests 64.12 and 64.13 cover the two sentences D45 wrote that D46 makes false: the repeats no longer say the
+sessions between remove nothing, and an unlogged session is refused as unlogged rather than as something the model
+never removes drug across.

@@ -4414,9 +4414,15 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(withPlan.plannedBefore === 1 && withPlan.nextPre > sm.nextPre, 'a planned dose row is counted and raises the reading');
     assert(hdSessionSummary(Object.assign({}, r, { hdSessions: [] }), 130) === null, 'no sessions, no summary');
   });
-  test('34.6 sessions never reach the fit; constants carry their provenance', () => {
-    for (const fn of ['burtonObjective', 'burtonObj3D', 'burtonObj3D_hughes', 'mapFit'])
+  test('34.6 sessions reach only the Goti objective, and only as a dialyser-clearance schedule (D46); constants carry their provenance', () => {
+    // D15 kept sessions out of every fit. D46 (the user's ruling, 2026-12-23) lets the Goti objective carry
+    // Hui 2019's dialyser clearance during logged sessions; every other objective is unchanged.
+    for (const fn of ['burtonObjective', 'burtonObj3D_hughes', 'mapFit'])
       assert(!/session|hdSessions/i.test(bodyOf34(fn)), `${fn} must not see sessions`);
+    const b3d = bodyOf34('burtonObj3D');
+    assert(/const useSched = sched \|\| hdSessionSched\(hdSessions, CL\);/.test(b3d),
+      'the Goti objective reads sessions only as hdSessionSched at the candidate clearance, and a creatinine schedule still wins');
+    assert(!/predictConc2compSchedAt\([^)]*, sched\)/.test(b3d), 'the objective predicts on useSched, not on the raw argument');
     assert(/const HD_PREDIALYSIS_MIN = 15;/.test(script34) && /const HD_PREDIALYSIS_MAX = 20;/.test(script34), '15–20');
     assert(/Hui K et al\., J Antimicrob Chemother\s*\n?\/\/?\s*2019/.test(script34) || /J Antimicrob Chemother[\s\S]{0,40}2019;74:130/.test(script34), 'pre-dialysis range is cited');
     assert(/PREFERENCE \(rule 8\)[\s\S]{0,400}HD_PRE_LABEL_H[\s\S]{0,300}HD_POSTSESSION_HALF_LIVES/.test(script34), 'label and window constants are marked preference');
@@ -5863,7 +5869,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-8])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-9])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6079,7 +6085,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-8])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-9])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9449,7 +9455,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-8])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-9])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11311,7 +11317,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-8])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-9])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11520,7 +11526,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-8])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-9])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11660,7 +11666,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-8])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-9])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11750,7 +11756,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-8])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-9])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11852,7 +11858,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-8])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-9])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11924,7 +11930,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-8])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-9])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11956,7 +11962,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-8])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-9])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12017,7 +12023,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-8])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-9])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12292,7 +12298,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-8])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-9])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12621,9 +12627,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/predictConc1compSchedAt\(doses, levels\.map\(l => l\.timeH\), kel, V, sched\)/.test(bodyOf54('burtonObjective'))
       && /predictConc2compSchedAt\(doses, levels\.map\(l => l\.timeH\), k10, k12, k21, Vc, sched\)/.test(bodyOf54('burtonObj3D') + bodyOf54('burtonObj3D_hughes')), 'the objectives: every level in one walk');
     assert((bodyOf54('drawProfileGraph').match(/Sched\([^)]*, sched\)/g) || []).length === 6, 'the chart: fit, band and prior');
-    assert(/clSched: r\.clSched \|\| null, sessions/.test(bodyOf54('refreshProfileGraph')), 'the screen chart is handed the schedule');
-    assert(/const sched = opts\.clSched \|\| null;/.test(bodyOf54('drawProfileGraph')), 'the chart reads the schedule it is handed');
-    assert(/held: course\.held, clSched: r\.clSched \|\| null \}/.test(src54), 'the print chart is handed the schedule');
+    assert(/clSched: r\.clSched \|\| null, hdSched: r\.hdSched \|\| null, sessions/.test(bodyOf54('refreshProfileGraph')), 'the screen chart is handed both schedules (D46)');
+    assert(/const sched = opts\.clSched \|\| opts\.hdSched \|\| null;/.test(bodyOf54('drawProfileGraph')), 'the chart reads either schedule it is handed (D46)');
+    assert(/held: course\.held, clSched: r\.clSched \|\| null, hdSched: r\.hdSched \|\| null \}/.test(src54), 'the print chart is handed both schedules (D46)');
     const ma = bodyOf54('modelAgreement');
     assert(/doses,levels,sch\.buelga\)/.test(ma) && /doses,levels,onHD \? null : sch\.goti\)/.test(ma) && /doses,levels,sch\.hughes\)/.test(ma), 'each Models fit its own schedule');
     // Behaviour: the level-implied clearance on a schedule reproduces the level through the schedule.
@@ -12692,7 +12698,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-8]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-9]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12982,7 +12988,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[1-8]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-8]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-9]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-9]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13233,7 +13239,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
-    assert(/const APP_VERSION = '4\.[2-8]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-8]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-8]\.\d+</.test(src56), 'v4.2.0 or its successor');
+    assert(/const APP_VERSION = '4\.[2-9]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-9]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-9]\.\d+</.test(src56), 'v4.2.0 or its successor');
   });
 }
 
@@ -13452,7 +13458,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.[3-8]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-8]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-8]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+    assert(/const APP_VERSION = '4\.[3-9]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-9]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-9]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
   });
 }
 
@@ -13499,7 +13505,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('58.5 the version is v4.3.1 or its successor (v4.4.0)', () => {
-    assert(/const APP_VERSION = '4\.(3\.1|[4-8]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-8]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-8]\.\d+)</.test(src58), 'v4.3.1 or its successor');
+    assert(/const APP_VERSION = '4\.(3\.1|[4-9]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-9]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-9]\.\d+)</.test(src58), 'v4.3.1 or its successor');
   });
 }
 
@@ -13654,7 +13660,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('59.9 the version is v4.4.0 or its successor (v4.5.0)', () => {
-    assert(/const APP_VERSION = '4\.(4\.0|[5-8]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[5-8]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[5-8]\.\d+)</.test(src59), 'v4.4.0');
+    assert(/const APP_VERSION = '4\.(4\.0|[5-9]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[5-9]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[5-9]\.\d+)</.test(src59), 'v4.4.0');
   });
 }
 
@@ -13860,7 +13866,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('60.14 the version is v4.5.0 or its successor (v4.6.0)', () => {
-    assert(/const APP_VERSION = '4\.(5\.0|[6-8]\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|[6-8]\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|[6-8]\.\d+)</.test(src60), 'v4.5.0');
+    assert(/const APP_VERSION = '4\.(5\.0|[6-9]\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|[6-9]\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|[6-9]\.\d+)</.test(src60), 'v4.5.0');
   });
 
   test('60.13 Copy summary carries it (and k82 keeps it); a continuous infusion is read from its rate', () => {
@@ -13945,7 +13951,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('61.6 the version is v4.6.0 or its successor (v4.7.0)', () => {
-    assert(/const APP_VERSION = '4\.(6\.\d+|7\.\d+|8\.\d+)';/.test(src61) && /Vancomycin TDM v4\.(6|7|8)\.\d+</.test(src61) && /Clinical Pharmacist Tool · v4\.(6|7|8)\.\d+</.test(src61), 'v4.6.0 or its successor (v4.7.0)');
+    assert(/const APP_VERSION = '4\.(6\.\d+|7\.\d+|8\.\d+|9\.\d+)';/.test(src61) && /Vancomycin TDM v4\.(6|7|8|9)\.\d+</.test(src61) && /Clinical Pharmacist Tool · v4\.(6|7|8|9)\.\d+</.test(src61), 'v4.6.0 or its successor (v4.7.0)');
   });
 }
 
@@ -14224,7 +14230,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('62.11 the version is v4.7.0 or its successor (v4.8.0)', () => {
-    assert(/const APP_VERSION = '4\.[78]\.0';/.test(src62) && /Vancomycin TDM v4\.[78]\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.[78]\.0</.test(src62), 'v4.7.0 or v4.8.0');
+    assert(/const APP_VERSION = '4\.[789]\.0';/.test(src62) && /Vancomycin TDM v4\.[789]\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.[789]\.0</.test(src62), 'v4.7.0 or v4.8.0');
   });
 }
 
@@ -14357,9 +14363,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     }
   });
 
-  test('63.11 the version is v4.8.0', () => {
+  test('63.11 the version is v4.8.0 or its successor (v4.9.0)', () => {
     const src = fs.readFileSync(htmlPath, 'utf8');
-    assert(/const APP_VERSION = '4\.8\.0';/.test(src) && /Vancomycin TDM v4\.8\.0</.test(src) && /Clinical Pharmacist Tool · v4\.8\.0</.test(src), 'v4.8.0');
+    assert(/const APP_VERSION = '4\.[89]\.0';/.test(src) && /Vancomycin TDM v4\.[89]\.0</.test(src) && /Clinical Pharmacist Tool · v4\.[89]\.0</.test(src), 'v4.8.0 or v4.9.0');
   });
 
   test('63.9 the scheduled answer\'s repeats say that later sessions remove nothing in the model', () => {
@@ -14372,10 +14378,234 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 }
 
 // ════════════════════════════════════════════════════════════════════
+// SUITE 64 — v4.9.0 (D46): the session-aware HD model (the user's ruling, 2026-12-23).
+// Goti 2018's DIAL covariate is a whole-course multiplier fitted without session times (its authors had none,
+// p.18), so it removes nothing during a session. For an anuric patient it gives CL ≈ 0.40 L/h, which sits inside
+// the published BETWEEN-session clearances (Oda 2023 0.316, Hui 2019 0.443, Westra 2019 0.473, Tsai 2026 0.54
+// L/h) — so a session clearance added on top is not double counting the same removal. The added term is Hui
+// 2019's own: CLHD 3.86 L/h (Suppl. Table S1; bootstrap 95% CI 2.49–6.50), a two-compartment model with a
+// dialyser clearance switched on during sessions and off between them — the structure built here. The user chose
+// 3.86 over the higher directly-measured dialyser clearances (6–8 L/h) on 2026-12-23. The result is a MODIFIED
+// model, labelled as such, never "Goti 2018". It applies only when sessions are logged.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 64 — v4.9.0: the session-aware HD model (D46)');
+  console.log(`${'─'.repeat(60)}`);
+  const fn64 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const k64 = (n) => vm.runInContext(n, sandbox);
+  const T0 = Date.UTC(2030, 2, 4, 18, 0) / 3600000, at = (h) => T0 + h;
+  const D64 = [{ mg: 1750, tinfH: 2, timeH: at(0) }, { mg: 750, tinfH: 1, timeH: at(24.5) }];
+  const S64 = [{ n: 1, startH: at(7.2), endH: at(10.2) }, { n: 2, startH: at(39), endH: at(43) }];
+  const lv64 = [{ conc: 16.0, timeH: at(34.6) }];
+  const pop64 = () => {
+    const wt = sandbox.pickCrClWeight('auto', 80, sandbox.calcIBW('M', 180)).wt;
+    const crcl = Math.max(k64('CRCL_MODEL_FLOOR'), Math.min(k64('CRCL_MODEL_CAP'), sandbox.calcCrCl(67, 'M', 9.2, wt, 'goti')));
+    return sandbox.gotiPopPK(crcl, 80, true);
+  };
+  // Fitted as runBayesian fits Goti-HD, with or without the sessions in the objective.
+  const fit64 = (sessions) => {
+    const pk = pop64();
+    const mf = sandbox.mapFit((a, b, c) => sandbox.burtonObj3D(a, b, c, pk.TVCL, pk.TVVc, pk.TVVp, D64, lv64, null, sessions || null),
+      3, k64('OMEGA2_CL_GOTI'), k64('OMEGA2_VC_GOTI'), 400, k64('OMEGA2_VP_GOTI'));
+    const CL = pk.TVCL * Math.exp(mf.eta[0]), Vc = pk.TVVc * Math.exp(mf.eta[1]), Vp = pk.TVVp * Math.exp(mf.eta[2]);
+    return { model: 'goti', dial: true, CL_ind: CL, V_ind: Vc, CL_pop: pk.TVCL, tbw: 80,
+      goti: { Vc_ind: Vc, Vp_ind: Vp, Q: k64('Q_GOTI'), k10_ind: CL / Vc, k12_ind: k64('Q_GOTI') / Vc, k21_ind: k64('Q_GOTI') / Vp },
+      kel_ind: CL / Vc, doses: D64, levels: lv64, hdSessions: sessions || [],
+      clSched: null, hdSched: sessions ? fn64('hdSessionSched')(sessions, CL) : null, fitNowH: at(44) };
+  };
+
+  test('64.1 the constant is Hui 2019 3.86 L/h with its bootstrap interval, and the model is never called Goti 2018', () => {
+    assert(Math.abs(k64('CLHD_SESSION_LH') - 3.86) < 1e-12, `CLHD_SESSION_LH = ${k64('CLHD_SESSION_LH')}`);
+    const ci = k64('CLHD_SESSION_CI');
+    assert(Array.isArray(ci) && Math.abs(ci[0] - 2.49) < 1e-12 && Math.abs(ci[1] - 6.50) < 1e-12, JSON.stringify(ci));
+    const src = fs.readFileSync(htmlPath, 'utf8');
+    assert(/Hui[^\n]{0,80}2019/.test(src) && /3\.86/.test(src), 'the source is named beside the constant');
+    assert(typeof sandbox.hdModelLabel === 'function' && !/^Goti 2018$/.test(sandbox.hdModelLabel(true)), 'a session-aware fit is not labelled "Goti 2018"');
+    assert(/modified/i.test(sandbox.hdModelLabel(true)) && /Goti/.test(sandbox.hdModelLabel(true)), sandbox.hdModelLabel(true));
+    assert(sandbox.hdModelLabel(false) === 'Goti 2018', `without sessions it is still Goti 2018: "${sandbox.hdModelLabel(false)}"`);
+  });
+
+  test('64.2 hdSessionSched: 1 off session, (CL+CLHD)/CL on it, sorted, overlaps merged, and null when there is nothing to apply', () => {
+    const sched = fn64('hdSessionSched')([{ startH: 10, endH: 14 }], 0.5);
+    const m = (0.5 + k64('CLHD_SESSION_LH')) / 0.5;
+    assert(Math.abs(sandbox.clSchedM(sched, 9.99) - 1) < 1e-12 && Math.abs(sandbox.clSchedM(sched, 10) - m) < 1e-12
+      && Math.abs(sandbox.clSchedM(sched, 13.99) - m) < 1e-12 && Math.abs(sandbox.clSchedM(sched, 14) - 1) < 1e-12, 'the window is [start, end)');
+    const out = fn64('hdSessionSched')([{ startH: 30, endH: 34 }, { startH: 10, endH: 14 }], 0.5);
+    assert(out[1].fromH === 10 && out[3].fromH === 30, 'sessions are applied in time order whatever order they arrive in');
+    const ov = fn64('hdSessionSched')([{ startH: 10, endH: 14 }, { startH: 12, endH: 16 }], 0.5);
+    assert(Math.abs(sandbox.clSchedM(ov, 13) - m) < 1e-12 && Math.abs(sandbox.clSchedM(ov, 15) - m) < 1e-12
+      && Math.abs(sandbox.clSchedM(ov, 16) - 1) < 1e-12, 'overlapping sessions merge into one window, never doubling the clearance');
+    assert(ov.length === 3 && ov[1].fromH === 10 && ov[2].fromH === 16, `two overlapping sessions are ONE window: ${JSON.stringify(ov)}`);
+    // clSchedWalk walks the pieces in order (D36); an unsorted schedule silently mis-propagates.
+    for (const sch of [out, ov, fn64('hdSessionSched')(S64, 0.4)])
+      sch.forEach((p, i) => assert(i === 0 || p.fromH > sch[i - 1].fromH, `the schedule must rise in time: ${JSON.stringify(sch)}`));
+    assert(fn64('hdSessionSched')([], 0.5) === null && fn64('hdSessionSched')(null, 0.5) === null, 'no sessions: no schedule');
+    assert(fn64('hdSessionSched')([{ startH: 10, endH: 14 }], 0) === null, 'no clearance to multiply: no schedule');
+    assert(fn64('hdSessionSched')([{ startH: 10, endH: 10 }], 0.5) === null, 'a session of no length removes nothing');
+  });
+
+  test('64.3 the schedule route equals adding CLHD to the differential equations (independent RK4)', () => {
+    const pk = pop64(), CL = pk.TVCL, Vc = pk.TVVc, Vp = pk.TVVp, Q = k64('Q_GOTI'), CLHD = k64('CLHD_SESSION_LH');
+    const sched = fn64('hdSessionSched')(S64, CL);
+    const times = [at(5), at(8), at(10.2), at(20), at(39), at(41), at(43), at(50)];
+    const mine = sandbox.predictConc2compSchedAt(D64, times, CL / Vc, Q / Vc, Q / Vp, Vc, sched);
+    // Independent integration: CLHD added to central elimination inside each session, nothing else shared.
+    const rk = (T) => {
+      let a1 = 0, a2 = 0, t = D64[0].timeH; const dt = 0.0005;
+      const R = (x) => D64.reduce((s, d) => s + (x >= d.timeH && x < d.timeH + d.tinfH ? d.mg / d.tinfH : 0), 0);
+      const on = (x) => S64.some(s => x >= s.startH && x < s.endH) ? CLHD : 0;
+      const f = (x, y) => [R(x) - ((CL + on(x)) / Vc) * y[0] - (Q / Vc) * y[0] + (Q / Vp) * y[1], (Q / Vc) * y[0] - (Q / Vp) * y[1]];
+      while (t < T - 1e-12) {
+        const h = Math.min(dt, T - t), y = [a1, a2];
+        const k1 = f(t, y), k2 = f(t + h / 2, [y[0] + h / 2 * k1[0], y[1] + h / 2 * k1[1]]);
+        const k3 = f(t + h / 2, [y[0] + h / 2 * k2[0], y[1] + h / 2 * k2[1]]), k4 = f(t + h, [y[0] + h * k3[0], y[1] + h * k3[1]]);
+        a1 += h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); a2 += h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]); t += h;
+      }
+      return a1 / Vc;
+    };
+    times.forEach((T, i) => { const ref = rk(T);
+      assert(Math.abs(mine[i] - ref) < 2e-3, `t=${(T - T0).toFixed(1)} h: schedule ${mine[i].toFixed(4)} vs RK4 ${ref.toFixed(4)}`); });
+  });
+
+  test('64.4 a 4 h session now removes drug: the curve falls by 15–35%, where the averaged model lost under 3%', () => {
+    const pk = pop64(), CL = pk.TVCL, Vc = pk.TVVc, Vp = pk.TVVp, Q = k64('Q_GOTI');
+    const sched = fn64('hdSessionSched')(S64, CL);
+    const [inA, outA] = sandbox.predictConc2compSchedAt(D64, [S64[1].startH, S64[1].endH], CL / Vc, Q / Vc, Q / Vp, Vc, null);
+    const [inB, outB] = sandbox.predictConc2compSchedAt(D64, [S64[1].startH, S64[1].endH], CL / Vc, Q / Vc, Q / Vp, Vc, sched);
+    assert(1 - outA / inA < 0.03, `the averaged model lost ${(100 * (1 - outA / inA)).toFixed(1)}% across the session`);
+    const drop = 1 - outB / inB;
+    assert(drop > 0.15 && drop < 0.35, `the session-aware model loses ${(100 * drop).toFixed(1)}% (measured high-flux falls are 30–44%, on plasma)`);
+  });
+
+  test('64.5 without sessions nothing moves: the fit, the curve and the schedule are what v4.8.0 gave', () => {
+    const pk = pop64();
+    const a = sandbox.mapFit((x, y, z) => sandbox.burtonObj3D(x, y, z, pk.TVCL, pk.TVVc, pk.TVVp, D64, lv64, null), 3,
+      k64('OMEGA2_CL_GOTI'), k64('OMEGA2_VC_GOTI'), 400, k64('OMEGA2_VP_GOTI'));
+    const b = sandbox.mapFit((x, y, z) => sandbox.burtonObj3D(x, y, z, pk.TVCL, pk.TVVc, pk.TVVp, D64, lv64, null, null), 3,
+      k64('OMEGA2_CL_GOTI'), k64('OMEGA2_VC_GOTI'), 400, k64('OMEGA2_VP_GOTI'));
+    assert(a.eta.every((v, i) => v === b.eta[i]) && a.obj === b.obj, 'the eighth argument absent and null are the same fit');
+    const r = fit64(null);
+    assert(r.hdSched === null && sandbox.fitSchedOf(r) === null, 'no sessions: no schedule reaches the kernels');
+    const t = at(50);
+    assert(sandbox.predictFittedAt(r, t) === sandbox.predictConc2comp(D64, t, r.CL_ind / r.goti.Vc_ind,
+      k64('Q_GOTI') / r.goti.Vc_ind, k64('Q_GOTI') / r.goti.Vp_ind, r.goti.Vc_ind), 'the constant kernel, byte for byte');
+  });
+
+  test('64.6 the dialysis path alone changes: clDrawsFor is still null on dialysis and a non-dialysis fit is untouched', () => {
+    const rd = [{ scr: 1.0, timeH: at(0) }, { scr: 2.0, timeH: at(24) }];
+    assert(sandbox.clDrawsFor('buelga', rd, { tbw: 80, dial: true }) === null, 'dialysis still takes no creatinine schedule (D36)');
+    // The creatinine schedule is untouched by D46: it never learns about sessions, so the two cannot collide.
+    const cdf = String(sandbox.clDrawsFor);
+    assert(!/session|hdSched/i.test(cdf) && cdf.indexOf('if (ctx.dial || (crclOverride.on') >= 0, 'clDrawsFor is unchanged and still refuses on dialysis');
+    const pkB = sandbox.buelgaPopPK(60, 80);
+    const f = (x, y) => sandbox.burtonObjective(x, y, pkB.CL_pop, pkB.V_pop, D64, lv64, null);
+    const m = sandbox.mapFit(f, 2, k64('OMEGA2_CL_BUELGA'), k64('OMEGA2_V_BUELGA'), 400);
+    assert(Number.isFinite(m.obj) && m.eta.length === 2, 'the one-compartment objective keeps its signature');
+    const rNo = { model: 'goti', dial: false, CL_ind: 4, V_ind: 50, tbw: 80, goti: { Vc_ind: 50, Vp_ind: 38.4, Q: k64('Q_GOTI') },
+      doses: D64, levels: lv64, hdSessions: S64, clSched: null, hdSched: null };
+    assert(sandbox.fitSchedOf(rNo) === null, 'sessions without a dialysis fit reach no kernel');
+  });
+
+  test('64.7 the fit sees the sessions: the same level no longer needs an inflated volume, and the curve sits closer to it', () => {
+    const off = fit64(null), on = fit64(S64);
+    assert(on.goti.Vc_ind < off.goti.Vc_ind - 1, `central volume falls once the session explains the level: ${off.goti.Vc_ind.toFixed(1)} → ${on.goti.Vc_ind.toFixed(1)} L`);
+    const dOff = Math.abs(sandbox.predictFittedAt(off, lv64[0].timeH) - 16.0);
+    const dOn = Math.abs(sandbox.predictFittedAt(on, lv64[0].timeH) - 16.0);
+    assert(dOn < dOff, `the fit lands closer to the measurement (${dOff.toFixed(2)} → ${dOn.toFixed(2)} mg/L away)`);
+  });
+
+  test('64.8 predictFittedAt follows the sessions, and so do the residuals and the terminal carry', () => {
+    const r = fit64(S64);
+    const inS = sandbox.predictFittedAt(r, S64[1].startH), outS = sandbox.predictFittedAt(r, S64[1].endH);
+    const drop = 1 - outS / inS;
+    assert(drop > 0.15 && drop < 0.35, `the answer's own curve loses ${(100 * drop).toFixed(1)}% across session 2`);
+    assert(sandbox.predictFittedAt(r, S64[1].endH) < sandbox.predictFittedAt(r, S64[1].startH) - 1, 'the post-HD level is below the pre-HD one');
+    const fd = sandbox.fitDiagnostics(r);
+    assert(fd && Number.isFinite(fd.rows[0].pred), 'fit-vs-measured reads the same curve');
+  });
+
+  test('64.9 a logged session before the dose is now sized, not refused: D45 applies only to a session the model cannot see', () => {
+    const r = fit64(S64);
+    const rec = sandbox.hdViewFor(r, 48).rec;
+    assert(rec.kind !== 'unsized', `a logged session is accounted for, so the dose is sized again (was "${rec.kind}")`);
+    assert(rec.mg > 0 && rec.pre > 0, `a supplemental dose is given: ${rec.mg} mg, fitted pre-HD ${rec.pre}`);
+    assert(rec.pre >= k64('HD_PREDIALYSIS_MIN') - 1e-9 && rec.pre <= k64('HD_PREDIALYSIS_MAX') + 1e-9,
+      `sized to the pre-HD band 15–20 (Rybak 2020 Rec 14): ${rec.pre.toFixed(1)}`);
+    // The wiring inside runBayesian, which this harness cannot call: the schedule is built at the FITTED
+    // clearance (the population one would remove the wrong fraction), and only for a dialysis course.
+    const src = fs.readFileSync(htmlPath, 'utf8');
+    assert(/hdSched: hdSessionSched\(hdFitSessions, CL_ind\)/.test(src), 'the result carries a schedule built at the individual clearance');
+    assert(/const hdFitSessions = bState\.dial && \(sessions \|\| \[\]\)\.length \? sessions : null;/.test(src),
+      'sessions enter the fit only on dialysis, and only when some are logged');
+    const html = fn64('hdNextDoseHTML')(rec, false, r.fitNowH, false);
+    assert(/removes drug during each logged session/.test(html) && /Hui 2019/.test(html) && /3\.86 L\/h/.test(html),
+      'the answer names the modified model that produced it');
+    assert(/<strong>modified<\/strong>/.test(html) && !/On the averaged Goti-HD fit/.test(html), 'and does not call it the averaged Goti-HD fit');
+  });
+
+  test('64.10 an assumed session is still unseen: the model can only account for sessions actually entered', () => {
+    const r = fit64(S64), seen = fn64('hdSessionAfterLevel');
+    const after = at(45);   // past the end of session 2, which follows the 34.6 h level
+    assert(seen(r, after) === null, 'a LOGGED session the fit carried its clearance through is no longer refused (D46)');
+    const noSched = Object.assign({}, r, { hdSched: null });
+    assert(seen(noSched, after) && seen(noSched, after).n === 2, 'without the session schedule D45 still refuses that same session');
+    const extra = { startH: at(44), endH: at(48) };
+    const u = seen(r, at(49), extra);
+    assert(u && u.assumed === true, 'an ASSUMED session after the level is still unseen, schedule or no schedule');
+    assert(seen(r, at(43.5), { startH: at(10), endH: at(12) }) === null, 'an assumed session before the newest level is not in the way');
+  });
+
+  test('64.12 the scheduled answer no longer tells the reader the sessions between remove nothing', () => {
+    // Four sessions logged, the level an hour after session 2 ends: the scheduled path sizes a dose and
+    // projects the pre-HD level at each later session. Those projections now run through the session clearance.
+    const S4 = S64.concat([{ n: 3, startH: at(87), endH: at(91) }, { n: 4, startH: at(135), endH: at(139) }]);
+    const pk = pop64();
+    const lv = [{ conc: 16.0, timeH: at(44) }];
+    const mf = sandbox.mapFit((a, b, c) => sandbox.burtonObj3D(a, b, c, pk.TVCL, pk.TVVc, pk.TVVp, D64, lv, null, S4),
+      3, k64('OMEGA2_CL_GOTI'), k64('OMEGA2_VC_GOTI'), 400, k64('OMEGA2_VP_GOTI'));
+    const CL = pk.TVCL * Math.exp(mf.eta[0]), Vc = pk.TVVc * Math.exp(mf.eta[1]), Vp = pk.TVVp * Math.exp(mf.eta[2]);
+    const r = { model: 'goti', dial: true, CL_ind: CL, V_ind: Vc, CL_pop: pk.TVCL, tbw: 80,
+      goti: { Vc_ind: Vc, Vp_ind: Vp, Q: k64('Q_GOTI'), k10_ind: CL / Vc, k12_ind: k64('Q_GOTI') / Vc, k21_ind: k64('Q_GOTI') / Vp },
+      kel_ind: CL / Vc, doses: D64, levels: lv, hdSessions: S4, clSched: null,
+      hdSched: fn64('hdSessionSched')(S4, CL), fitNowH: at(45) };
+    const rec = sandbox.hdViewFor(r, 48).rec;
+    assert(!rec.oneTime && rec.kind === 'dose' && rec.mg > 0 && rec.repeat.length > 0,
+      `the scheduled path sizes a dose with repeats: ${rec.kind}/${rec.mg}/${rec.repeat.length}`);
+    const html = fn64('hdNextDoseHTML')(rec, false, r.fitNowH, false);
+    assert(!/sessions between remove no drug/.test(html), 'the D45 caveat is false once the sessions are in the model');
+    assert(/Each session between removes drug in the model \(Hui 2019, 3\.86 L\/h\)/.test(html)
+      && /modified model, not of Goti 2018/.test(html), html.replace(/<[^>]+>/g, ' ').slice(0, 400));
+  });
+
+  test('64.13 an unlogged session is refused as unlogged, not as something the model never removes drug across', () => {
+    const r = fit64(S64);
+    const u = fn64('hdSessionAfterLevel')(r, at(49), { startH: at(44), endH: at(48) });
+    assert(u && u.assumed === true, 'the assumed session is the one in the way');
+    const rec = Object.assign({ sessionAware: true, kind: 'unsized' }, fn64('hdUnseenDetail')(r, u));
+    const html = fn64('hdUnsizedHTML')(rec);
+    assert(/not one of the logged ones, so the model removes nothing across it/.test(html),
+      html.replace(/<[^>]+>/g, ' ').slice(0, 400));
+    assert(/Enter that session under Haemodialysis sessions and the dose is sized again\./.test(html), 'and says how to fix it');
+    assert(!/Goti-HD removes no drug during a session/.test(html), 'the blanket D45 claim is not made on a session-aware fit');
+    // The same refusal on a fit with no session schedule still reads the D45 way.
+    const r0 = Object.assign({}, r, { hdSched: null });
+    const u0 = fn64('hdSessionAfterLevel')(r0, at(49), { startH: at(44), endH: at(48) });
+    const html0 = fn64('hdUnsizedHTML')(Object.assign({ sessionAware: false, kind: 'unsized' }, fn64('hdUnseenDetail')(r0, u0)));
+    assert(/Goti-HD removes no drug during a session/.test(html0), 'D45 wording survives where D46 is not engaged');
+  });
+
+  test('64.11 the version is v4.9.0', () => {
+    const src = fs.readFileSync(htmlPath, 'utf8');
+    assert(/const APP_VERSION = '4\.9\.0';/.test(src) && /Vancomycin TDM v4\.9\.0</.test(src) && /Clinical Pharmacist Tool · v4\.9\.0</.test(src), 'v4.9.0');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 895;   // bump with every added or removed unit test (v4.8.0: + 63.1-63.11; v4.7.0: + 62.1-62.20; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 908;   // bump with every added or removed unit test (v4.8.0: + 63.1-63.11; v4.7.0: + 62.1-62.20; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

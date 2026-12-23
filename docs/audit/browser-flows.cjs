@@ -730,8 +730,21 @@ async function enterCourse(page) {
   await m.waitForSelector('#b-results #vx-regimen', { timeout: 20000 }); await m.waitForTimeout(400);
   const hdVerdict = await m.evaluate(() => document.getElementById('vx-regimen').textContent.replace(/\s+/g, ' ').trim());
   // D45: a level drawn before a session the dose follows gives "Dose not sized: session N follows the latest level".
+  // D46: with sessions logged the model removes drug during them, so that order is sized again.
   ok('HD schedule adds 3 sessions; the verdict is a post-HD dose, a hold, not sized (D45) or asks for sessions — never q-interval',
      nSess === 5 && /IV after HD|No dose after session|Planned:|Dose not sized: session \d+ follows the latest level/.test(hdVerdict) && !/\bq\d+h\b/.test(hdVerdict), `${nSess} · ${hdVerdict}`);
+  // D46: the answer that sized it names the modified model and its added clearance, never plain Goti 2018,
+  // and says where the next pre-HD level lands.
+  const hdBasis = await m.evaluate(() => {
+    const b = document.querySelector('#b-results .vx-hd-basis');
+    const pre = [...document.querySelectorAll('#b-results p, #b-results div')].map(e => e.textContent)
+      .find(t => /pre-HD level/i.test(t) && /mg\/L/.test(t)) || '';
+    return { basis: b ? b.textContent.replace(/\s+/g, ' ').trim() : '', pre: pre.replace(/\s+/g, ' ').trim().slice(0, 220) };
+  });
+  ok('D46: the sized HD answer names the modified model (Hui 2019, 3.86 L/h), not an unqualified Goti 2018 fit',
+     /modified/i.test(hdBasis.basis) && /Hui 2019/.test(hdBasis.basis) && /3\.86 L\/h/.test(hdBasis.basis)
+     && /removes drug during each logged session/.test(hdBasis.basis) && !/On the averaged Goti-HD fit/.test(hdBasis.basis),
+     hdBasis.basis.slice(0, 300));
   await m.evaluate(() => { const el = document.querySelector('#b-results .vx-top'); window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 64, behavior: 'instant' }); });
   await m.waitForTimeout(250);
   await m.screenshot({ path: path.join(OUT, 'mobile-hd-dose.png') });

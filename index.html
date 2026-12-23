@@ -2949,7 +2949,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.8.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.9.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2980,7 +2980,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.8.0</div>
+  <div class="header-tag">Vancomycin TDM v4.9.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4527,7 +4527,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.8.0';
+const APP_VERSION = '4.9.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -7007,9 +7007,9 @@ function fitDiagnostics(r) {
     try {
       if (is2c && r.goti) {
         return predictConc2compSched(r.doses, t, r.goti.k10_ind, r.goti.k12_ind,
-                                     r.goti.k21_ind, r.goti.Vc_ind, r.clSched);
+                                     r.goti.k21_ind, r.goti.Vc_ind, fitSchedOf(r));
       }
-      return predictConc1compSched(r.doses, t, r.kel_ind, r.V_ind, r.clSched);
+      return predictConc1compSched(r.doses, t, r.kel_ind, r.V_ind, fitSchedOf(r));
     } catch (e) { return NaN; }
   };
   const tStart = r.doses[0].timeH;
@@ -7041,7 +7041,7 @@ function fitDiagnostics(r) {
     try {
       const vPop = BUELGA_V_PER_KG * r.tbw;
       // With a clearance schedule (D36) the clearance solved is clearance now, earlier following each creatinine.
-      const conc = CL => predictConc1compSched(r.doses, worst.timeH, CL / vPop, vPop, r.clSched);
+      const conc = CL => predictConc1compSched(r.doses, worst.timeH, CL / vPop, vPop, fitSchedOf(r));
       let lo = 0.02, hi = 80;
       if (vPop > 0 && conc(lo) >= worst.obs && conc(hi) <= worst.obs) {
         for (let i = 0; i < 100; i++) { const m = (lo + hi) / 2; if (conc(m) > worst.obs) lo = m; else hi = m; }
@@ -7061,7 +7061,7 @@ function fitDiagnostics(r) {
     let lo = 0.2, hi = 40, CLx = r.CL_ind;
     for (let i = 0; i < 80; i++) {
       CLx = (lo + hi) / 2;
-      const c = predictConc1compSched(r.doses, worst.timeH, CLx / r.V_ind, r.V_ind, r.clSched);
+      const c = predictConc1compSched(r.doses, worst.timeH, CLx / r.V_ind, r.V_ind, fitSchedOf(r));
       if (c > worst.obs) lo = CLx; else hi = CLx;
     }
     impliedCrCl = { CL: CLx, crcl: CLx / BUELGA_CL_SLOPE / ML_MIN_TO_L_H };
@@ -7116,11 +7116,11 @@ function levelImpliedCL(r, level, basis) {
     const Vp = basis === 'population' ? g.Vp_pop : g.Vp_ind;
     const Q  = (g.Q != null && g.Q > 0) ? g.Q : Q_GOTI;
     if (!(Vc > 0) || !(Vp > 0)) return null;
-    conc = CL => predictConc2compSched(r.doses, level.timeH, CL / Vc, Q / Vc, Q / Vp, Vc, r.clSched);
+    conc = CL => predictConc2compSched(r.doses, level.timeH, CL / Vc, Q / Vc, Q / Vp, Vc, fitSchedOf(r));
   } else {
     const V = basis === 'population' ? r.V_pop : r.V_ind;
     if (!(V > 0)) return null;
-    conc = CL => predictConc1compSched(r.doses, level.timeH, CL / V, V, r.clSched);
+    conc = CL => predictConc1compSched(r.doses, level.timeH, CL / V, V, fitSchedOf(r));
   }
   // Concentration falls monotonically as clearance rises; bracket then bisect.
   let lo = 0.02, hi = 80;
@@ -11236,6 +11236,47 @@ const HD_PRE_LABEL_H = 24;
 // "Soon after a session" = within this many distribution half-lives (ln2/α) of
 // the model's own distribution phase: drug is still returning from the tissues.
 const HD_POSTSESSION_HALF_LIVES = 3;
+// ─── v4.9.0 (D46): the dialyser clearance that runs during a logged session ───
+// Hui CY, Williams PG, Kirkpatrick CMJ et al. J Antimicrob Chemother 2019;74:1319–21,
+// Supplementary Table S1: a two-compartment model whose dialyser clearance CLHD is switched ON during each
+// haemodialysis session and OFF between them — the structure used here. Final estimate 3.86 L/h (bootstrap
+// median 4.1, 95% CI 2.49–6.50), high-flux Polyflux 210H/170H, dialysate flow 30 L/h, blood flow ~17 L/h,
+// median session 4 h. Two independent models agree in size: Tsai 2026 adds 4.30 L/h during 4 h Helixone
+// sessions (CL 0.54 off, 4.84 on) and Westra 2019 gives Qec·Eec ≈ 3.7 L/h at that blood flow.
+// It is ADDED to the model's own clearance, which is NOT double counting: Goti 2018's DIAL covariate is a
+// whole-course multiplier fitted without session times (its authors had none, p.18), and for an anuric patient
+// it gives ≈0.40 L/h — inside the published BETWEEN-session clearances (Oda 2023 0.316, Hui 0.443, Westra
+// 0.473, Tsai 0.54 L/h). Directly measured dialyser clearances are higher (6–8 L/h: Pollard 1994, Touchette
+// 1995, Hudson 2004) and would remove more; the user chose Hui's model estimate on 2026-12-23 (U31).
+// A fit that carries this term is a MODIFIED model, never "Goti 2018" — see hdModelLabel.
+const CLHD_SESSION_LH = 3.86;        // L/h, Hui 2019 Suppl. Table S1
+const CLHD_SESSION_CI = [2.49, 6.50];// L/h, bootstrap 95% CI, same table
+// The logged sessions as the kernels' multiplier schedule, for this fit's own clearance CL (L/h), or null.
+// The kernels scale k10 by m on each piece (predictConc2compSchedAt), so m = (CL + CLHD)/CL during a session
+// and 1 outside it: that is exactly CLHD added to central elimination, and SUITE 64.3 checks it against RK4.
+// m depends on CL, so the schedule is rebuilt for every candidate fit, never cached across etas.
+// Overlapping or touching sessions are merged, so no window ever applies the clearance twice.
+function hdSessionSched(sessions, CL, clhd) {
+  const c = clhd == null ? CLHD_SESSION_LH : clhd;
+  if (!sessions || !sessions.length || !(CL > 0) || !(c > 0)) return null;
+  const win = sessions.filter(x => x && Number.isFinite(x.startH) && Number.isFinite(x.endH) && x.endH > x.startH)
+    .map(x => ({ s: x.startH, e: x.endH })).sort((a, b) => a.s - b.s);
+  if (!win.length) return null;
+  const merged = [win[0]];
+  for (const w of win.slice(1)) { const last = merged[merged.length - 1];
+    if (w.s <= last.e) last.e = Math.max(last.e, w.e); else merged.push(w); }
+  const m = (CL + c) / CL, segs = [{ fromH: -Infinity, m: 1 }];
+  for (const w of merged) segs.push({ fromH: w.s, m }, { fromH: w.e, m: 1 });
+  return segs;
+}
+// What the answer may call the model. With sessions logged the fit carries Hui's dialyser clearance on top of
+// Goti's parameters: that is neither paper's model, and saying "Goti 2018" would misstate what produced the dose.
+function hdModelLabel(sessionAware) {
+  return sessionAware ? 'Goti 2018 + session clearance (modified)' : 'Goti 2018';
+}
+// The clearance schedule a fit's kernels read: the creatinine schedule (D36, never on dialysis) or the session
+// schedule (D46, dialysis only). The two are mutually exclusive by clDrawsFor's own dialysis rule.
+function fitSchedOf(r) { return (r && (r.clSched || r.hdSched)) || null; }
 
 // On dialysis, a SCr drawn during or after a session understates the patient's SCr —
 // the session removes creatinine too — so Cockcroft-Gault reads a clearance that is
@@ -11310,8 +11351,8 @@ function hdRedistributionWindowH(k10, k12, k21) {
 // course figure reads it, so drug on board is carried across each creatinine draw as the fit carried it.
 function predictFittedAt(r, tH) {
   const g = gotiGraphParams(r).ind;
-  return g ? predictConc2compSched(r.doses, tH, g.k10, g.k12, g.k21, g.Vc, r.clSched)
-           : predictConc1compSched(r.doses, tH, r.CL_ind / r.V_ind, r.V_ind, r.clSched);
+  return g ? predictConc2compSched(r.doses, tH, g.k10, g.k12, g.k21, g.Vc, fitSchedOf(r))
+           : predictConc1compSched(r.doses, tH, r.CL_ind / r.V_ind, r.V_ind, fitSchedOf(r));
 }
 // Everything the results say about dialysis, from a result and its sessions.
 // nowH is passed in (not read) so this stays pure and testable.
@@ -11500,13 +11541,19 @@ function hdUpcomingSessions(r, nowH) {
 // too small. Returns the latest session ending after the newest level and by tH ({ n, startH, endH, assumed }), or
 // null. A level drawn during a session counts (the session goes on after it); one drawn at its end does not. extra: an
 // assumed session (one-time answer, D19) the dose follows. Pure.
+// D45: the session between the newest level and a dose point, which the averaged model carried nothing across.
+// D46 (v4.9.0): once that session is LOGGED and the fit carries Hui's dialyser clearance (r.hdSched), the curve
+// past it already holds what the session removed, so there is nothing to refuse. An ASSUMED session is still
+// unseen: the model can only account for sessions actually entered.
 function hdSessionAfterLevel(r, tH, extra) {
   const lv = (r.levels || []).reduce((a, l) => (!a || l.timeH > a.timeH ? l : a), null);
   if (!lv) return null;
   const all = (r.hdSessions || []).map(x => ({ n: x.n, startH: x.startH, endH: x.endH, assumed: false }))
     .concat(extra ? [{ n: null, startH: extra.startH, endH: extra.endH, assumed: true }] : []);
   const hit = all.filter(x => x.endH > lv.timeH + 1e-9 && x.endH <= tH + 1e-9).sort((a, b) => a.endH - b.endH).pop();
-  return hit ? Object.assign(hit, { level: { conc: lv.conc, timeH: lv.timeH } }) : null;
+  if (!hit) return null;
+  if (!hit.assumed && r.hdSched) return null;   // D46: the fit removed drug during it; the curve past it stands
+  return Object.assign(hit, { level: { conc: lv.conc, timeH: lv.timeH } });
 }
 // What an answer that gives no dose for that reason carries (D45): the curve at the session's end (the number that shows
 // the cause), how long a post-HD level should wait (the fit's own redistribution window, as the "post" label uses), and
@@ -11562,7 +11609,7 @@ function hdNextDose(r, nowH) {
   const plannedInWindow = r.doses.filter(d => d.timeH >= Math.min(first.startH, doseAtH) && d.timeH < sizing.startH && d.timeH > nowH - 1e-9);
   const pa = hdPreAboveLevel(r, nowH);
   const base = { doseAtH, session: first.n, sizing: sizing.n, plannedCount: future.length, plannedInWindow,
-    preAbove: pa && pa.n === first.n ? pa : null, unseen: null };   // a caution only: the scheduled answer stays predictive (the user's decision)
+    preAbove: pa && pa.n === first.n ? pa : null, unseen: null, sessionAware: !!r.hdSched };   // a caution only: the scheduled answer stays predictive (the user's decision)
   // D45: a session between the newest level and the dose — no dose is sized on the averaged curve.
   const unseen = hdSessionAfterLevel(r, doseAtH);
   if (unseen) return Object.assign(base, hdUnseenDetail(r, unseen), { kind: plannedInWindow.length ? 'planned' : 'unsized',
@@ -11660,7 +11707,7 @@ function hdOneTimeDose(r, nowH, gapH, giveAtH) {
   const base = { oneTime: true, doseAtH, after: follow ? follow.n : null, gapH: gap, readAtH,
     plannedCount: future.length, plannedInWindow, missed, preAbove,
     anchorN: anchor ? anchor.n : null, nextHs, gapAvail, anchorStale, assumedAfter,
-    giveAtH: giveOk ? doseAtH : null, giveClamped, earliestH: earliest, unseen: null };
+    giveAtH: giveOk ? doseAtH : null, giveClamped, earliestH: earliest, unseen: null, sessionAware: !!r.hdSched };
   // D45: a session (logged, or the assumed one the dose follows) between the newest level and the dose. The user's
   // pre-HD-above-20 rule still decides first (a level, not the curve); nothing is read across the session.
   const unseen = hdSessionAfterLevel(r, doseAtH, assumedAfter);
@@ -12497,7 +12544,9 @@ function hdUnsizedHTML(rec) {
     ? `<p class="vx-delta">For reference, Rybak 2020 Rec 13's maintenance after HD for ${rec.ref13.kg.toFixed(0)} kg: ${fmtDose(rec.ref13.high.md[0])} with a high-permeability dialyser (${rec.ref13.high.mdPerKg[0]} mg/kg), ${fmtDose(rec.ref13.low.md[0])} with a low-permeability one (${rec.ref13.low.mdPerKg[0]} mg/kg). These are doses before levels, not sized from this one.</p>` : '';
   return `
       <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Dose not sized: ${name} follows the latest level</h3>
-      <p class="vx-hold">The latest level, <strong>${u.level.conc.toFixed(1)} mg/L</strong> at ${fmtClock(u.level.timeH)}, was drawn before ${name} ended. Goti-HD removes no drug during a session (it lowers clearance across the whole course instead, Goti 2018), so its curve reads ${u.curveEnd.toFixed(1)} mg/L at the end of ${name}. A dose sized on that curve would be too small.</p>
+      <p class="vx-hold">The latest level, <strong>${u.level.conc.toFixed(1)} mg/L</strong> at ${fmtClock(u.level.timeH)}, was drawn before ${name} ended. ${rec.sessionAware
+        ? 'That session is not one of the logged ones, so the model removes nothing across it (it only applies the session clearance to sessions you have entered)'
+        : 'Goti-HD removes no drug during a session (it lowers clearance across the whole course instead, Goti 2018)'}, so its curve reads ${u.curveEnd.toFixed(1)} mg/L at the end of ${name}. A dose sized on that curve would be too small.${rec.sessionAware ? ' Enter that session under Haemodialysis sessions and the dose is sized again.' : ''}</p>
       <p class="vx-sub">Size the dose after ${name} from ${theLevel} by your protocol (Rybak 2020 Rec 14: pre-HD ${range} mg/L). Or draw a level at least ${rec.waitH} h after ${name} ends, once drug has returned from the tissues, and re-run: the fit then starts after the session.</p>
       ${r13}`;
 }
@@ -12510,7 +12559,9 @@ function hdNextDoseHTML(rec, derated, nowH, print) {
       html: `The pre-HD level before session ${rec.preAbove.n} was ${rec.preAbove.conc.toFixed(1)} mg/L, above ${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX} mg/L (Rybak 2020 Rec 14). Recheck before dosing.` })
     + hdNextDoseHTML(Object.assign({}, rec, { preAbove: null }), derated, nowH, print);
   const asOf = nowH != null ? ` Read as of ${fmtClock(nowH)}.` : '';
-  const basis = `<p class="vx-hd-basis vx-muted">On the averaged Goti-HD fit (Goti 2018, the dialysis model DoseMeRx also offers), dosing with each session (Rybak 2020). Levels, drawn pre-HD, drive the next dose.${asOf}</p>`;
+  const basis = `<p class="vx-hd-basis vx-muted">${rec.sessionAware
+      ? 'On a <strong>modified</strong> Goti-HD fit \u2014 Goti 2018\u2019s parameters with Hui 2019\u2019s dialyser clearance (3.86 L/h) running through each logged session, so the model removes drug during each logged session (not Goti 2018, and not clinically validated)'
+      : 'On the averaged Goti-HD fit (Goti 2018, the dialysis model DoseMeRx also offers)'}, dosing with each session (Rybak 2020). Levels, drawn pre-HD, drive the next dose.${asOf}</p>`;
   if (rec.need) return `
     <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Add the next sessions</h3>
     <p class="vx-hold">A post-HD dose is sized at the session after the one it follows, so it needs two upcoming
@@ -12543,7 +12594,9 @@ function hdNextDoseHTML(rec, derated, nowH, print) {
         ${rec.kind === 'closest' ? `— no ${MATRIX_DOSE_STEP} mg step up to ${DOSE_MAX_PER_DOSE_MG} mg lands in ${range}` : `· within ${range} mg/L`}</p>
       <p class="vx-sub"><span class="vx-k">AUC₂₄</span> ${rec.auc24.toFixed(0)} mg·h/L <span class="vx-muted">over the 24 h before it</span>
         <span class="vx-nb"><span class="vx-k">Peak</span> ${rec.peak.toFixed(1)} mg/L</span></p>
-      ${rec.repeat.length ? `<p class="vx-delta">Repeated after each planned session: ${rec.repeat.map(x => `pre-HD ${x.n} ${x.pre.toFixed(1)}`).join(' · ')} mg/L. The sessions between remove no drug in the model; measured pre-HD levels will run lower (D45).</p>` : ''}
+      ${rec.repeat.length ? `<p class="vx-delta">Repeated after each planned session: ${rec.repeat.map(x => `pre-HD ${x.n} ${x.pre.toFixed(1)}`).join(' · ')} mg/L. ${rec.sessionAware
+        ? 'Each session between removes drug in the model (Hui 2019, 3.86 L/h), so these are predictions of a modified model, not of Goti 2018 \u2014 confirm them with a measured pre-HD level (D46).'
+        : 'The sessions between remove no drug in the model; measured pre-HD levels will run lower (D45).'}</p>` : ''}
       ${k ? `<p class="vx-delta">Includes the ${ks} already entered.</p>` : ''}
     </div>` + basis;
 }
@@ -12566,7 +12619,9 @@ function hdOneTimeHTML(rec, derated, nowH, print) {
   const when = rec.after != null || rec.assumedAfter ? 'after HD'
     : later ? `at ${sameDay(rec.doseAtH) ? localTimeStr(new Date(rec.doseAtH * 3600000)) : fmtClock(rec.doseAtH)}` : 'now';
   const assumedTxt = rec.assumedAfter ? `after the assumed session ${fmtClock(rec.assumedAfter.startH)}–${localTimeStr(new Date(rec.assumedAfter.endH * 3600000))} · ` : '';
-  const basis = `<p class="vx-hd-basis vx-muted">On the averaged Goti-HD fit (Goti 2018, the dialysis model DoseMeRx also offers); one-time: no schedule logged. Sized to the middle of ${range} mg/L (Rybak 2020 Rec 14).${asOf}</p>`;
+  const basis = `<p class="vx-hd-basis vx-muted">${rec.sessionAware
+      ? 'On a <strong>modified</strong> Goti-HD fit \u2014 Goti 2018\u2019s parameters with Hui 2019\u2019s dialyser clearance (3.86 L/h) running through each logged session, so the model removes drug during each logged session (not Goti 2018, and not clinically validated)'
+      : 'On the averaged Goti-HD fit (Goti 2018, the dialysis model DoseMeRx also offers)'}; one-time: no schedule logged. Sized to the middle of ${range} mg/L (Rybak 2020 Rec 14).${asOf}</p>`;
   const caution = `<p class="vx-hold vx-muted">The model averages dialysis over time. If the next session is delayed or cancelled, levels will run higher than shown.</p>`;
   const ago = rec.missed ? Math.max(1, Math.round(nowH - rec.missed.endH)) : 0;
   const missed = !rec.missed || (rec.reason === 'pre-above' && rec.preAbove && rec.preAbove.n === rec.missed.n) ? ''
@@ -13030,7 +13085,7 @@ function measuredHoldLevel(r, nowH) {
   if (!(slope > 0)) return null;
   // On a clearance schedule (v4.0.0, D36) the slope follows it: a level drawn before a later creatinine is carried
   // at the terminal rate of each segment in turn; after the most recent reading the rate is the slope above.
-  const sched = r.clSched;
+  const sched = fitSchedOf(r);
   if (sched) return { conc: lv.conc, timeH: lv.timeH, slope,
     at: (h) => lv.conc * Math.exp(-clSchedIntegral(sched, (m) => fittedTerminalRate(r, m), lv.timeH, h)) };
   return { conc: lv.conc, timeH: lv.timeH, slope, at: (h) => lv.conc * Math.exp(-slope * (h - lv.timeH)) };
@@ -13938,14 +13993,17 @@ function mapFit(fn, dim, omega2CL, omega2V, maxIter, omega2Vp) {
 }
 
 // ─── Burton objective for Goti (3 etas) ───  sched: as burtonObjective (v4.0.0, D36)
-function burtonObj3D(etaCL, etaVc, etaVp, TVCL, TVVc, TVVp, doses, levels, sched) {
+function burtonObj3D(etaCL, etaVc, etaVp, TVCL, TVVc, TVVp, doses, levels, sched, hdSessions) {
   const CL = TVCL * Math.exp(etaCL);
   const Vc = TVVc * Math.exp(etaVc);
   const Vp = TVVp * Math.exp(etaVp);
   const k10 = CL/Vc, k12 = Q_GOTI/Vc, k21 = Q_GOTI/Vp;
   const prior = etaCL**2/OMEGA2_CL_GOTI + etaVc**2/OMEGA2_VC_GOTI + etaVp**2/OMEGA2_VP_GOTI;
   let lik = 0;
-  const preds = predictConc2compSchedAt(doses, levels.map(l => l.timeH), k10, k12, k21, Vc, sched);
+  // v4.9.0 (D46): on dialysis with sessions logged, each session's dialyser clearance is in the fit, rebuilt at
+  // this candidate's CL. sched (the creatinine schedule) is always null there, so the two never collide.
+  const useSched = sched || hdSessionSched(hdSessions, CL);
+  const preds = predictConc2compSchedAt(doses, levels.map(l => l.timeH), k10, k12, k21, Vc, useSched);
   for (let i = 0; i < levels.length; i++) {
     const lev = levels[i], Cpred = preds[i];
     const se2   = (SIGMA_PROP_GOTI*Cpred)**2 + SIGMA_ADD_GOTI**2;
@@ -15778,7 +15836,7 @@ function drawProfileGraph(canvas, doses, levels, CLind, Vind, CLpop, Vpop, gotiI
 
   // Dispatch to 1-comp or 2-comp based on gotiInd presence. Every curve follows the fit's clearance schedule
   // (opts.clSched, v4.0.0 D36): the fit, its band and the population prior bend at each creatinine draw.
-  const sched = opts.clSched || null;
+  const sched = opts.clSched || opts.hdSched || null;
   const predAt = (CL) => gotiInd
     ? (t) => predictConc2compSched(doses, t, CL / gotiInd.Vc, gotiInd.k12, gotiInd.k21, gotiInd.Vc, sched)
     : (t) => predictConc1compSched(doses, t, CL / Vind, Vind, sched);
@@ -17025,12 +17083,16 @@ function runBayesian() {
     const crclGoti = getGotiCrCl(effScr);
     if (!crclGoti) { showFormErrors('auc', 'Could not calculate CrCl for Goti model.', [bayesDemographicGaps(effScr)]); return; }
     const pk = gotiPopPK(crclGoti, tbw, bState.dial);
+    // D46: only a dialysis fit with sessions actually entered carries the dialyser clearance.
+    const hdFitSessions = bState.dial && (sessions || []).length ? sessions : null;
     CL_pop = pk.TVCL;
     const Vc_pop = pk.TVVc;
     const Vp_pop = pk.TVVp;
 
     if (filteredLevels.length > 0) {
-      const mf = mapFit((a,b,c) => burtonObj3D(a,b,c, pk.TVCL, pk.TVVc, pk.TVVp, doses, filteredLevels, clSched),
+      // v4.9.0 (D46): logged sessions enter the fit for a dialysis patient, so the level is explained by what
+      // the session removed instead of by an inflated volume. Off dialysis, hdFitSessions is null: nothing moves.
+      const mf = mapFit((a,b,c) => burtonObj3D(a,b,c, pk.TVCL, pk.TVVc, pk.TVVp, doses, filteredLevels, clSched, hdFitSessions),
                         3, OMEGA2_CL_GOTI, OMEGA2_VC_GOTI, 400, OMEGA2_VP_GOTI);
       const [eCL, eVc, eVp] = mf.eta;
       etaCL_opt=eCL; etaVc_opt=eVc; etaVp_opt=eVp;
@@ -17059,7 +17121,7 @@ function runBayesian() {
     kel_pop = CL_pop / Vc_pop;
 
     objFinal = filteredLevels.length
-      ? burtonObj3D(etaCL_opt,etaVc_opt,etaVp_opt, pk.TVCL,pk.TVVc,pk.TVVp, doses,filteredLevels, clSched)
+      ? burtonObj3D(etaCL_opt,etaVc_opt,etaVp_opt, pk.TVCL,pk.TVVc,pk.TVVp, doses,filteredLevels, clSched, hdFitSessions)
       : null;
 
     // D27: a level before steady state reads the band simulated for early levels (earlyLevelFractions).
@@ -17089,6 +17151,8 @@ function runBayesian() {
       kel_ind, t12_ind, kel_pop, t12_pop,
       etaCL:etaCL_opt, etaV:etaVc_opt, crcl, targetAUC, rec, decisionArgs, doses, tbw, dial: !!bState.dial, agCtx, mapAlt, lowCrClHold: lowCrClInfo.detected && filteredLevels.length === 0,
       levels:filteredLevels, hdSessions: sessions || [], fitNowH: Date.now() / 3600000, objFinal, goti: gotiResult, clSched, start,
+      // D46: the fitted individual's own session schedule, read by every prediction through fitSchedOf.
+      hdSched: hdSessionSched(hdFitSessions, CL_ind), hdSessionAware: !!hdFitSessions,
       // D28: Goti-HD's sessions-per-week caution (Rybak 2020 Rec 13, 14); read by the render only.
       cautions: bState.dial ? sessionsPerWeekCautions(sessions || []) : []
     };
@@ -19922,7 +19986,7 @@ function refreshProfileGraph() {
     const row = fitUncertaintyRow(r);   // the row the decision read (D27)
     const nowH = Date.now() / 3600000;   // one clock for the curve and the strip: one axis
     drawProfileGraph(canvas, allDoses, r.levels, r.CL_ind, r.V_ind, r.CL_pop, r.V_pop, gp.ind, gp.pop, projDoses.length,
-                     { band: { lo: row.lo, hi: row.hi }, clSched: r.clSched || null, sessions: r.hdSessions || [], arrive, nowH, held: course.held, start: startR });
+                     { band: { lo: row.lo, hi: row.hi }, clSched: r.clSched || null, hdSched: r.hdSched || null, sessions: r.hdSessions || [], arrive, nowH, held: course.held, start: startR });
     let scr = [];
     try { scr = readSerialScr(); } catch (e) {}
     drawCourseStrip(document.getElementById('b-course-strip'), allDoses, projDoses.length, r.levels, scr,
@@ -21214,7 +21278,7 @@ function _buildPrintGraph(r) {
     // The planned rows the answer holds are not drawn as given (Task 21b), as on screen.
     const course = profileCourseDoses(r, answerHoldPlanOf(r), []), heldN = course.held.length;
     drawProfileGraph(off, course.doses, r.levels || [], r.CL_ind, r.V_ind, r.CL_pop, r.V_pop,
-                     gp.ind, gp.pop, r.nProj || 0, { sessions: r.hdSessions || [], held: course.held, clSched: r.clSched || null });
+                     gp.ind, gp.pop, r.nProj || 0, { sessions: r.hdSessions || [], held: course.held, clSched: r.clSched || null, hdSched: r.hdSched || null });
     try { Object.defineProperty(window, 'devicePixelRatio', { value: prevDpr, configurable: true }); } catch (e) {}
     const url = off.toDataURL('image/png');
     return `<div class="pr-section pr-section-wide"><h2 class="pr-section-title">Concentration–time profile</h2>
