@@ -88,6 +88,11 @@ exact event engine is parked off `main`. Never correct a level for rebound or ba
 
 **HD dosing (D16):** for Goti-HD the verdict is a post-HD dose sized at the following session's
 pre-HD level (15–20 mg/L, Rybak 2020 Rec 14). It may also be a hold, or a request for sessions.
+**D45 (v4.8.0):** Goti-HD removes no drug during a session (DIAL lowers CL ×0.7 for the whole course), so
+with a session between the newest level and the dose (`hdSessionAfterLevel`) the verdict is `unsized`:
+no dose, no fitted pre-HD, no table; size from the pre-HD level by protocol or draw a post-HD level.
+A post-session level is still fitted poorly (the fit cannot drop through the session); a
+session-aware hybrid model is the open decision, not started.
 Before any level it is the Rec 13 empiric table. Also: a recurring-schedule generator, an
 intradialytic-dose caution, and a Trough-module refusal for HD patients.
 
@@ -366,6 +371,11 @@ answer line; the dose never moves (engine parity 0 against `1e7bf35`).
   loading dose not counted). Off dialysis only (`r.aki`). The Trough banner says the same (U30): a scheduled regimen can continue,
   checked by an early level at that time; "Avoid scheduled dosing" is gone.
 - SUITE 62 (62.1–62.20), mutants R19-1–R19-30 (R17-5, R17-8, I4-15, R14-13, R8-4, R14-5 re-anchored), eight browser checks.
+
+**v4.8.0 (D45): no HD dose sized across a session the fit cannot see past (2026-12-23, branch `hd-unanchored-session`,
+not released).** Not clinically validated. Minor: an HD answer changes; the fits do not (engine parity 0 against `1186894`).
+See the HD dosing note above and `docs/v3-decisions.md` D45 (its rulings 1–4 await the user's review). SUITE 63;
+mutants R20-1–R20-16. The user's real case is a private test outside this repo (`Pharmacy/private/vanco/`).
 
 **v4.6.0 (D43): a 2 g dose only when nothing smaller works (2026-12-21).** Not clinically validated. Minor: the dose
 moves (parity 191 against `2f9c8ba`: 24 optimiser, 167 matrix; D32's 195 in reverse).
@@ -736,10 +746,10 @@ node phase2d_validation.cjs
 
 | Suite | Expected |
 |---|---|
-| `phase2d_validation.cjs` | **884/884 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
+| `phase2d_validation.cjs` | **895/895 pass** (`EXPECTED_TOTAL`; the run fails if the count differs). Also under `TZ=Pacific/Auckland` and `TZ=UTC` |
 | `phase3_simulation.cjs` | **21/21 pass** (count pinned) |
 | `phase4_regimen_validation.cjs` | **49/49 pass** (count pinned) — regimen detection: the real q12h→q8h case, ten spec scenarios, nine spec defects, dose change at a fixed interval |
-| `docs/audit/mutation.cjs` | **391 of 391 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
+| `docs/audit/mutation.cjs` | **407 of 407 killed, exit 0** — one textual mutation at a time, in memory, against phase2d, phase3 and phase4. Joins the release gate for clinical releases. Exit 1 on a survivor or a timeout, 2 on a setup error. Do not run it beside the browser flows (they time out on a shared machine) |
 | `phase2d_comprehensive_validation.cjs` | Scenarios 1, 2, 5, 6 pass; **3 and 4 fail by design** — the accepted Goti 2-comp limitation, see `docs/validation-threshold-decisions.md` |
 | `docs/audit/engine-parity.cjs --ref <sha>` | **0 differences** for any presentation change — 225 engine calls compared value by value against the file at `<sha>`. A clinical change lists and explains every difference in its decision record: v3.14.0 against `edc5b53` reads 72 (D26); v3.15.0 against `b410477` reads 23 (D27); v3.16.0 against `bcee5dd` reads 0 (D28: the corpus reaches no dialysis path). The script prints the first 40 |
 | `docs/audit/pd-parity/` | The PD parity guard's scripts (D28, R87): `capture.cjs`, `replay.cjs`, `encode.cjs`, `load.cjs` and `fixtures58.json` regenerate SUITE 46.44's digests (58 PD calls at 9 significant digits) from any commit, e.g. the released `bcee5dd` |

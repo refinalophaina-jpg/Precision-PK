@@ -4828,7 +4828,9 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const pre23 = hd37({ levels: [{ conc: 23, timeH: 3 }] });
     const rec = sandbox.hdOneTimeDose(pre23, 20, 48);
     assert(rec.kind === 'hold' && rec.reason === 'pre-above' && rec.mg === 0 && rec.preAbove && rec.preAbove.n === 1 && rec.preAbove.conc === 23, JSON.stringify(rec).slice(0, 300));
-    assert(rec.table.length > 1, 'the dose table stays, so the clinician can see what a dose would do');
+    // D45 (2026-12-23): the table read across session 1, which this pre-HD level preceded and which Goti-HD removes no
+    // drug in, so its figures ran too high. The hold stands (a level, not the curve); the table is withheld.
+    assert(rec.table.length === 0 && rec.unseen && rec.unseen.n === 1 && rec.pre == null, 'no table read across session 1 (D45)');
     const html = sandbox.hdNextDoseHTML(rec, false, 20);
     assert(/>No dose now</.test(html) && /23\.0 mg\/L<\/strong>, above 15–20/.test(html) && /Recheck the level before the next session/.test(html) && !/rec-dose/.test(html), html.slice(0, 500));
     assert(sandbox.hdOneTimeDose(hd37({ levels: [{ conc: 18, timeH: 3 }] }), 20, 48).reason !== 'pre-above', 'a pre-HD level in range stays predictive');
@@ -4944,9 +4946,11 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     const r = sandbox.hdOneTimeDose(hd37(), 51, 48);              // the 48 h session (52–56) starts 1 h from now
     assert(r.assumedAfter && r.assumedAfter.startH === 52 && r.assumedAfter.endH === 56 && r.doseAtH === 56 && r.readAtH === 100 && r.anchorN === null,
       JSON.stringify(r).slice(0, 300));
+    // D45 (2026-12-23): the level (19 h) precedes the assumed session, which Goti-HD removes no drug in, so no dose is
+    // sized on the curve after it; the answer names the assumed session instead.
+    assert(r.kind === 'unsized' && r.unseen && r.unseen.assumed === true && r.unseen.endH === 56, JSON.stringify(r.unseen));
     const h = sandbox.hdNextDoseHTML(r, false, 51);
-    assert(/IV <span class="vx-freq">after HD<\/span>/.test(h) && /after the assumed session/.test(h), h.slice(0, 400));
-    assert(/<caption>[^<]*after the assumed session began<\/caption>/.test(h), 'the table says what its gaps count from');
+    assert(/Dose not sized: the assumed session follows the latest level/.test(h) && !/rec-dose/.test(h) && !/<table/.test(h), h.slice(0, 400));
     const inProg = sandbox.hdOneTimeDose(hd37(), 30, 24);          // the 24 h session (28–32) would be in progress
     assert(inProg.gapAvail[0] && inProg.gapH === 24 && inProg.assumedAfter && inProg.doseAtH === 32 && inProg.readAtH === 52, JSON.stringify(inProg).slice(0, 300));
     const far = sandbox.hdOneTimeDose(hd37(), 20, 48);
@@ -5859,7 +5863,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/tb\.querySelectorAll\('input, select, textarea'\)/.test(sn), 'row fields without ids (serial SCr) are kept by position');
   });
   test('42.15 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-7])\.\d+';/.test(src42), 'v3.13.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[3-9]|2[0-3])|4\.[0-8])\.\d+';/.test(src42), 'v3.13.0 or its successor');
   });
 }
 
@@ -6075,7 +6079,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(n > 100, `exercised ${n} changes from an in-range regimen`);
   });
   test('43.12 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-7])\.\d+';/.test(src43), 'v3.14.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[4-9]|2[0-3])|4\.[0-8])\.\d+';/.test(src43), 'v3.14.0 or its successor');
   });
 }
 
@@ -9445,7 +9449,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   // The release that ships SUITE 45 pins its version here, as 43.12 did for v3.14.0; 42.15 and 43.12 accept a successor,
   // and since v3.16.0 (46.91) so does this one.
   test('45.58 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-7])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[5-9]|2[0-3])|4\.[0-8])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.15.0 or its successor');
   });
 
   // ── R2 final review (the single fix wave). Ruling R59 (C1, replacing R55's Goti half): when BOTH the fitted pre-dose level
@@ -11307,7 +11311,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 
   // The release that ships SUITE 46 pins its version here, as 45.58 did for v3.15.0; 42.15, 43.12 and 45.58 accept it.
   test('46.91 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-7])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[6-9]|2[0-3])|4\.[0-8])\.\d+';/.test(fs.readFileSync(htmlPath, 'utf8')), 'v3.16.1 or its successor');
   });
 
   // ── The final review's fix wave (controller rulings R103–R107). Fictional throughout.
@@ -11516,7 +11520,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('47.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-7])\.\d+';/.test(src47), 'v3.17.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[789]|2[0-3])|4\.[0-8])\.\d+';/.test(src47), 'v3.17.0 or its successor');
   });
 
   test('47.7 the confidence reason names the counted priors only: a comparator\'s AUC₂₄ never appears in the disagreement sentence', () => {
@@ -11656,7 +11660,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('48.4 the version', () => {
-    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-7])\.\d+';/.test(src48), 'v3.18.2 or its successor');
+    assert(/const APP_VERSION = '(3\.(1[89]|2[0-3])|4\.[0-8])\.\d+';/.test(src48), 'v3.18.2 or its successor');
   });
 }
 
@@ -11746,7 +11750,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('49.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-7])\.\d+';/.test(src49), 'v3.19.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(19|2[0-3])|4\.[0-8])\.\d+';/.test(src49), 'v3.19.0 or its successor');
   });
 }
 
@@ -11848,7 +11852,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('50.9 the version', () => {
-    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-7])\.\d+';/.test(src50), 'v3.20.0 or its successor');
+    assert(/const APP_VERSION = '(3\.(20|21|22|23)|4\.[0-8])\.\d+';/.test(src50), 'v3.20.0 or its successor');
   });
 }
 
@@ -11920,7 +11924,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     hdSessions: [], crrt: { circuitOn: '2026-11-26T10:15' } } };
   test('51.5 a case file: no label or save time, every date moved so the export day reads 2000-01-01 (times kept, a date-time too), and an import puts the export day on today', () => {
     const file = fn51('caseFileOf')(entry51, '2026-11-30');
-    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-7])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
+    assert(file.format === 'ainadara-vancomycin-case' && file.formatVersion === 1 && /^(3\.\d+|4\.[0-8])\.\d+$/.test(file.appVersion), JSON.stringify(file).slice(0, 200));
     const txt = JSON.stringify(file);
     assert(!/74M AKI|1790000000000|2026-/.test(txt), 'no label, save time or real date: ' + txt.slice(0, 400));
     assert(file.snapshot.doses[0].date === '1999-12-30' && file.snapshot.doses[0].time === '08:00' && file.snapshot.levels[0].date === '1999-12-31'
@@ -11952,7 +11956,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(r.heldOut && r.heldOut.measured === 9.5 && Math.abs(r.heldOut.predicted - 10.9) < 0.1 && out.heldOut.n === 1, JSON.stringify(r.heldOut));
   });
   test('51.7 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-7])\.\d+';/.test(src51), 'v3.21.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[1-3]|4\.[0-8])\.\d+';/.test(src51), 'v3.21.0 or its successor');
   });
 }
 
@@ -12013,7 +12017,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('52.6 the version', () => {
-    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-7])\.\d+';/.test(src52), 'v3.22.0 or its successor');
+    assert(/const APP_VERSION = '(3\.2[23]|4\.[0-8])\.\d+';/.test(src52), 'v3.22.0 or its successor');
   });
 }
 
@@ -12288,7 +12292,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('53.10 the version', () => {
-    assert(/const APP_VERSION = '(3\.23|4\.[0-7])\.\d+';/.test(src53), 'v3.23.0 or its successor');
+    assert(/const APP_VERSION = '(3\.23|4\.[0-8])\.\d+';/.test(src53), 'v3.23.0 or its successor');
   });
 }
 
@@ -12688,7 +12692,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('54.11 the version', () => {
-    assert(/const APP_VERSION = '4\.[0-7]\.\d+';/.test(src54), 'v4.0.0 or its successor');
+    assert(/const APP_VERSION = '4\.[0-8]\.\d+';/.test(src54), 'v4.0.0 or its successor');
   });
 }
 
@@ -12978,7 +12982,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('55.14 the version', () => {
-    assert(/const APP_VERSION = '4\.[1-7]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-7]\.\d+</.test(src55), 'v4.1.0 or its successor');
+    assert(/const APP_VERSION = '4\.[1-8]\.\d+';/.test(src55) && /Vancomycin TDM v4\.[1-8]\.\d+</.test(src55), 'v4.1.0 or its successor');
   });
 }
 
@@ -13229,7 +13233,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('56.13 the version (v4.2.0 or its successor since v4.3.0)', () => {
-    assert(/const APP_VERSION = '4\.[2-7]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-7]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-7]\.\d+</.test(src56), 'v4.2.0 or its successor');
+    assert(/const APP_VERSION = '4\.[2-8]\.\d+';/.test(src56) && /Vancomycin TDM v4\.[2-8]\.\d+</.test(src56) && /Clinical Pharmacist Tool · v4\.[2-8]\.\d+</.test(src56), 'v4.2.0 or its successor');
   });
 }
 
@@ -13448,7 +13452,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/\.panel-head \{ display: contents; \}/.test(src57) && /@media \(max-width: 1000px\) \{\s*\n\s*\.panel-head \{ display: flex;/.test(src57), 'the title and Clear share a row only below 1001 px');
     assert(/\.course-add-row \{ display: block; \}\s*\n\s*@media \(max-width: 1000px\) \{ \.course-add-row \{ display: grid;/.test(src57), 'the add actions share a row only below 1001 px');
     assert(!/@media \(max-width: 420px\) \{ \.model-grid \{ grid-template-columns: 1fr; \} \}/.test(src57), 'the model tiles stay two by two on a phone');
-    assert(/const APP_VERSION = '4\.[3-7]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-7]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-7]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
+    assert(/const APP_VERSION = '4\.[3-8]\.\d+';/.test(src57) && /Vancomycin TDM v4\.[3-8]\.\d+</.test(src57) && /Clinical Pharmacist Tool · v4\.[3-8]\.\d+</.test(src57), 'v4.3.0 or its patch since v4.3.1');
   });
 }
 
@@ -13495,7 +13499,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('58.5 the version is v4.3.1 or its successor (v4.4.0)', () => {
-    assert(/const APP_VERSION = '4\.(3\.1|[4-7]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-7]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-7]\.\d+)</.test(src58), 'v4.3.1 or its successor');
+    assert(/const APP_VERSION = '4\.(3\.1|[4-8]\.\d+)';/.test(src58) && /Vancomycin TDM v4\.(3\.1|[4-8]\.\d+)</.test(src58) && /Clinical Pharmacist Tool · v4\.(3\.1|[4-8]\.\d+)</.test(src58), 'v4.3.1 or its successor');
   });
 }
 
@@ -13650,7 +13654,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('59.9 the version is v4.4.0 or its successor (v4.5.0)', () => {
-    assert(/const APP_VERSION = '4\.(4\.0|[5-7]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[5-7]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[5-7]\.\d+)</.test(src59), 'v4.4.0');
+    assert(/const APP_VERSION = '4\.(4\.0|[5-8]\.\d+)';/.test(src59) && /Vancomycin TDM v4\.(4\.0|[5-8]\.\d+)</.test(src59) && /Clinical Pharmacist Tool · v4\.(4\.0|[5-8]\.\d+)</.test(src59), 'v4.4.0');
   });
 }
 
@@ -13856,7 +13860,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('60.14 the version is v4.5.0 or its successor (v4.6.0)', () => {
-    assert(/const APP_VERSION = '4\.(5\.0|[67]\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|[67]\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|[67]\.\d+)</.test(src60), 'v4.5.0');
+    assert(/const APP_VERSION = '4\.(5\.0|[6-8]\.\d+)';/.test(src60) && /Vancomycin TDM v4\.(5\.0|[6-8]\.\d+)</.test(src60) && /Clinical Pharmacist Tool · v4\.(5\.0|[6-8]\.\d+)</.test(src60), 'v4.5.0');
   });
 
   test('60.13 Copy summary carries it (and k82 keeps it); a continuous infusion is read from its rate', () => {
@@ -13941,7 +13945,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
   });
 
   test('61.6 the version is v4.6.0 or its successor (v4.7.0)', () => {
-    assert(/const APP_VERSION = '4\.(6\.\d+|7\.\d+)';/.test(src61) && /Vancomycin TDM v4\.(6|7)\.\d+</.test(src61) && /Clinical Pharmacist Tool · v4\.(6|7)\.\d+</.test(src61), 'v4.6.0 or its successor (v4.7.0)');
+    assert(/const APP_VERSION = '4\.(6\.\d+|7\.\d+|8\.\d+)';/.test(src61) && /Vancomycin TDM v4\.(6|7|8)\.\d+</.test(src61) && /Clinical Pharmacist Tool · v4\.(6|7|8)\.\d+</.test(src61), 'v4.6.0 or its successor (v4.7.0)');
   });
 }
 
@@ -14219,8 +14223,151 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
     assert(/AKI_EARLY_LEVEL_DOSE_LONG_TAU/.test(body) && /AKI_EARLY_LEVEL_DOSE_SHORT_TAU/.test(body) && /AKI_EARLY_LEVEL_LONG_TAU_H/.test(body), 'one source for the timing (rule 2)');
   });
 
-  test('62.11 the version is v4.7.0', () => {
-    assert(/const APP_VERSION = '4\.7\.0';/.test(src62) && /Vancomycin TDM v4\.7\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.7\.0</.test(src62), 'v4.7.0');
+  test('62.11 the version is v4.7.0 or its successor (v4.8.0)', () => {
+    assert(/const APP_VERSION = '4\.[78]\.0';/.test(src62) && /Vancomycin TDM v4\.[78]\.0</.test(src62) && /Clinical Pharmacist Tool · v4\.[78]\.0</.test(src62), 'v4.7.0 or v4.8.0');
+  });
+}
+
+// ════════════════════════════════════════════════════════════════════
+// SUITE 63 — v4.8.0 (D45): a session between the latest level and the dose (the user's HD audit, 2026-12-23).
+// Goti-HD has no term that removes drug during a session: its DIAL covariate lowers clearance by 30% and central
+// volume by 50% for the whole course (Goti 2018, Table 2). A pre-HD level followed by the session and then a
+// post-HD dose — the usual order — was sized from a curve that leaves the session almost where it entered it, so
+// the dose came out too small (the user's case: "no dose", where a 4 h session after a 16.0 mg/L level would leave
+// roughly 40% less). The answer now gives no dose for that order and says why; a level drawn after the session is
+// sized as before. Fictional patient and dates; the same doses, session lengths and level timing as the case audited.
+// ════════════════════════════════════════════════════════════════════
+{
+  console.log(`\n${'─'.repeat(60)}`);
+  console.log('  SUITE 63 — v4.8.0: a session the fit cannot see past (D45)');
+  console.log(`${'─'.repeat(60)}`);
+  const fn63 = (n) => { const f = sandbox[n]; if (typeof f !== 'function') throw new Error(`${n}() is missing`); return f; };
+  const k63 = (n) => vm.runInContext(n, sandbox);
+  const T0 = Date.UTC(2030, 2, 4, 18, 0) / 3600000, at = (h) => T0 + h;
+  const D63 = [{ mg: 1750, tinfH: 2, timeH: at(0) }, { mg: 750, tinfH: 1, timeH: at(24.5) }];
+  const S63 = [{ n: 1, startH: at(7.2), endH: at(10.2) }, { n: 2, startH: at(39), endH: at(43) }];
+  const S63b = S63.concat([{ n: 3, startH: at(87), endH: at(91) }]);
+  // Fitted the way runBayesian fits Goti-HD: the shipped population model, priors and MAP search. 67 M, 80 kg, 180 cm, SCr 9.2.
+  const fit63 = (levels, sessions, nowH) => {
+    const wt = sandbox.pickCrClWeight('auto', 80, sandbox.calcIBW('M', 180)).wt;
+    const crcl = Math.max(k63('CRCL_MODEL_FLOOR'), Math.min(k63('CRCL_MODEL_CAP'), sandbox.calcCrCl(67, 'M', 9.2, wt, 'goti')));
+    const pk = sandbox.gotiPopPK(crcl, 80, true);
+    const mf = sandbox.mapFit((a, b, c) => sandbox.burtonObj3D(a, b, c, pk.TVCL, pk.TVVc, pk.TVVp, D63, levels, null),
+      3, k63('OMEGA2_CL_GOTI'), k63('OMEGA2_VC_GOTI'), 400, k63('OMEGA2_VP_GOTI'));
+    const CL = pk.TVCL * Math.exp(mf.eta[0]), Vc = pk.TVVc * Math.exp(mf.eta[1]), Vp = pk.TVVp * Math.exp(mf.eta[2]);
+    return { model: 'goti', dial: true, CL_ind: CL, V_ind: Vc, CL_pop: pk.TVCL, tbw: 80,
+      goti: { Vc_ind: Vc, Vp_ind: Vp, Q: k63('Q_GOTI') }, doses: D63, levels, hdSessions: sessions, clSched: null, fitNowH: nowH };
+  };
+  const pre63 = [{ conc: 16.0, timeH: at(34.6) }];   // 4.4 h before session 2
+  const winOf = (r) => { const g = sandbox.gotiGraphParams(r).ind; return fn63('hdRedistributionWindowH')(g.k10, g.k12, g.k21); };
+
+  test('63.1 a pre-HD level, then the session, then the dose (one-time): the curve leaves the session above the level drawn before it, so no dose is sized', () => {
+    const r = fit63(pre63, S63, at(36.6));
+    const end = sandbox.predictFittedAt(r, S63[1].endH), entry = sandbox.predictFittedAt(r, S63[1].startH);
+    assert(end > pre63[0].conc, `the cause: the averaged curve reads ${end.toFixed(1)} at the end of session 2, above the 16.0 drawn before it`);
+    assert(entry - end < 0.1 * entry, `the averaged curve loses under 10% across a 4 h session (${entry.toFixed(1)} → ${end.toFixed(1)})`);
+    const rec = sandbox.hdViewFor(r, 48).rec;
+    assert(rec.oneTime && rec.kind === 'unsized', `was "${rec.kind}/${rec.reason}" (the defect: a hold read on that curve)`);
+    assert(rec.unseen && rec.unseen.n === 2 && rec.unseen.assumed === false, JSON.stringify(rec.unseen));
+    assert(Math.abs(rec.unseen.curveEnd - end) < 1e-9 && rec.unseen.level.conc === 16.0, 'the answer carries the curve at the session end and the level before it');
+    assert(rec.mg === 0 && rec.pre == null && rec.auc24 == null && rec.peak == null && rec.table.length === 0, 'no dose, no fitted pre-HD, no table');
+    assert(rec.waitH === Math.ceil(winOf(r)) && rec.waitH > 0, `a post-HD level waits out the fit's own redistribution window: ${rec.waitH} vs ${winOf(r)}`);
+  });
+
+  test('63.2 the same order with the schedule logged: the scheduled answer gives no dose either, and no repeats', () => {
+    const rec = sandbox.hdViewFor(fit63(pre63, S63b, at(36.6)), 48).rec;
+    assert(!rec.oneTime && rec.kind === 'unsized' && rec.unseen.n === 2 && rec.session === 2 && rec.sizing === 3, JSON.stringify({ k: rec.kind, u: rec.unseen, s: rec.session }));
+    assert(rec.mg === 0 && rec.pre == null && rec.repeat.length === 0, 'nothing read across session 2');
+  });
+
+  test('63.3 a level drawn after the session is sized as before (the one-time feature stays; D17)', () => {
+    const post = [{ conc: 11.0, timeH: at(53) }];   // 10 h after session 2 ends, past the redistribution window
+    const r = fit63(post, S63, at(53.5));
+    assert(post[0].timeH - S63[1].endH > winOf(r), 'drawn after redistribution');
+    const one = sandbox.hdViewFor(r, 48).rec;
+    assert(one.oneTime && one.kind !== 'unsized' && one.unseen == null && one.table.length > 0 && Number.isFinite(one.pre), JSON.stringify({ k: one.kind, u: one.unseen }));
+    // The scheduled answer follows the NEXT session, so a level from after an earlier session still has one between it
+    // and the dose (that is 63.2's case). It reads cleanly only for a level drawn after the session the dose follows,
+    // inside the post-session dose window (HD_POSTSESSION_DOSE_WINDOW_H) — here 5 h after session 2 ends.
+    const r5 = fit63([{ conc: 11.0, timeH: at(48) }], S63b.concat([{ n: 4, startH: at(135), endH: at(139) }]), at(48.5));
+    const sch = sandbox.hdViewFor(r5, 48).rec;
+    assert(!sch.oneTime && sch.session === 2 && sch.kind !== 'unsized' && sch.unseen == null && Number.isFinite(sch.pre), JSON.stringify({ k: sch.kind, s: sch.session, n: sch.need }));
+    const late = sandbox.hdViewFor(Object.assign({}, r, { hdSessions: S63b.concat([{ n: 4, startH: at(135), endH: at(139) }]) }), 48).rec;
+    assert(late.kind === 'unsized' && late.session === 3 && late.unseen.n === 3, 'a level 10 h after session 2: the dose follows session 3, which lies after the level');
+  });
+
+  test('63.4 hdSessionAfterLevel: the latest session that ends after the newest level and by the read time; a level during a session counts; an assumed session counts', () => {
+    const f = fn63('hdSessionAfterLevel');
+    const r = (levels) => ({ levels, hdSessions: S63 });
+    assert(f(r([{ conc: 16, timeH: at(34.6) }]), at(43)).n === 2, 'pre-HD level, read at the end of session 2');
+    assert(f(r([{ conc: 16, timeH: at(34.6) }]), at(42.9)) === null, 'session 2 not yet over by the read time');
+    assert(f(r([{ conc: 16, timeH: at(40) }]), at(43)).n === 2, 'a level drawn during the session');
+    assert(f(r([{ conc: 16, timeH: at(43) }]), at(50)) === null, 'a level at the session end is after it');
+    assert(f(r([{ conc: 16, timeH: at(5) }]), at(44)).n === 2, 'two sessions between: the later one');
+    assert(f(r([{ conc: 9, timeH: at(5) }, { conc: 16, timeH: at(34.6) }]), at(44)).n === 2, 'the newest level decides');
+    const assumed = { startH: at(80), endH: at(84) };
+    const a = f({ levels: [{ conc: 16, timeH: at(53) }], hdSessions: S63 }, at(84), assumed);
+    assert(a && a.assumed === true && a.n == null && a.endH === at(84), JSON.stringify(a));
+    assert(f({ levels: [], hdSessions: S63 }, at(84)) === null && f({ levels: pre63, hdSessions: [] }, at(84)) === null, 'nothing to read past');
+  });
+
+  test('63.5 a pre-HD level above 20 keeps the user\'s rule — no dose, recheck (D17) — without reading the curve across the session', () => {
+    const rec = sandbox.hdViewFor(fit63([{ conc: 22.0, timeH: at(34.6) }], S63, at(36.6)), 48).rec;
+    assert(rec.kind === 'hold' && rec.reason === 'pre-above' && rec.preAbove.n === 2, JSON.stringify({ k: rec.kind, r: rec.reason }));
+    assert(rec.unseen && rec.unseen.n === 2 && rec.pre == null && rec.table.length === 0, 'the fitted line and the table read across session 2, so neither is shown');
+    const html = fn63('hdNextDoseHTML')(rec, false, at(36.6), false);
+    assert(/above 15–20 mg\/L/.test(html) && /Recheck the level before the next session/.test(html), 'the rule is still said');
+    assert(!/fitted level if the next HD starts/.test(html) && !/<table/.test(html), 'no fitted number across the session');
+  });
+
+  test('63.6 the one-time answer says why it gives no dose and what to do instead, in words a pharmacist reads', () => {
+    const r = fit63(pre63, S63, at(36.6)), rec = sandbox.hdViewFor(r, 48).rec;
+    const html = fn63('hdNextDoseHTML')(rec, false, at(36.6), false);
+    assert(/Dose not sized/.test(html) && /session 2/.test(html), 'the heading names the problem');
+    assert(/removes no drug during a session/.test(html), 'the cause');
+    assert(new RegExp(`reads ${rec.unseen.curveEnd.toFixed(1)} mg/L at the end of session 2`).test(html) && /16\.0 mg\/L/.test(html), 'the two numbers that show it');
+    assert(/Size the dose after session 2 from the pre-HD level/.test(html) && /Rybak 2020 Rec 14/.test(html), 'the level-based route');
+    assert(new RegExp(`at least ${rec.waitH} h after session 2 ends`).test(html), 'the post-HD level route, timed by the fit');
+    assert(/Rec 13/.test(html) && /750 mg/.test(html) && /500 mg/.test(html), 'Rybak 2020 Rec 13 maintenance for 80 kg, both dialysers, as a reference');
+    assert(!/<table/.test(html) && !/No dose after session/.test(html) && !/Sized for a pre-HD level/.test(html), 'no pick and no table');
+  });
+
+  test('63.7 the scheduled answer says the same, and a pre-HD level above 20 still leads as a caution', () => {
+    const h1 = fn63('hdNextDoseHTML')(sandbox.hdViewFor(fit63(pre63, S63b, at(36.6)), 48).rec, false, at(36.6), false);
+    assert(/Dose not sized/.test(h1) && /removes no drug during a session/.test(h1) && !/IV <span class="vx-freq">after HD/.test(h1) && !/No dose after session/.test(h1), 'no pick');
+    const h2 = fn63('hdNextDoseHTML')(sandbox.hdViewFor(fit63([{ conc: 22.0, timeH: at(34.6) }], S63b, at(36.6)), 48).rec, false, at(36.6), false);
+    assert(/Pre-HD level above 20/.test(h2) && /Dose not sized/.test(h2), 'the caution, then the reason');
+  });
+
+  test('63.8 the Pre-HD read-out is withheld when a session lies between the newest level and the next session', () => {
+    const across = fn63('hdSessionSummary')(fit63([{ conc: 30, timeH: at(5) }], S63, at(20)), at(20));
+    assert(across.next.n === 2 && across.nextPre == null && across.nextPreUnseen && across.nextPreUnseen.n === 1, JSON.stringify({ p: across.nextPre, u: across.nextPreUnseen }));
+    const direct = fn63('hdSessionSummary')(fit63(pre63, S63, at(36.6)), at(36.6));
+    assert(direct.next.n === 2 && Number.isFinite(direct.nextPre) && direct.nextPreUnseen == null, 'a level before the next session reads it as before');
+  });
+
+  test('63.10 a planned dose entered after the session is still shown, not replaced, and its pre-HD level is said to be unreadable', () => {
+    const D = D63.concat([{ mg: 500, tinfH: 1, timeH: at(43.5) }]);
+    for (const S of [S63, S63b]) {
+      const r = Object.assign(fit63(pre63, S, at(36.6)), { doses: D });
+      const rec = sandbox.hdViewFor(r, 48).rec;
+      assert(rec.kind === 'planned' && rec.pre == null && rec.unseen.n === 2 && rec.plannedInWindow.length === 1, JSON.stringify({ k: rec.kind, p: rec.pre }));
+      const html = fn63('hdNextDoseHTML')(rec, false, at(36.6), false);
+      assert(/Planned: 500 mg/.test(html) && /pre-HD level is not read: session 2 follows the latest level \(16\.0 mg\/L\)/.test(html), html.slice(0, 600));
+    }
+  });
+
+  test('63.11 the version is v4.8.0', () => {
+    const src = fs.readFileSync(htmlPath, 'utf8');
+    assert(/const APP_VERSION = '4\.8\.0';/.test(src) && /Vancomycin TDM v4\.8\.0</.test(src) && /Clinical Pharmacist Tool · v4\.8\.0</.test(src), 'v4.8.0');
+  });
+
+  test('63.9 the scheduled answer\'s repeats say that later sessions remove nothing in the model', () => {
+    const S = S63b.concat([{ n: 4, startH: at(135), endH: at(139) }, { n: 5, startH: at(183), endH: at(187) }]);
+    const rec = sandbox.hdViewFor(fit63([{ conc: 11.0, timeH: at(48) }], S, at(48.5)), 48).rec;
+    assert(rec.kind !== 'unsized' && rec.repeat.length > 0, JSON.stringify({ k: rec.kind, n: rec.repeat.length }));
+    const html = fn63('hdNextDoseHTML')(rec, false, at(48.5), false);
+    assert(/remove no drug in the model; measured pre-HD levels will run lower/.test(html), 'the caveat sits with the repeats');
   });
 }
 
@@ -14228,7 +14375,7 @@ section('BONUS · aucUncertaintyText() — model-aware dynamic labels');
 // SUMMARY
 // ════════════════════════════════════════════════════════════════════
 console.log(`\n${'═'.repeat(60)}`);
-const EXPECTED_TOTAL = 884;   // bump with every added or removed unit test (v4.7.0: + 62.1-62.20; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
+const EXPECTED_TOTAL = 895;   // bump with every added or removed unit test (v4.8.0: + 63.1-63.11; v4.7.0: + 62.1-62.20; v4.6.0: + 61.1-61.7; v4.5.0: + 60.1-60.14; v4.4.0: + 59.1-59.10; v4.3.1: + 58.1-58.5; v4.3.0: + 57.1-57.12; v4.2.0: + 56.1-56.13; v4.1.0: + 55.1-55.14; v4.0.0: + 54.1-54.11; v3.23.0: + 53.1-53.10; v3.22.0: + 52.1-52.6; v3.21.0: + 51.1-51.8; v3.20.0: + 50.1-50.9; v3.19.0: + 49.1-49.7; v3.15.0: 554 + 45.1 + 45.2 + 45.3 + 45.4a-e + 45.5-45.62 + D27 redraw; v3.16.0: + 46.1-46.91, + 46.92-46.98 the final review's fix wave; v3.16.1: + 46.99; v3.17.0: + 47.1-47.8; v3.18.0: + 48.1-48.9; v3.18.1: + 48.10)
 console.log('  PHASE 2D VALIDATION SUMMARY');
 console.log(`${'─'.repeat(60)}`);
 console.log(`  Passed : ${pass}`);

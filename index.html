@@ -2949,7 +2949,7 @@
 
 <div class="print-header">
   <div class="ph-brand">AinaDara</div>
-  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.7.0</div>
+  <div class="ph-tag">Vancomycin TDM Report · Clinical Pharmacist Tool · v4.8.0</div>
   <div class="ph-meta" id="print-meta">Generated —</div>
 </div>
 
@@ -2980,7 +2980,7 @@
     <button class="module-tab active" type="button" aria-label="Trough-Based" aria-pressed="true" data-onclick="k1">Trough<span class="mt-more">-Based</span></button>
     <button class="module-tab" type="button" aria-label="AUC Precision" aria-pressed="false" data-onclick="k2">AUC<span class="mt-more"> Precision</span></button>
   </nav>
-  <div class="header-tag">Vancomycin TDM v4.7.0</div>
+  <div class="header-tag">Vancomycin TDM v4.8.0</div>
   <button class="theme-toggle" type="button" data-onclick="k4" aria-label="Switch between light and dark" title="Light / dark">
     <svg class="theme-icon-light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4.5"/>
@@ -4527,7 +4527,7 @@
 // behaviour or a new feature, patch for fixes and wording, major for an engine or
 // model overhaul. The static header and print-header markup carry the same string
 // (SUITE 36). History: README "Version history".
-const APP_VERSION = '4.7.0';
+const APP_VERSION = '4.8.0';
 
 // The disclaimer for print (v3.14.0, UI report I4): the footer of every printed report (Trough and
 // Peritoneal dialysis, AUC and Haemodialysis, the empty report) reads it. The two on-screen
@@ -11334,13 +11334,15 @@ function hdSessionSummary(r, nowH) {
     return { conc: l.conc, timeH: l.timeH, timing: t, text: hdTimingText(t), caution: t.kind === 'during' || t.kind === 'post', inRange };
   });
   const next = sessions.find(x => x.startH > nowH) || null;
-  const nextPre = next ? predictFittedAt(r, next.startH) : null;
+  // D45: not read when a session lies between the newest level and the next one (the curve carries what it removed).
+  const nextPreUnseen = next ? hdSessionAfterLevel(r, next.startH) : null;
+  const nextPre = next && !nextPreUnseen ? predictFittedAt(r, next.startH) : null;
   // What the reading assumes: only the doses entered. Planned (future) dose rows
   // before the session are counted, so the line can say which case it is.
   const plannedBefore = next ? (r.doses || []).filter(d => d.timeH > nowH && d.timeH < next.startH).length : 0;
   return {
     sessions, windowH: win, levels, next, plannedBefore,
-    nextPre, nextPreInRange: nextPre == null ? null : nextPre >= HD_PREDIALYSIS_MIN && nextPre <= HD_PREDIALYSIS_MAX,
+    nextPre, nextPreUnseen, nextPreInRange: nextPre == null ? null : nextPre >= HD_PREDIALYSIS_MIN && nextPre <= HD_PREDIALYSIS_MAX,
     modelIsHD: r.model === 'goti' && !!r.dial,
     // A dose started during a session (D16): 20–40% of an intradialytic dose is
     // removed by the simultaneous dialysis (Rybak 2020, AJHP 77:835); the
@@ -11491,6 +11493,34 @@ function hdUpcomingSessions(r, nowH) {
   return (r.hdSessions || []).slice().sort((a, b) => a.startH - b.startH)
     .filter(x => x.endH > nowH || (x.endH > nowH - HD_POSTSESSION_DOSE_WINDOW_H && !dosedAfter(x)));
 }
+// v4.8.0 (D45, the user's HD audit 2026-12-23): a session the fit cannot see past. Goti-HD has no term that removes drug
+// during a session — its DIAL covariate lowers clearance ×0.7 and central volume ×0.5 for the whole course (Goti 2018,
+// Table 2) — so after a session that ends after the newest level, the curve still carries what the session removed.
+// The usual order (a pre-HD level, the session, then a post-HD dose) is exactly that, and a dose sized on it comes out
+// too small. Returns the latest session ending after the newest level and by tH ({ n, startH, endH, assumed }), or
+// null. A level drawn during a session counts (the session goes on after it); one drawn at its end does not. extra: an
+// assumed session (one-time answer, D19) the dose follows. Pure.
+function hdSessionAfterLevel(r, tH, extra) {
+  const lv = (r.levels || []).reduce((a, l) => (!a || l.timeH > a.timeH ? l : a), null);
+  if (!lv) return null;
+  const all = (r.hdSessions || []).map(x => ({ n: x.n, startH: x.startH, endH: x.endH, assumed: false }))
+    .concat(extra ? [{ n: null, startH: extra.startH, endH: extra.endH, assumed: true }] : []);
+  const hit = all.filter(x => x.endH > lv.timeH + 1e-9 && x.endH <= tH + 1e-9).sort((a, b) => a.endH - b.endH).pop();
+  return hit ? Object.assign(hit, { level: { conc: lv.conc, timeH: lv.timeH } }) : null;
+}
+// What an answer that gives no dose for that reason carries (D45): the curve at the session's end (the number that shows
+// the cause), how long a post-HD level should wait (the fit's own redistribution window, as the "post" label uses), and
+// Rybak 2020 Rec 13's after-HD maintenance for this weight as a reference (hdEmpiricDoses; both dialysers).
+function hdUnseenDetail(r, unseen) {
+  const g = gotiGraphParams(r).ind;
+  const ref = hdEmpiricDoses(r.tbw);
+  const row = (perm) => ref ? ref.find(x => x.timing === 'after' && x.perm === perm) : null;
+  return {
+    unseen: Object.assign(unseen, { curveEnd: predictFittedAt(r, unseen.endH) }),
+    waitH: g ? Math.ceil(hdRedistributionWindowH(g.k10, g.k12, g.k21)) : 0,
+    ref13: ref ? { kg: r.tbw, high: row('high'), low: row('low') } : null,
+  };
+}
 // One rule for both HD answers (D17): 0 and every 250 mg step to the per-dose
 // ceiling, each given at doseAtH, read on the fitted curve at readAtH.
 function hdPickDose(r, doseAtH, readAtH) {
@@ -11532,7 +11562,11 @@ function hdNextDose(r, nowH) {
   const plannedInWindow = r.doses.filter(d => d.timeH >= Math.min(first.startH, doseAtH) && d.timeH < sizing.startH && d.timeH > nowH - 1e-9);
   const pa = hdPreAboveLevel(r, nowH);
   const base = { doseAtH, session: first.n, sizing: sizing.n, plannedCount: future.length, plannedInWindow,
-    preAbove: pa && pa.n === first.n ? pa : null };   // a caution only: the scheduled answer stays predictive (the user's decision)
+    preAbove: pa && pa.n === first.n ? pa : null, unseen: null };   // a caution only: the scheduled answer stays predictive (the user's decision)
+  // D45: a session between the newest level and the dose — no dose is sized on the averaged curve.
+  const unseen = hdSessionAfterLevel(r, doseAtH);
+  if (unseen) return Object.assign(base, hdUnseenDetail(r, unseen), { kind: plannedInWindow.length ? 'planned' : 'unsized',
+    reason: plannedInWindow.length ? '' : 'unseen', mg: 0, tinfH: 0, pre: null, auc24: null, peak: null, repeat: [] });
   if (plannedInWindow.length) {
     const pre = predictFittedAt(r, sizing.startH);
     return Object.assign(base, { kind: 'planned', mg: 0, tinfH: 0, pre, auc24: fittedAUC(r, sizing.startH - 24, sizing.startH), peak: null, repeat: [] });
@@ -11626,7 +11660,16 @@ function hdOneTimeDose(r, nowH, gapH, giveAtH) {
   const base = { oneTime: true, doseAtH, after: follow ? follow.n : null, gapH: gap, readAtH,
     plannedCount: future.length, plannedInWindow, missed, preAbove,
     anchorN: anchor ? anchor.n : null, nextHs, gapAvail, anchorStale, assumedAfter,
-    giveAtH: giveOk ? doseAtH : null, giveClamped, earliestH: earliest };
+    giveAtH: giveOk ? doseAtH : null, giveClamped, earliestH: earliest, unseen: null };
+  // D45: a session (logged, or the assumed one the dose follows) between the newest level and the dose. The user's
+  // pre-HD-above-20 rule still decides first (a level, not the curve); nothing is read across the session.
+  const unseen = hdSessionAfterLevel(r, doseAtH, assumedAfter);
+  if (unseen) {
+    const det = hdUnseenDetail(r, unseen);
+    const kind = plannedInWindow.length ? { kind: 'planned', reason: '' }
+      : preAbove ? { kind: 'hold', reason: 'pre-above' } : { kind: 'unsized', reason: 'unseen' };
+    return Object.assign(base, det, kind, { mg: 0, tinfH: 0, pre: null, auc24: null, peak: null, table: [] });
+  }
   if (plannedInWindow.length) {
     return Object.assign(base, { kind: 'planned', reason: '', mg: 0, tinfH: 0, pre: predictFittedAt(r, readAtH),
       auc24: fittedAUC(r, readAtH - 24, readAtH), peak: null, table: [] });
@@ -12439,6 +12482,25 @@ function addHdSchedule() {
   if (msg) msg.textContent = `Added ${dates.length} session${dates.length === 1 ? '' : 's'}.`;
   scheduleCourseReadback();
 }
+// D45: the answer when a session lies between the newest level and the dose (hdSessionAfterLevel). No dose, the
+// reason in the two numbers that show it, and the two ways on: dose from the pre-HD level by protocol (Rybak 2020
+// Rec 14), or a level drawn after the session, which the fit can then start from.
+function hdUnseenName(u) { return u.n != null ? `session ${u.n}` : 'the assumed session'; }
+function hdPlannedUnreadText(rec) {
+  return `The planned dose's pre-HD level is not read: ${hdUnseenName(rec.unseen)} follows the latest level (${rec.unseen.level.conc.toFixed(1)} mg/L), and Goti-HD removes no drug during a session (D45).`;
+}
+function hdUnsizedHTML(rec) {
+  const u = rec.unseen, name = hdUnseenName(u);
+  const range = `${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX}`;
+  const theLevel = u.level.timeH <= u.startH + 1e-9 ? 'the pre-HD level' : 'a pre-HD level';
+  const r13 = rec.ref13 && rec.ref13.high && rec.ref13.low
+    ? `<p class="vx-delta">For reference, Rybak 2020 Rec 13's maintenance after HD for ${rec.ref13.kg.toFixed(0)} kg: ${fmtDose(rec.ref13.high.md[0])} with a high-permeability dialyser (${rec.ref13.high.mdPerKg[0]} mg/kg), ${fmtDose(rec.ref13.low.md[0])} with a low-permeability one (${rec.ref13.low.mdPerKg[0]} mg/kg). These are doses before levels, not sized from this one.</p>` : '';
+  return `
+      <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Dose not sized: ${name} follows the latest level</h3>
+      <p class="vx-hold">The latest level, <strong>${u.level.conc.toFixed(1)} mg/L</strong> at ${fmtClock(u.level.timeH)}, was drawn before ${name} ended. Goti-HD removes no drug during a session (it lowers clearance across the whole course instead, Goti 2018), so its curve reads ${u.curveEnd.toFixed(1)} mg/L at the end of ${name}. A dose sized on that curve would be too small.</p>
+      <p class="vx-sub">Size the dose after ${name} from ${theLevel} by your protocol (Rybak 2020 Rec 14: pre-HD ${range} mg/L). Or draw a level at least ${rec.waitH} h after ${name} ends, once drug has returned from the tissues, and re-run: the fit then starts after the session.</p>
+      ${r13}`;
+}
 // The HD verdict (D16): a dose after the next session, a hold, the planned dose
 // read, or what is missing. derated: the fit is Low/Very low confidence.
 function hdNextDoseHTML(rec, derated, nowH, print) {
@@ -12453,6 +12515,7 @@ function hdNextDoseHTML(rec, derated, nowH, print) {
     <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Add the next sessions</h3>
     <p class="vx-hold">A post-HD dose is sized at the session after the one it follows, so it needs two upcoming
       sessions; ${rec.planned ? 'one is upcoming' : 'none are upcoming'}. Add them under Haemodialysis sessions — the schedule generator adds a week in one step.</p>`;
+  if (rec.kind === 'unsized') return hdUnsizedHTML(rec) + basis;
   const range = `${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX}`;
   const where = (pre) => pre < HD_PREDIALYSIS_MIN ? `below ${range}` : pre > HD_PREDIALYSIS_MAX ? `above ${range}` : `within ${range}`;
   const k = rec.plannedCount, ks = `${k} planned dose${k === 1 ? '' : 's'}`;
@@ -12461,7 +12524,7 @@ function hdNextDoseHTML(rec, derated, nowH, print) {
     <div class="rec-box vx-rec${derated ? ' rec-derated' : ''}">
       <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Planned: ${rec.plannedInWindow.map(d => fmtDose(d.mg)).join(' + ')} after HD</h3>
       <p class="vx-inf">${rec.plannedInWindow.map(d => `${fmtDose(d.mg)} at ${fmtClock(d.timeH)}`).join(' · ')}${prov}</p>
-      <p class="vx-sub">With the ${ks} entered, the fitted pre-HD level at session ${rec.sizing} is <strong>${rec.pre.toFixed(1)} mg/L</strong> — ${where(rec.pre)} mg/L.</p>
+      <p class="vx-sub">${rec.pre != null ? `With the ${ks} entered, the fitted pre-HD level at session ${rec.sizing} is <strong>${rec.pre.toFixed(1)} mg/L</strong> — ${where(rec.pre)} mg/L.` : hdPlannedUnreadText(rec)}</p>
       <p class="vx-delta">Edit the planned dose row to test another dose.</p>
     </div>` + basis;
   if (rec.kind === 'hold') {
@@ -12480,7 +12543,7 @@ function hdNextDoseHTML(rec, derated, nowH, print) {
         ${rec.kind === 'closest' ? `— no ${MATRIX_DOSE_STEP} mg step up to ${DOSE_MAX_PER_DOSE_MG} mg lands in ${range}` : `· within ${range} mg/L`}</p>
       <p class="vx-sub"><span class="vx-k">AUC₂₄</span> ${rec.auc24.toFixed(0)} mg·h/L <span class="vx-muted">over the 24 h before it</span>
         <span class="vx-nb"><span class="vx-k">Peak</span> ${rec.peak.toFixed(1)} mg/L</span></p>
-      ${rec.repeat.length ? `<p class="vx-delta">Repeated after each planned session: ${rec.repeat.map(x => `pre-HD ${x.n} ${x.pre.toFixed(1)}`).join(' · ')} mg/L</p>` : ''}
+      ${rec.repeat.length ? `<p class="vx-delta">Repeated after each planned session: ${rec.repeat.map(x => `pre-HD ${x.n} ${x.pre.toFixed(1)}`).join(' · ')} mg/L. The sessions between remove no drug in the model; measured pre-HD levels will run lower (D45).</p>` : ''}
       ${k ? `<p class="vx-delta">Includes the ${ks} already entered.</p>` : ''}
     </div>` + basis;
 }
@@ -12532,19 +12595,20 @@ function hdOneTimeHTML(rec, derated, nowH, print) {
         const inR = c >= HD_PREDIALYSIS_MIN && c <= HD_PREDIALYSIS_MAX;
         return `<td>${c.toFixed(1)}${inR ? `<span class="hd-in">${ICON.check}<span class="sr-only"> within ${range}</span></span>` : ''}</td>`;
       }).join('')}</tr>`).join('')}</tbody></table>` : '';
+  if (rec.kind === 'unsized') return missed + hdUnsizedHTML(rec) + giveRowSet + basis;
   if (rec.kind === 'planned') return missed + `
     <div class="rec-box vx-rec${derated ? ' rec-derated' : ''}">
       <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">Planned: ${rec.plannedInWindow.map(d => fmtDose(d.mg)).join(' + ')}</h3>
       <p class="vx-inf"><strong>One-time</strong> · ${rec.plannedInWindow.map(d => `${fmtDose(d.mg)} at ${fmtClock(d.timeH)}`).join(' · ')}${prov}</p>
-      <p class="vx-sub">With the ${ks} entered, the fitted level if the next HD starts ${nextAt} is <strong>${rec.pre.toFixed(1)} mg/L</strong> — ${where(rec.pre)} mg/L.</p>
+      <p class="vx-sub">${rec.pre != null ? `With the ${ks} entered, the fitted level if the next HD starts ${nextAt} is <strong>${rec.pre.toFixed(1)} mg/L</strong> — ${where(rec.pre)} mg/L.` : hdPlannedUnreadText(rec)}</p>
       ${gapRow}${stale}
       <p class="vx-delta">Edit the planned dose row to test another dose.</p>${giveRowSet}
     </div>` + caution + basis;
   if (rec.kind === 'hold' && rec.reason === 'pre-above') return missed + `
       <h3 class="vx-regimen vx-regimen-hd" id="vx-regimen">${rec.after != null ? `No dose after session ${rec.after}` : 'No dose now'}</h3>
       <p class="vx-hold">The pre-HD level before session ${rec.preAbove.n} was <strong>${rec.preAbove.conc.toFixed(1)} mg/L</strong>, above ${range} mg/L (Rybak 2020 Rec 14). Recheck the level before the next session.</p>
-      <p class="vx-sub">With no dose, the fitted level if the next HD starts ${nextAt} is ${rec.pre.toFixed(1)} mg/L.</p>
-      ${gapRow}${giveRowSet}${stale}` + table + caution + basis;
+      ${rec.pre != null ? `<p class="vx-sub">With no dose, the fitted level if the next HD starts ${nextAt} is ${rec.pre.toFixed(1)} mg/L.</p>
+      ${gapRow}` : ''}${giveRowSet}${stale}` + table + (rec.pre != null ? caution : '') + basis;
   if (rec.kind === 'hold') {
     const lead = k ? `With the ${ks} entered and no further dose, the` : 'Without a dose, the';
     const tail = rec.reason === 'overshoot'
@@ -18916,13 +18980,19 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
     lowConfSpan = '';
     const otWhen = hdRec.after != null ? `after session ${hdRec.after}` : hdRec.assumedAfter ? 'after the assumed session'
       : hdRec.giveAtH != null && hdRec.doseAtH > hdRec.earliestH + 1e-9 ? `at ${fmtClock(hdRec.doseAtH)}` : 'now';
-    hdSentence = hdRec.oneTime
-      ? (hdRec.kind === 'planned' ? `Planned dose, one-time: fitted ${hdRec.pre.toFixed(1)} mg/L if the next HD starts ${fmtClock(hdRec.readAtH)}.`
+    const unseenSentence = hdRec.kind === 'unsized'
+      ? `Dose not sized: ${hdUnseenName(hdRec.unseen)} follows the latest level (${hdRec.unseen.level.conc.toFixed(1)} mg/L), and Goti-HD removes no drug during a session. Size it from the pre-HD level by protocol, or draw a level at least ${hdRec.waitH} h after the session and re-run.`
+      : '';
+    hdSentence = unseenSentence ? unseenSentence + (hdRec.missed ? ` No dose entered after session ${hdRec.missed.n}.` : '')
+      : hdRec.oneTime
+      ? (hdRec.kind === 'planned' && hdRec.pre == null ? `Planned dose, one-time: ${hdPlannedUnreadText(hdRec)}`
+        : hdRec.kind === 'planned' ? `Planned dose, one-time: fitted ${hdRec.pre.toFixed(1)} mg/L if the next HD starts ${fmtClock(hdRec.readAtH)}.`
         : hdRec.kind === 'hold' && hdRec.preAbove ? `No dose ${otWhen}: the pre-HD level before session ${hdRec.preAbove.n} was ${hdRec.preAbove.conc.toFixed(1)} mg/L, above ${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX}; recheck before the next session.`
         : hdRec.kind === 'hold' ? `No dose ${otWhen}: fitted ${hdRec.pre.toFixed(1)} mg/L if the next HD starts ${fmtClock(hdRec.readAtH)}.`
         : `${fmtDose(hdRec.mg)} IV ${otWhen}, one-time: fitted ${hdRec.pre.toFixed(1)} mg/L if the next HD starts ${fmtClock(hdRec.readAtH)}.`)
         + (hdRec.missed ? ` No dose entered after session ${hdRec.missed.n}.` : '')
       : hdRec.need ? 'A post-HD dose needs the next two upcoming sessions.'
+      : hdRec.kind === 'planned' && hdRec.pre == null ? `Planned dose after session ${hdRec.session}: ${hdPlannedUnreadText(hdRec)}`
       : hdRec.kind === 'planned' ? `Planned dose after session ${hdRec.session}: fitted pre-HD ${hdRec.pre.toFixed(1)} mg/L at session ${hdRec.sizing}.`
       : hdRec.kind === 'hold' ? `No dose after session ${hdRec.session}: the fitted pre-HD level at session ${hdRec.sizing} is ${hdRec.pre.toFixed(1)} mg/L.`
       : `${fmtDose(hdRec.mg)} IV after session ${hdRec.session}: fitted pre-HD ${hdRec.pre.toFixed(1)} mg/L at session ${hdRec.sizing}, AUC₂₄ ${hdRec.auc24.toFixed(0)} over the 24 h before it.`;
@@ -18950,7 +19020,10 @@ function renderBayesianResults(r, divergeMsg, levelWarnings, mic, p2c) {
   const alertsBlock = answerAlertsHTML(alertList);
   // The fitted curve read at the start of the next planned session (D15). It
   // includes any planned dose rows, so a post-HD dose can be tried by hand.
-  const hdBlock = !hd ? '' : hd.next
+  const hdBlock = !hd ? '' : hd.next && hd.nextPreUnseen
+    ? `<p class="vx-next vx-hd"><span class="vx-k">Pre-HD</span> Session ${hd.next.n}, ${fmtClock(hd.next.startH)}:
+        not read. ${hdUnseenName(hd.nextPreUnseen).replace(/^s/, 'S')} lies between the latest level and it, and the averaged model removes no drug during a session (D45).</p>`
+    : hd.next
     ? `<p class="vx-next vx-hd"><span class="vx-k">Pre-HD</span> Session ${hd.next.n}, ${fmtClock(hd.next.startH)}:
         fitted <strong>${hd.nextPre.toFixed(1)} mg/L</strong> ${hd.plannedBefore ? `with the ${hd.plannedBefore} planned dose${hd.plannedBefore === 1 ? '' : 's'} entered` : 'if no further dose is given'},
         ${hd.nextPreInRange ? 'within' : hd.nextPre < HD_PREDIALYSIS_MIN ? 'below' : 'above'}
@@ -21375,7 +21448,9 @@ function _buildPrintReport() {
         for (const l of hd.levels) html += `<tr><td class="pr-val">${l.conc.toFixed(1)} mg/L</td><td class="pr-val">${fmtClock(l.timeH)}</td><td>${escHtml(l.text)}${l.caution ? ' — timing the model cannot see' : ''}</td></tr>`;
         html += '</tbody></table>';
       }
-      html += `<div class="pr-caption">${hd.next
+      html += `<div class="pr-caption">${hd.next && hd.nextPreUnseen
+        ? `Pre-HD, session ${hd.next.n} (${fmtClock(hd.next.startH)}): not read; ${hdUnseenName(hd.nextPreUnseen)} lies between the latest level and it, and the averaged model removes no drug during a session. `
+        : hd.next
         ? `Pre-HD, session ${hd.next.n} (${fmtClock(hd.next.startH)}): fitted ${hd.nextPre.toFixed(1)} mg/L ${hd.plannedBefore ? `with the ${hd.plannedBefore} planned dose${hd.plannedBefore === 1 ? '' : 's'} entered` : 'if no further dose is given'}, against a pre-dialysis range of ${HD_PREDIALYSIS_MIN}–${HD_PREDIALYSIS_MAX} mg/L. `
         : ''}The sessions do not enter the fit${hd.modelIsHD ? ': Goti-HD averages dialysis over the whole course' : ''}; levels are fitted as measured.</div>`;
       html += '</div>';

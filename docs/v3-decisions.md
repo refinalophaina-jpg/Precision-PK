@@ -5118,3 +5118,81 @@ Parity against `1e7bf35` is still 0. U30 adds 62.20, mutant R19-30 and one brows
 **Gates on the final tree:** phase2d 884/884 (also `TZ=Pacific/Auckland`), phase3 21/21, phase4 49/49, syntax OK, browser flows
 353/353 with 0 console problems, engine parity 0 against `1e7bf35`, mutation 391/391.
 
+
+## D45 — No dose sized across a session the fit cannot see past (2026-12-23, v4.8.0)
+
+Not clinically validated. Minor: a clinical answer changes (an HD dose that used to be sized now is not). **The fits do
+not move** (engine parity 0 against `1186894`, 225 calls).
+
+### The request
+
+The user's HD audit (2026-12-23) brought a case: Goti-HD, anuric (CrCl ~9), 1,750 mg then 750 mg, a pre-HD level of
+16.0 mg/L drawn ~4 h before a 4 h session, one session logged ahead. The calculator said **no dose after session 2**, with
+pre-HD predictions of 18.2 / 16.6 / 15.1 mg/L at 24 / 48 / 72 h. The user: "with the level being 16 after receiving 750 mg
+vanc and now getting dialysis for 4 hrs, it would be around 9.6 and will need supplementation". They asked for the fix
+proposed that day — stop presenting "no dose" as a firm pick when the prediction cannot be trusted — with their case as a test.
+
+### What was found
+
+- **The arithmetic is right.** An independent RK4 integration of the two-compartment equations reproduces every figure on
+  the screen (18.15 / 16.56 / 15.11, and each dose row) to 0.01 mg/L. The 181.5 h half-life is the fit's true terminal
+  (β) half-life; t½ by CL/(Vc+Vp) is 179 h.
+- **The fit-vs-measured gap is not the cause.** The curve reads 20.8 where 16.0 was measured, but that is −0.83 SD on
+  Goti's own residual error (22.7% + 3.4 mg/L): "Close agreement" in `FIT_BANDS`. The flag first proposed would not fire.
+- **The cause is structural.** Goti 2018 has no term that removes drug during a session. Its DIAL covariate multiplies
+  clearance by 0.7 and central volume by 0.5 for the whole course (Table 2). On the case's fit the curve loses 2% across the
+  4 h session (20.1 → 19.7). A session commonly removes far more (Rybak 2020's text: 20–40% of an intradialytic dose; the
+  user's estimate was 40%). So whenever a session lies **between the newest level and the dose**, the curve the dose is
+  sized on overstates what is left, and the dose comes out too small. That is the usual order: a pre-HD level, the
+  session, a post-HD dose.
+- **D16 missed this.** It rejected intradialytic dosing because "the averaged model cannot see the dialyser's removal",
+  but did not see that the same blindness covers the session between a pre-HD level and the post-HD dose. No earlier
+  ruling accepted it.
+
+### Built
+
+- `hdSessionAfterLevel(r, tH, extra)`: the latest session ending after the newest level and by `tH`. A level drawn during
+  a session counts; one at its end does not. `extra` is the assumed session a one-time dose follows (D19).
+- **One-time and scheduled answers:** with such a session before the dose, the kind is `unsized`: no dose, no fitted pre-HD
+  level, no 24/48/72 h table, no repeats. The answer names the session, gives the latest level and the curve at the
+  session's end (the two numbers that show the cause), and gives two ways on: size the dose from the pre-HD level by
+  protocol (Rybak 2020 Rec 14, 15–20 mg/L), or draw a level at least `waitH` h after the session (the fit's own
+  redistribution window, as the "post" label uses) and re-run. Rybak 2020 Rec 13's after-HD maintenance for the weight,
+  both dialysers, is shown as a reference, labelled as a dose before levels.
+- **Order kept from D17:** a planned dose row in the window is still read, not replaced, but its pre-HD level is said to be
+  unreadable; then the user's pre-HD-above-20 hold (a level, not the curve), now without the fitted line or the table; then
+  `unsized`.
+- **The Pre-HD read-out** (screen and print) is withheld when a session lies between the newest level and the next session.
+- **Repeats** in an anchored scheduled answer say the sessions between remove no drug in the model, so measured pre-HD
+  levels will run lower.
+
+### Rulings made during the build (for the user's review)
+
+1. **The trigger is the session, not the residual.** The user approved "stop presenting no dose as firm when the fit is
+   that far off"; the fit was within its error, so the trigger became the structural condition. Cost if wrong: more HD
+   answers give no dose than a residual flag would.
+2. **37.18 and 37.29 amended.** 37.18 required the dose table to stay under the above-20 hold (D17); the table read
+   across the session that level preceded, so it is withheld. 37.29 required a dose sized after an assumed session (D19
+   final review I2); the level precedes it, so it is now `unsized`. Every structural assertion in both stays.
+3. **The scheduled answer is now usually `unsized`.** It sizes the dose after the *next* session, so any level drawn before
+   that session crosses it. It reads cleanly only for a level drawn after the session the dose follows, inside the 6 h
+   post-session dose window (`HD_POSTSESSION_DOSE_WINDOW_H`).
+4. **Real case kept private.** The public tests (SUITE 63) use a fictional patient (67 M, 80 kg, 180 cm, SCr 9.2, 2030
+   dates) with the same doses, session lengths and level timing, which reproduced the defect on v4.7.0. The real case is
+   `private/vanco/hd-case-2026-12-23.test.cjs` in the Pharmacy workspace: 4 of 6 fail on v4.7.0, 6 of 6 pass on v4.8.0.
+
+### Not fixed — the open question for the user
+
+A level drawn **after** a session is not modelled cleanly either. In the fictional case, an 11.0 mg/L level 10 h after
+session 2 is fitted at 17.1 (−1.16 SD, "Modest disagreement"): the fit cannot drop the curve through the session, so it
+bends the parameters. D45 only stops the projection across an unseen session. A session-aware model (a dialyser clearance
+switched on during each logged session, identified as a hybrid, not Goti 2018) is the structural fix. Its dialyser
+clearance has to come from published evidence. That design is the user's decision and was not started.
+
+### Tests and gates
+
+SUITE 63 (63.1–63.11): the user's case shape, the scheduled order, the anchored controls, the helper's edges, the above-20
+hold, both renders, the Pre-HD read-out, the repeats caveat, a planned dose, the version. 63.1, 63.2 and 63.4–63.9
+failed on v4.7.0 before the code; 63.3 (the anchored control) passed, as it should; 63.10 was added after its code and
+checked to fail with that code reverted. Mutants R20-1–R20-16 (the five version mutants re-pointed at 4.8.0). One browser check accepts the
+new heading.

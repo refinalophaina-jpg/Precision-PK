@@ -729,8 +729,9 @@ async function enterCourse(page) {
   await m.locator('[data-onclick="k47"]').tap();
   await m.waitForSelector('#b-results #vx-regimen', { timeout: 20000 }); await m.waitForTimeout(400);
   const hdVerdict = await m.evaluate(() => document.getElementById('vx-regimen').textContent.replace(/\s+/g, ' ').trim());
-  ok('HD schedule adds 3 sessions; the verdict is a post-HD dose, a hold, or asks for sessions — never q-interval',
-     nSess === 5 && /IV after HD|No dose after session|Planned:/.test(hdVerdict) && !/\bq\d+h\b/.test(hdVerdict), `${nSess} · ${hdVerdict}`);
+  // D45: a level drawn before a session the dose follows gives "Dose not sized: session N follows the latest level".
+  ok('HD schedule adds 3 sessions; the verdict is a post-HD dose, a hold, not sized (D45) or asks for sessions — never q-interval',
+     nSess === 5 && /IV after HD|No dose after session|Planned:|Dose not sized: session \d+ follows the latest level/.test(hdVerdict) && !/\bq\d+h\b/.test(hdVerdict), `${nSess} · ${hdVerdict}`);
   await m.evaluate(() => { const el = document.querySelector('#b-results .vx-top'); window.scrollTo({ top: window.scrollY + el.getBoundingClientRect().top - 64, behavior: 'instant' }); });
   await m.waitForTimeout(250);
   await m.screenshot({ path: path.join(OUT, 'mobile-hd-dose.png') });
